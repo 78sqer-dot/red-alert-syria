@@ -1,3 +1,4 @@
+import {correct1701} from './correct-1701-transfer.js';
 import {correct1696} from './correct-1696-road-location.js';
 import {sourceWarningCanBeCalledEnded} from './source-warning-lifecycle.js';
 import {correct1694} from './correct-1694-investigation.js';
@@ -3675,3 +3676,5 @@ export const recoverMissingSnapshots=api=>recoverSnapshots({store,api,channel:co
 
 export const repair1694Once=api=>correct1694({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
 export const repair1696Once=api=>correct1696({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
+
+export const repair1701Once=api=>correct1701({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});

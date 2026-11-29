@@ -16,7 +16,7 @@ export async function readEnergyDocument(url,{fetcher=fetch}={}){
  return Buffer.concat(chunks).toString('utf8');
 }
 export function createEnergyMonitor({store,read=readEnergyDocument,now=Date.now}){
- let busy=false,timer,initial;
+ let busy=false,timer,started=false;
  async function check(){
   if(busy)return{state:'busy'};
   if(!store.backup||store._backupWritesPaused)return{state:'waiting-backup'};
@@ -37,5 +37,8 @@ export function createEnergyMonitor({store,read=readEnergyDocument,now=Date.now}
    return{state:await store.flushBackup(true)?'review-only-ok':'backup-unverified',fetchedArticles:articles.length,queued:r.queued};
   }catch(error){const allowed=new Set(['unqualified-url','source-document-unavailable','source-document-too-large','empty-or-changed-index','article-validation-failed']);m.health='failed';m.lastError=allowed.has(error?.message)?error.message:(error?.name==='TimeoutError'?'source-timeout':error?.message==='fetch failed'?'source-network-failed':'source-check-failed');store.persist();await store.flushBackup(true);return{state:'source-check-failed'};}finally{busy=false;}
  }
- return{check,start(){if(timer)return;initial=setTimeout(check,90000);initial.unref?.();timer=setInterval(check,HOUR);timer.unref?.();},stop(){clearTimeout(initial);clearInterval(timer);timer=null;}};
+ async function tick(){await check();if(started){timer=setTimeout(tick,energyNextDelay(store.state.svc?.officialEnergyMonitor?.lastAttemptAt,now()));timer.unref?.();}}
+ return{check,start(){if(started)return;started=true;timer=setTimeout(tick,energyNextDelay(store.state.svc?.officialEnergyMonitor?.lastAttemptAt,now(),true));timer.unref?.();},stop(){started=false;clearTimeout(timer);timer=null;}};
 }
+
+export function energyNextDelay(lastAttemptAt,at,startup=false){const remaining=Number.isFinite(lastAttemptAt)?Math.max(0,HOUR-(at-lastAttemptAt)):0;return Math.max(startup?90000:60000,remaining);}

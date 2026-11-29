@@ -1,0 +1,138 @@
+{
+  "a": {
+    "id": "618d3735-f0d8-423c-beed-994636bdf683",
+    "type": "accident",
+    "title": "حادث سير — نصيب",
+    "title_en": "Traffic accident — Nasib",
+    "description": "عملية نقل مصابي حادث الحافلة السياحية الأردنية إلى الأردن عبر معبر نصيب الحدودي.",
+    "location": {
+      "latitude": 32.5518,
+      "longitude": 36.18813
+    },
+    "place": {
+      "scope": "place",
+      "place_id": 166390,
+      "rank": 4,
+      "district": "170904",
+      "name_ar": "نصيب",
+      "name_en": "Nasib",
+      "district_ar": "درعا",
+      "district_en": "Daraa",
+      "governorate": "06",
+      "governorate_ar": "درعا",
+      "governorate_en": "Daraa",
+      "latitude": 32.5518,
+      "longitude": 36.18813
+    },
+    "areas": [
+      "نصيب",
+      "درعا"
+    ],
+    "extra": [],
+    "scope": "place",
+    "timestamp": "2026-11-29T21:43:59.416Z",
+    "expires_at": "2026-11-29T23:43:59.416Z",
+    "source": "news",
+    "meta": {
+      "newsSources": [
+        {
+          "name": "الإخبارية السورية",
+          "url": "https://t.me/AlekhbariahSY/242646",
+          "timestamp": null
+        }
+      ],
+      "sourceText": "بعد تلقيهم الإسعافات والعلاج.. الإخبارية ترصد عملية نقل مصابي حادث الحافلة السياحية الأردنية إلى الأردن عبر منفذ نصيب"
+    },
+    "is_active": true,
+    "history": [
+      {
+        "at": "2026-11-29T21:43:59.416Z",
+        "kind": "published",
+        "title": "حادث سير — نصيب",
+        "description": "عملية نقل مصابي حادث الحافلة السياحية الأردنية إلى الأردن عبر معبر نصيب الحدودي.",
+        "is_active": true
+      },
+      {
+        "at": "2026-11-29T21:44:03.915Z",
+        "kind": "updated",
+        "title": "حادث سير — نصيب",
+        "description": "عملية نقل مصابي حادث الحافلة السياحية الأردنية إلى الأردن عبر معبر نصيب الحدودي.",
+        "is_active": true
+      }
+    ],
+    "author": {
+      "id": 0,
+      "name": "رصد تلقائي",
+      "via": "news-day-fallback"
+    },
+    "channel_message_id": 1701,
+    "channel_format": 2,
+    "description_en": "The transfer of the casualties from the Jordanian tourist bus accident to Jordan via the Nassib border crossing.",
+    "channel_snapshot": {
+      "status": "sent",
+      "elapsedMs": 6403
+    },
+    "channel_media": "photo",
+    "channel_delivery": {
+      "status": "confirmed",
+      "at": "2026-11-29T21:44:06.901Z"
+    },
+    "channel_post_failed": false,
+    "channel_failure": null,
+    "channel_retry_claim": null
+  },
+  "ds": [
+    {
+      "id": "2c9a9df3b0",
+      "type": "accident",
+      "loc": {
+        "scope": "place",
+        "place_id": 166390,
+        "rank": 4,
+        "district": "170904",
+        "name_ar": "نصيب",
+        "name_en": "Nasib",
+        "district_ar": "درعا",
+        "district_en": "Daraa",
+        "governorate": "06",
+        "governorate_ar": "درعا",
+        "governorate_en": "Daraa",
+        "latitude": 32.5518,
+        "longitude": 36.18813
+      },
+      "extra": [],
+      "headline": "عملية نقل مصابي حادث الحافلة السياحية الأردنية إلى الأردن عبر معبر نصيب الحدودي.",
+      "srcs": [
+        {
+          "u": "AlekhbariahSY",
+          "name": "الإخبارية السورية",
+          "url": "https://t.me/AlekhbariahSY/242646",
+          "ts": 1795988407000,
+          "local": false
+        }
+      ],
+      "ts": 1795988407000,
+      "created": 1795988516019,
+      "status": "published",
+      "cards": [],
+      "rule": false,
+      "droneRuleVersion": 1,
+      "dronePresence": false,
+      "sourceText": "بعد تلقيهم الإسعافات والعلاج.. الإخبارية ترصد عملية نقل مصابي حادث الحافلة السياحية الأردنية إلى الأردن عبر منفذ نصيب",
+      "autoMode": "day",
+      "autoPolicy": 1,
+      "autoCardAt": 1795988516299,
+      "dayAutoAt": 1795988636299,
+      "nativeReview": {
+        "at": 1795988646906,
+        "result": "published"
+      },
+      "auto": true,
+      "autoAt": 1795988646906,
+      "alertId": "618d3735-f0d8-423c-beed-994636bdf683",
+      "postId": 1701,
+      "cardCleanupPending": false,
+      "mediaCards": []
+    }
+  ]
+}

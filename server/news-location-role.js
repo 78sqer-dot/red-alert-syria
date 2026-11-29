@@ -3,6 +3,8 @@ import {normalizeArabic as N} from './places.js';
 export function isAccidentReceptionReport(text,{type}={}){
  if(type!=='accident')return false;
  const s=N(String(text||''));
+ const transfer=/(?:نقل|اجلاء|ترحيل)/u.test(s)&&/(?:مصاب|جرحي|جريح|اصاب)/u.test(s)&&/(?:حادث|حافل)/u.test(s)&&/(?:منفذ|معبر)/u.test(s);
+ if(transfer)return true;
  return /(?:مشفي|مستشفي|مستشفى|مشفى)/u.test(s)&&/(?:استقبال|يستقبل|استقبل|استقبلت|استقبلنا|نقل|اسعاف)/u.test(s)&&/(?:مصاب|جرحي|جريح|اصاب)/u.test(s)&&/(?:حادث|انقلاب|تدهور|تصادم|حافل)/u.test(s);
 }
 export function accidentReceptionDraft(d){return isAccidentReceptionReport(d?.sourceText||d?.meta?.sourceText||d?.body||d?.details||d?.description||d?.headline,{type:d?.type});}
