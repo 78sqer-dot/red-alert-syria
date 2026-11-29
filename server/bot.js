@@ -1,3 +1,4 @@
+import {callbackTiming} from './bot-timing.js';
 import {bindWeather1675}from'./weather-1675-binding.js';
 import {publishReviewedSession}from'./reviewed-session-publication.js';
 import { approvedPublicCorrection } from './approved-public-correction.js';
@@ -2090,9 +2091,9 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
   // job: only the little button spinner is lost, never the action itself.
   bot.api.config.use(async (prev, method, payload, signal) => {
     if (method !== 'answerCallbackQuery') return prev(method, payload, signal);
-    let res;
+    let res; const callbackStarted=Date.now();
     try { res = await prev(method, payload, signal); } catch (e) { res = { ok: false, description: e.description || e.message }; }
-    if (res && res.ok === false) { console.warn('[bot] answerCallbackQuery ignored:', res.description); return { ok: true, result: true }; }
+    if (res && res.ok === false) { console.warn('[bot] answerCallbackQuery ignored:', res.description, 'apiMs='+ (Date.now()-callbackStarted)); return { ok: true, result: true }; }
     return res;
   });
   if (role === 'admin') bot.on('edited_channel_post', (ctx) => {
@@ -2105,6 +2106,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
     store.updateAlert(alert.id, patch);
     console.log(`[channel-edit] ${alert.id}: synced ${Object.keys(patch).filter((key) => key !== 'meta').join(', ')}`);
   });
+  bot.use(callbackTiming({role}));
   bot.use(cleanChat(role)); // after each tap/message: only the current screen stays
   bot.use(async (ctx, next) => {
     if (ctx.chat && ctx.chat.type !== 'private') return; // only private chats
