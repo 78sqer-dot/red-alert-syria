@@ -35,7 +35,7 @@ export function createEnergyMonitor({store,read=readEnergyDocument,now=Date.now}
    const r=await stageOfficialEnergyReview({store,articles,checkedAt:at});if(r.state!=='staged-review-only')return r;
    m.knownUrls=[...new Set([...m.knownUrls,...unseen])].slice(-2000);m.lastSuccessAt=at;m.health='ok';m.lastError=null;store.persist();
    return{state:await store.flushBackup(true)?'review-only-ok':'backup-unverified',fetchedArticles:articles.length,queued:r.queued};
-  }catch{m.health='failed';m.lastError='source-check-failed';store.persist();await store.flushBackup(true);return{state:'source-check-failed'};}finally{busy=false;}
+  }catch(error){const allowed=new Set(['unqualified-url','source-document-unavailable','source-document-too-large','empty-or-changed-index','article-validation-failed']);m.health='failed';m.lastError=allowed.has(error?.message)?error.message:(error?.name==='TimeoutError'?'source-timeout':error?.message==='fetch failed'?'source-network-failed':'source-check-failed');store.persist();await store.flushBackup(true);return{state:'source-check-failed'};}finally{busy=false;}
  }
  return{check,start(){if(timer)return;initial=setTimeout(check,90000);initial.unref?.();timer=setInterval(check,HOUR);timer.unref?.();},stop(){clearTimeout(initial);clearInterval(timer);timer=null;}};
 }

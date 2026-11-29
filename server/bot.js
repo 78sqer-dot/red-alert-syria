@@ -6,7 +6,7 @@ import {correct1691} from './correct-1691-road-location.js';
 import {correct1690} from './correct-1690-administrative-zone.js';
 import {correct1689} from './correct-1689-treatment-location.js';
 import {correct1687} from './correct-1687-visit-location.js';
-import {timedStage,installApiTiming} from './operation-timing.js';
+import {timedStage,installApiTiming,recordPublicPublicationTiming} from './operation-timing.js';
 import {correct1686} from './correct-1686-road-reference.js';
 import {callbackTiming} from './bot-timing.js';
 import {bindWeather1675}from'./weather-1675-binding.js';
@@ -1599,6 +1599,7 @@ export async function publishInput(api, input, { toChannel = true, renderSnapsho
   if (outcome.messageId) store.updateAlert(alert.id, { channel_message_id: outcome.messageId, channel_media: outcome.media, channel_delivery: { status: 'confirmed', at: new Date().toISOString() }, channel_post_failed: false, channel_failure: null, channel_retry_claim: null });
   else if (outcome.failure) store.updateAlert(alert.id, { channel_delivery: { status: 'failed', at: new Date().toISOString() }, channel_post_failed: true, channel_failure: { why: String(outcome.failure).slice(0, 200), at: Date.now(), tries: (alert.channel_failure?.tries || 0) + 1 } });
   else store.updateAlert(alert.id, { channel_delivery: { status: 'uncertain', at: new Date().toISOString() }, channel_post_failed: false });
+  if(outcome.messageId)recordPublicPublicationTiming({alertId:alert.id,postId:outcome.messageId,snapshotMs:outcome.snapshot?.elapsedMs,deliveryAt:store.getAlert(alert.id)?.channel_delivery?.at});
   return store.getAlert(alert.id);
 }
 
