@@ -1,0 +1,137 @@
+{
+  "a": {
+    "id": "bcbab14b-7fdd-46bd-8107-50083c4f3dbd",
+    "type": "accident",
+    "title": "حادث سير — دمشق",
+    "title_en": "Traffic accident — Damascus",
+    "description": "عودة حركة السير على طريق المتحلق الجنوبي في دمشق بعد إزالة أجزاء من جسر المشاة إثر سقوطه مسبباً أضراراً مادية دون إصابات",
+    "location": {
+      "latitude": 33.5102,
+      "longitude": 36.29128
+    },
+    "place": {
+      "scope": "place",
+      "place_id": 170654,
+      "rank": 0,
+      "district": "170653",
+      "name_ar": "دمشق",
+      "name_en": "Damascus",
+      "district_ar": "دمشق",
+      "district_en": "Damascus",
+      "governorate": "13",
+      "governorate_ar": "دمشق",
+      "governorate_en": "Damascus",
+      "latitude": 33.5102,
+      "longitude": 36.29128
+    },
+    "areas": [
+      "دمشق"
+    ],
+    "extra": [],
+    "scope": "place",
+    "timestamp": "2026-11-29T21:49:52.625Z",
+    "expires_at": "2026-11-29T23:49:52.625Z",
+    "source": "news",
+    "meta": {
+      "newsSources": [
+        {
+          "name": "تلفزيون سوريا",
+          "url": "https://t.me/TelevisionSyria/99091",
+          "timestamp": null
+        }
+      ],
+      "sourceText": "\"لا يوجد إصابات أضرار مادية فقط\"..\nعودة حركة السير على طريق المتحلق الجنوبي في دمشق بعد إزالة أجزاء من جسر المشاة"
+    },
+    "is_active": true,
+    "history": [
+      {
+        "at": "2026-11-29T21:49:52.625Z",
+        "kind": "published",
+        "title": "حادث سير — دمشق",
+        "description": "عودة حركة السير على طريق المتحلق الجنوبي في دمشق بعد إزالة أجزاء من جسر المشاة إثر سقوطه مسبباً أضراراً مادية دون إصابات",
+        "is_active": true
+      },
+      {
+        "at": "2026-11-29T21:49:56.716Z",
+        "kind": "updated",
+        "title": "حادث سير — دمشق",
+        "description": "عودة حركة السير على طريق المتحلق الجنوبي في دمشق بعد إزالة أجزاء من جسر المشاة إثر سقوطه مسبباً أضراراً مادية دون إصابات",
+        "is_active": true
+      }
+    ],
+    "author": {
+      "id": 0,
+      "name": "رصد تلقائي",
+      "via": "news-day-fallback"
+    },
+    "channel_message_id": 1702,
+    "channel_format": 2,
+    "description_en": "Traffic has resumed on the southern ring road in Damascus after parts of a pedestrian bridge were removed following its collapse, causing material damage with no injuries.",
+    "channel_snapshot": {
+      "status": "sent",
+      "elapsedMs": 6505
+    },
+    "channel_media": "photo",
+    "channel_delivery": {
+      "status": "confirmed",
+      "at": "2026-11-29T21:50:00.323Z"
+    },
+    "channel_post_failed": false,
+    "channel_failure": null,
+    "channel_retry_claim": null
+  },
+  "ds": [
+    {
+      "id": "84c4a16b34",
+      "type": "accident",
+      "loc": {
+        "scope": "place",
+        "place_id": 170654,
+        "rank": 0,
+        "district": "170653",
+        "name_ar": "دمشق",
+        "name_en": "Damascus",
+        "district_ar": "دمشق",
+        "district_en": "Damascus",
+        "governorate": "13",
+        "governorate_ar": "دمشق",
+        "governorate_en": "Damascus",
+        "latitude": 33.5102,
+        "longitude": 36.29128
+      },
+      "extra": [],
+      "headline": "عودة حركة السير على طريق المتحلق الجنوبي في دمشق بعد إزالة أجزاء من جسر المشاة إثر سقوطه مسبباً أضراراً مادية دون إصابات",
+      "srcs": [
+        {
+          "u": "TelevisionSyria",
+          "name": "تلفزيون سوريا",
+          "url": "https://t.me/TelevisionSyria/99091",
+          "ts": 1795988727000,
+          "local": false
+        }
+      ],
+      "ts": 1795988727000,
+      "created": 1795988858018,
+      "status": "published",
+      "cards": [],
+      "rule": false,
+      "droneRuleVersion": 1,
+      "dronePresence": false,
+      "sourceText": "\"لا يوجد إصابات أضرار مادية فقط\"..\nعودة حركة السير على طريق المتحلق الجنوبي في دمشق بعد إزالة أجزاء من جسر المشاة",
+      "autoMode": "day",
+      "autoPolicy": 1,
+      "autoCardAt": 1795988858820,
+      "dayAutoAt": 1795988978820,
+      "nativeReview": {
+        "at": 1795989000418,
+        "result": "published"
+      },
+      "auto": true,
+      "autoAt": 1795989000418,
+      "alertId": "bcbab14b-7fdd-46bd-8107-50083c4f3dbd",
+      "postId": 1702,
+      "cardCleanupPending": false,
+      "mediaCards": []
+    }
+  ]
+}
