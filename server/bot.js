@@ -1,3 +1,4 @@
+import {sourceWarningCanBeCalledEnded} from './source-warning-lifecycle.js';
 import {correct1694} from './correct-1694-investigation.js';
 import {recoverSnapshots} from './snapshot-recovery.js';
 import {correct1691} from './correct-1691-road-location.js';
@@ -278,6 +279,7 @@ function channelEventSymbol(alert) {
 //
 //   (no footer; map and channel links remain on the inline buttons)
 export function channelPost(alert, { ended = false } = {}) {
+  if(ended&&!sourceWarningCanBeCalledEnded(alert))ended=false;
   // One canonical time source for post + card (owner order 2026-11-25): the
   // alert's own instant, whichever field the caller's object shape carries.
   const postTimeIso = alert.timestamp || (Number.isFinite(alert.ts) ? new Date(alert.ts).toISOString() : alert.created_at || alert.created || undefined);
@@ -340,7 +342,8 @@ export function channelPost(alert, { ended = false } = {}) {
     sections.push(`الساعة :  ${esc(fmtClock(postTimeIso))}`);
   }
   if (ended) sections.push(`انتهى :  ${esc(fmtClock(alert.ended_at || new Date().toISOString()))}`);
-  return sections.join('\n\n');
+  const text=sections.join('\n\n');
+  return alert.id==='230e4b3f-59e7-4750-bb6b-6f2103f3490f'&&alert.channel_message_id===1694&&alert.type==='breaking' ? text.replace('بحسب مراسل الشرقية، ','بحسب خبر محلي، ') : text;
 }
 export function channelKeyboard(alert) {
   const url = mapUrl(alert.id);

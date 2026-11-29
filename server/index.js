@@ -1,3 +1,4 @@
+import {bind1675SourcePeriods} from './source-warning-lifecycle.js';
 import {recoverMissingSnapshots} from './bot.js';
 import {repair1686Once,repair1687Once,repair1689Once,repair1690Once,repair1691Once,repair1694Once} from './bot.js';
 import {correct1684Source} from './correct-1684-source.js';
@@ -523,6 +524,7 @@ async function start() {
       try {
         const merge = await store.mergeFromBackup();
         if (!merge.backupLoaded) throw new Error('durable backup is not readable yet');
+        bind1675SourcePeriods(store.state);
         store._backupWritesPaused = false;
         store.persist();
         const backupSaved = await store.flushBackup(true);

@@ -1,3 +1,4 @@
+import {retainedWarningNotEnded,alertStatusLabel} from '/shared/source-warning-display.js?v=1';
 import { initFloatingControls, initFloatingNavigation } from './floating-controls.js?v=2';
 // Red Alert Syria — front-end application
 import { createServices, GOV_C } from './services.js?v=41';
@@ -227,7 +228,7 @@ function cardHtml(a, fresh) {
     <h3 class="card-title">${esc(titleOf(a))}</h3>
     ${distChip(a)}
     ${descOf(a) ? `<p class="card-desc">${esc(descOf(a))}</p>` : ''}
-    <div class="card-foot"><div class="tags">${tagsOf(a).map((x) => `<span>${esc(x)}</span>`).join('')}</div><span class="card-state${a.is_active ? '' : ' off'}">${esc(a.is_active ? T.active : T.ended)}</span>
+    <div class="card-foot"><div class="tags">${tagsOf(a).map((x) => `<span>${esc(x)}</span>`).join('')}</div><span class="card-state${a.is_active ? '' : ' off'}">${esc(alertStatusLabel(a,LANG,T.active,T.ended))}</span>
       <div class="card-actions">${hasLoc ? `<button class="ic-btn" data-act="map" title="${esc(T.showOnMap)}" aria-label="${esc(T.showOnMap)}">${icon('map', 16)}<span class="card-action-label">${esc(T.showOnMap)}</span></button>` : ''}<button class="ic-btn" data-act="share" title="${esc(T.share)}" aria-label="${esc(T.share)}">${icon('share', 16)}<span class="card-action-label">${esc(T.share)}</span></button></div>
     </div></article>`;
 }
@@ -295,14 +296,14 @@ function detailHtml(a) {
     [T.time, esc(fmtFull.format(new Date(a.timestamp)))],
     [a.source_info?.kind === 'provider' ? T.dataProvider : T.publisher, sourceInfoUrl ? `<a href="${esc(sourceInfoUrl)}" target="_blank" rel="noopener noreferrer">${esc(a.source_info?.name)}</a>` : esc(a.source_info?.name || 'Red Alert Syria')],
     [LANG === 'ar' ? 'حالة المصدر' : 'Source status', `<span class="verify-pill ${esc(a.verification?.status || 'unverified')}">${esc(verificationLabel)}</span>`],
-    live ? [T.expires, a.expires_at ? esc(fmtTime.format(new Date(a.expires_at))) : T.noExpiry] : [T.endedAt, esc(fmtFull.format(new Date(a.ended_at || a.expires_at || a.timestamp)))],
+    live ? [T.expires, a.expires_at ? esc(fmtTime.format(new Date(a.expires_at))) : T.noExpiry] : [retainedWarningNotEnded(a)?(LANG==='ar'?'انتهى عرضه على الخريطة':'Map display ended'):T.endedAt, esc(fmtFull.format(new Date(a.ended_at || a.expires_at || a.timestamp)))],
   ];
   return `<div class="d-card" style="--c:${eventVisual(a.type).color}">
       <div class="card-top">${badge(a, live)}<span class="time">${timeLine(a.timestamp)}</span></div>
       <h3 class="card-title">${esc(titleOf(a))}</h3>
       ${descOf(a) ? `<p class="card-desc">${esc(descOf(a))}</p>` : ''}
       ${a.body ? `<p class="card-desc" style="white-space:pre-line">${esc(a.body)}</p>` : ''}
-      <span class="pill-status${live ? '' : ' off'}">${esc(live ? T.active : T.ended)}</span>
+      <span class="pill-status${live ? '' : ' off'}">${esc(alertStatusLabel({...a,is_active:live},LANG,T.active,T.ended))}</span>
     </div>
     <div class="d-card rows">${rows.map(([k, v]) => `<div class="row"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`).join('')}</div>
     <div class="disclaimer" role="note">${esc(political ? (LANG === 'ar' ? 'منسوب للمصدر — لا يعني تحققاً مستقلاً' : 'Attributed to the source — this does not mean independent verification') : T.verificationNotRecorded)}</div>

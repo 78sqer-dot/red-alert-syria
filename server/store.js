@@ -1,3 +1,4 @@
+import {warningLifecycleForAlert} from './source-warning-lifecycle.js';
 import {timedStage,recordStage} from './operation-timing.js';
 import {alertLocalityReference} from './reviewed-image-reference.js';
 import { reviewedAlertCopy } from './reviewed-news-copy.js';
@@ -964,6 +965,7 @@ export function publicAlert(a) {
     },
     updates: Array.isArray(a.history) ? a.history.slice(-20).map((h) => ({ at: h.at, kind: h.kind, title: publicText(h.title), description: publicText(h.description), is_active: h.is_active })) : undefined,
     ...(a.meta?.officialWarningValidity?.onset===a.valid_from ? {valid_from:a.valid_from} : {}),
+    ...(warningLifecycleForAlert(a) ? {source_lifecycle:warningLifecycleForAlert(a)} : {}),
     expires_at: a.expires_at,
     ended_at: a.ended_at,
     is_active: a.is_active && store._backupWritesPaused && a.expires_at && Date.parse(a.expires_at) <= Date.now() ? false : a.is_active,

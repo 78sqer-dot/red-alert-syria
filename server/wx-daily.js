@@ -1,3 +1,4 @@
+import { warningLifecycleForAlert } from './source-warning-lifecycle.js';
 import {officialWarningStatusText,officialWarningEmptyText} from '../shared/official-weather-status.js';
 // 🌤 Official weather warnings + daily morning weather bulletin.
 //  - publicWeather(): official CAP warnings plus Open-Meteo model points (MET Norway fallback) when the user opens the weather map.
@@ -310,6 +311,7 @@ export function activeWarnings() {
       details: a.description || '', details_en: a.description_en || '',
       ar: hz ? `${level === 2 ? 'تحذير شديد' : 'تحذير'}: ${hz.ar}` : (a.title || 'تحذير جوي'),
       en: hz ? `${level === 2 ? 'Severe warning' : 'Warning'}: ${hz.en}` : (a.title_en || 'Weather warning'),
+      ...(warningLifecycleForAlert(a) ? { sourceLifecycle: warningLifecycleForAlert(a) } : {}),
       emoji: hz?.emoji || ALERT_EMOJI[hazard] || '⛈', expires_at: a.expires_at });
   }
   return out;
