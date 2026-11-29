@@ -1,0 +1,72 @@
+[
+  {
+    "id": "e539b9811e",
+    "type": "arrest",
+    "loc": {
+      "scope": "place",
+      "place_id": 172955,
+      "rank": 1,
+      "district": "172956",
+      "name_ar": "الرقة",
+      "name_en": "Ar Raqqah",
+      "district_ar": "الرقة",
+      "district_en": "Ar-Raqqah",
+      "governorate": "04",
+      "governorate_ar": "الرقة",
+      "governorate_en": "Ar-Raqqah",
+      "latitude": 35.95283,
+      "longitude": 39.00788
+    },
+    "extra": [],
+    "headline": "قسم الشرطة الغربي في مدينة الرقة يلقي القبض على شخص متورط بجريمة قتل الطفل مجاهد المبروك طعناً بسكين.",
+    "srcs": [
+      {
+        "u": "AbomosaabSharkea",
+        "name": "مراسل الشرقية",
+        "url": "https://t.me/AbomosaabSharkea/183423",
+        "ts": 1795988567000,
+        "local": true
+      }
+    ],
+    "ts": 1795988567000,
+    "created": 1795988607820,
+    "status": "pending",
+    "cards": [
+      [
+        8270709633,
+        13277
+      ],
+      [
+        8808894711,
+        13278
+      ]
+    ],
+    "rule": false,
+    "droneRuleVersion": 1,
+    "dronePresence": false,
+    "sourceText": "متابعة: ألقى قسم الشرطة الغربي في مدينة الرقة التابع لقيادة الأمن الداخلي في المحافظة، القبض على المدعو \"مح\"، المتورط في جريمة قتل الطفل مجاهد المبروك إثر طعنه بسكين في القلب نتيجة خلاف نشب بينهما.\nمراسل الشرقية الرسمي •",
+    "autoPolicy": 1,
+    "autoCardAt": 1795988608093,
+    "duplicateSources": [
+      {
+        "key": "suhebb0:https://t.me/suhebb0/48580",
+        "u": "suhebb0",
+        "url": "https://t.me/suhebb0/48580",
+        "ts": 1795988584000
+      },
+      {
+        "key": "alkhabour:https://t.me/alkhabour/76926",
+        "u": "alkhabour",
+        "url": "https://t.me/alkhabour/76926",
+        "ts": 1795989717000
+      }
+    ],
+    "nativeReview": {
+      "at": 1795989796989,
+      "result": "pre-send-location-rejected"
+    },
+    "editorialHold": true,
+    "editorialHoldReason": "missing-location",
+    "editorialHoldAt": 1795989796989
+  }
+]

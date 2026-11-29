@@ -115,7 +115,7 @@ test('political news missing review requirements or predating activation remains
   assert.equal(nightEligible({ ...valid, srcs: [{ u: 'local-only', local: true }] }), false, 'a single local source remains unqualified');
 });
 
-test('Syrian political news without a verified place remains a locationless review draft', async () => {
+test('new-policy Syrian political news can remain locationless', async () => {
   const n = newsState();
   n.drafts = {};
   n.types.political = true;
@@ -139,8 +139,8 @@ test('Syrian political news without a verified place remains a locationless revi
   assert.equal(draft.loc.longitude, null);
   assert.equal(draft.politicalCategory, 'negotiation', 'source wording fills the category when the model leaves it unclear');
   assert.equal(draft.politicalNeedsCategory, false);
-  assert.equal(nightEligible(draft), false);
-  assert.equal(daytimeAutoEligible(draft), false);
+  assert.equal(nightEligible(draft), true);
+  assert.equal(daytimeAutoEligible(draft), true);
   const botDraft = toBotDraft(draft);
   assert.equal(botDraft.politicalCategory, 'negotiation');
   assert.deepEqual(botDraft.politicalSources, [{ name: 'وكالة اختبار', url: item.url, timestamp: new Date(ts).toISOString() }]);

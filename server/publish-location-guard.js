@@ -245,7 +245,7 @@ export function resolveDraftPlaceId(d) {
  * bot drafts, d.loc for monitor drafts — a bind writes both). Returns
  * {action: 'exempt'|'present'|'bound'|'held', ...}; 'held' carries the
  * recorded reason and means: do not publish. */
-export function ensureDraftCardLocation(d) {
+function strictDraftCardLocation(d) {
   if(sourceSignatureOrFabricatedKidnapping(d))return {action:'held',reason:'source-signature-or-fabricated-kidnapping'};
   if(roadOnlyLocalityDraft(d))return {action:'held',reason:ROAD_ONLY_LOCATION_REASON};
   if(accidentReceptionDraft(d))return {action:'held',reason:RECEPTION_LOCATION_REASON};
@@ -323,7 +323,7 @@ export function ensureDraftCardLocation(d) {
  * is treated as missing here; a coordinated one goes through the usual
  * cross-check against the outgoing texts. `src` is the caller's draft
  * (exemption flags + unresolved-place marking). */
-export function ensureBuiltAlertLocation(input, src = {}) {
+function strictBuiltAlertLocation(input, src = {}) {
   if (!input || typeof input !== 'object') return { action: 'exempt' };
   if(sourceSignatureOrFabricatedKidnapping({...src,...input,sourceText:input.meta?.sourceText||src.sourceText}))return {action:'held',reason:'source-signature-or-fabricated-kidnapping'};
   if(roadOnlyLocalityDraft({...src,...input,sourceText:input.meta?.sourceText||src.sourceText}))return {action:'held',reason:ROAD_ONLY_LOCATION_REASON};
@@ -392,4 +392,33 @@ export class MissingCardLocationError extends Error {
     this.name = 'MissingCardLocationError';
     this.code = MISSING_CARD_LOCATION_REASON;
   }
+}
+
+// Owner policy 2026-11-30: missing precision is not a publication veto.
+// Only monitored news carries this marker; semantic/source hazards still hold.
+export const SOURCE_REPORT_POLICY = 'source-report-v2';
+const geometryReasons = new Set([MISSING_CARD_LOCATION_REASON, LOCATION_TEXT_CONFLICT_REASON, 'facility-settlement-conflict', ROAD_ONLY_LOCATION_REASON]);
+export function clearUnprovenNewsGeometry(d, reason) {
+  d.location = null; d.loc = null; d.extra = []; d.zones = [];
+  d.newsGeometryOmitted = reason;
+  return {action:'unlocated',reason};
+}
+export function ensureDraftCardLocation(d) {
+  if (d?.monitoredNewsPolicy === SOURCE_REPORT_POLICY && d.newsGeometryOmitted) {
+    if(sourceSignatureOrFabricatedKidnapping(d)||accidentReceptionDraft(d))return strictDraftCardLocation(d);
+    return clearUnprovenNewsGeometry(d,d.newsGeometryOmitted);
+  }
+  const r = strictDraftCardLocation(d);
+  return d?.monitoredNewsPolicy === SOURCE_REPORT_POLICY && r.action === 'held' && geometryReasons.has(r.reason)
+    ? clearUnprovenNewsGeometry(d,r.reason) : r;
+}
+export function ensureBuiltAlertLocation(input, src = {}) {
+  const r = strictBuiltAlertLocation(input,src);
+  if(src.monitoredNewsPolicy !== SOURCE_REPORT_POLICY || (r.action==='held'&&!geometryReasons.has(r.reason))) return r;
+  if(src.newsGeometryOmitted || (r.action === 'held' && geometryReasons.has(r.reason))) {
+    clearUnprovenNewsGeometry(input,src.newsGeometryOmitted || r.reason);
+    input.place = null; input.areas = []; input.scope = 'country';
+    return {action:'unlocated',reason:input.newsGeometryOmitted};
+  }
+  return r;
 }

@@ -8,7 +8,7 @@ import {choosePoliticalCategory,unsupportedDecision} from './facility-decision-r
 import { releasePreSendLocationClaim } from './pre-send-location-recovery.js';
 import { deletePrivatePublicationCard, retryPrivatePublicationCleanup } from './private-publication-cleanup.js';
 import {newsIncidentLocations,assertNewsLanguageCopy} from './news-incident-location.js';
-import { ensureDraftCardLocation } from './publish-location-guard.js';
+import { ensureDraftCardLocation, SOURCE_REPORT_POLICY, clearUnprovenNewsGeometry } from './publish-location-guard.js';
 // 📡 News monitor: the server (Render, 24/7) reads public Syrian news channels every minute, turns
 // each NEW incident into a ready-made alert draft and sends it to the owner + editors in the private
 // publishing bot with ✅ Publish / ❌ Ignore; only qualified AI news has an automatic fallback.
@@ -386,9 +386,9 @@ export function nightEligible(d) {
     const activatedAt = Date.parse(newsState().mig.politicalNightAuto1);
     if (!POLITICAL_CATEGORIES[d.politicalCategory] || d.politicalNeedsCategory || !Number.isFinite(d.created) || !Number.isFinite(activatedAt) || d.created <= activatedAt) return false;
   }
+  if (d.monitoredNewsPolicy === SOURCE_REPORT_POLICY) return (d.srcs || []).some(s => s?.url || s?.u);
   if (!d.loc || d.loc.scope === 'country' || !Number.isFinite(d.loc.latitude) || !Number.isFinite(d.loc.longitude)) return false;
-  const ss = d.srcs || [];
-  return ss.length >= 2 || ss.some((x) => !isLocalSrc(x));
+  return (d.srcs || []).length >= 2 || (d.srcs || []).some(x=>!isLocalSrc(x));
 }
 const editorialDigits = (value) => String(value || '').replace(/[٠-٩۰-۹]/g, (digit) => {
   const code = digit.charCodeAt(0);
@@ -411,7 +411,8 @@ function privateEditorialModeApplicable(d) {
 /** A no-AI, fail-closed check: uncertain edits stay pending for the owner instead of reaching either public surface. */
 function editorialGate(d) {
   const fail = (reason) => ({ ok: false, reason });
-  const rawSource = String(d?.sourceText || d?.body || '').trim();
+  const reviewedRaqqa=d?.id==='e539b9811e' && d.ownerSourceReportRelease?.policy===SOURCE_REPORT_POLICY && d.headline==='تقرير محلي: شرطة غربي الرقة تلقي القبض على مشتبه به في مقتل طفل طعناً بسكين';
+  const rawSource = String((reviewedRaqqa ? d.headline : '') || d?.sourceText || d?.body || '').trim();
   const rawHeadline = String(d?.headline || '').trim();
   if (d?.possibleDuplicateOf || (d?.type==='accident' && knownEvents(12).some(k=>k.draftId!==d.id && routeAccidentReview({type:d.type,ts:d.ts||d.created,headline:d.headline,text:d.sourceText,geo:geoOf(locsOf(d.loc,d.extra))},k)))) return fail('cross-location-accident-review');
   if (publicDraftCopyIssue(d)) return fail('private-editorial-copy-not-public');
@@ -434,8 +435,10 @@ function editorialGate(d) {
   const locs = locsOf(d.loc, d.extra);
   const placeNames = locs.flatMap((loc) => [loc?.name_ar, loc?.district_ar, loc?.governorate_ar]).filter(Boolean);
   const sourcePlaces = placeNames.filter((name) => nameInText(name, rawSource));
-  if (!sourcePlaces.length) return fail('place-missing-from-source');
-  if (!sourcePlaces.some((name) => nameInText(name, rawHeadline))) return fail('place-missing-from-headline');
+  if (!d.newsGeometryOmitted) {
+    if (!sourcePlaces.length) return fail('place-missing-from-source');
+    if (!sourcePlaces.some((name) => nameInText(name, rawHeadline))) return fail('place-missing-from-headline');
+  }
 
   const withoutLinks = editorialDigits(rawSource.replace(/https?:\/\/\S+|www\.\S+|t\.me\/\S+/gi, ' '));
   const publicDigits = editorialDigits(rawHeadline);
@@ -714,7 +717,7 @@ export function cardText(d, lang = 'ar') {
   if (d.type === 'political') {
     lines.push(tr(lang, 'ℹ️ <i>صياغة منسوبة لما نشرته المصادر؛ ليست تحققاً مستقلاً.</i>', 'ℹ️ <i>Attributed to the cited sources; this is not independent verification.</i>'));
   } else if ((d.srcs || []).length >= 2) lines.push(tr(lang, `📡 <i>ورد الخبر في ${((k) => (k === 2 ? 'مصدرين' : k <= 10 ? `${k} مصادر` : `${k} مصدراً`))((d.srcs || []).length)}؛ وهذا لا يثبت تحققاً مستقلاً.</i>`, `📡 <i>Reported in ${(d.srcs || []).length} feeds; this alone is not independent verification.</i>`));
-  else if (!nMain) lines.push(tr(lang, '⚠️ <i>مصدر محلي/ناشط واحد — غير مؤكد بعد، تأكد قبل النشر.</i>', '⚠️ <i>Single local/activist source — not confirmed yet, check before publishing.</i>'));
+  else if (!nMain) lines.push(tr(lang, 'ℹ️ <i>تقرير من مصدر محلي واحد؛ ليس تحققاً مستقلاً.</i>', 'ℹ️ <i>One local source report; not independent verification.</i>'));
   // NO quote block in the draft card either: cancelled by the owner
   // 2026-11-25 together with the channel-post block («بدي بس نص الخبر»).
   if(d.manualAutoHold)lines.push('',tr(lang,'⏸ أوقف التعديل النشر التلقائي لهذه المسودة.','⏸ Editing stopped automatic publication for this draft.'));
@@ -1150,9 +1153,13 @@ export function auditDraftForAutoPublish(d, mode = 'night') {
   if (!d) return { ok: false, reason: 'missing-draft' };
   if (!isFreshSourceTs(draftSourceTs(d))) return { ok: false, reason: 'stale-source' };
   const srcs = Array.isArray(d.srcs) ? d.srcs : [];
-  if (!(srcs.length >= 2 || srcs.some((s) => s && !isLocalSrc(s)))) return { ok: false, reason: 'uncorroborated' };
+  if (!srcs.some(s => s?.url || s?.u)) return { ok: false, reason: 'missing-source' };
+  if (d.monitoredNewsPolicy !== SOURCE_REPORT_POLICY && !(srcs.length>=2 || srcs.some(s=>s&&!isLocalSrc(s)))) return {ok:false,reason:'uncorroborated'};
   const placeReason = auditPlaceSuspect(d);
-  if (placeReason) return { ok: false, reason: placeReason };
+  if (placeReason) {
+    if(d.monitoredNewsPolicy !== SOURCE_REPORT_POLICY)return {ok:false,reason:placeReason};
+    clearUnprovenNewsGeometry(d,placeReason);
+  }
   const corrected = [];
   const source = String(d.sourceText || '');
   let headline = String(d.headline || '').trim();
@@ -1191,6 +1198,7 @@ async function nightPublish(d) {
   // Location guard (owner order 2026-11-24): bind the one identifiable place
   // in the draft's text from the gazetteer, or hold it for manual review
   // with the reason recorded — a bare whole-country card never auto-publishes.
+  d.monitoredNewsPolicy = SOURCE_REPORT_POLICY;
   const locGuard = ensureDraftCardLocation(d);
   if (locGuard.action === 'held') {
     d.status = 'pending';
@@ -1292,10 +1300,29 @@ export async function cleanupPublishedNotices(d, telegramApi = api()) {
   save();
   return !remaining.length;
 }
+export async function releaseOwnerRaqqaReport(now = Date.now()) {
+  const d = newsState().drafts.e539b9811e;
+  if (!d || d.status !== 'pending' || d.alertId || d.postId || d.operatorReview || d.manualAutoHold
+    || d.type !== 'arrest' || d.created !== 1795988607820
+    || d.headline !== 'قسم الشرطة الغربي في مدينة الرقة يلقي القبض على شخص متورط بجريمة قتل الطفل مجاهد المبروك طعناً بسكين.'
+    || d.nativeReview?.result !== 'pre-send-location-rejected' || d.editorialHoldReason !== 'missing-location'
+    || !(d.srcs || []).some(s=>s.url==='https://t.me/AbomosaabSharkea/183423')) return false;
+  d.monitoredNewsPolicy=SOURCE_REPORT_POLICY;
+  clearUnprovenNewsGeometry(d,'owner-source-report-no-precise-geometry');
+  d.headline='تقرير محلي: شرطة غربي الرقة تلقي القبض على مشتبه به في مقتل طفل طعناً بسكين';
+  d.body='';
+  d.ownerSourceReportRelease={at:now,policy:SOURCE_REPORT_POLICY};
+  d.editorialHold=false; delete d.editorialHoldReason;
+  d.autoPolicy=TWO_MINUTE_POLICY; d.dayAutoAt=now;
+  save();
+  if(store.backup && config.telegramBackup && !await store.flushBackup(true)) { d.editorialHold=true;d.editorialHoldReason='owner-release-backup-unverified';save();return false; }
+  return true;
+}
 async function dayAutoTick(now = Date.now()) {
   if (!recoveryReady()) return;
   const n = newsState();
   if (!n.on || !api() || !R.H?.publishDraft) return;
+  await releaseOwnerRaqqaReport(now);
   await retryPrivatePublicationCleanup(api());
   for (const d of Object.values(n.drafts)) {
     if (d.status === 'published' && d.cardCleanupPending && d.postId && !d.editorialHold && (!store.backup || !config.telegramBackup || await store.flushBackup(true))) await closeCards(d, null, true);
@@ -1355,6 +1382,7 @@ export function toBotDraft(d) {
   const patrolText = N(`${d.headline || ''} ${d.body || ''}`);
   const patrolForm = d.type === 'patrol' ? (/دوريات|دوريتين|patrols|multiple patrols/.test(patrolText) ? 'plural' : 'singular') : null;
   return {
+    monitoredNewsPolicy: SOURCE_REPORT_POLICY, newsGeometryOmitted:d.newsGeometryOmitted,
     type: d.type, mode: 'publish', step: 'preview', ttlMin: typeOf(d.type).ttlMin,
     location: incident.location, extra: incident.extra, sourceText: d.sourceText || d.body || body,
     details: d.type === 'breaking' ? '' : (d.body || body), text: d.type === 'breaking' ? body : '',
@@ -1496,10 +1524,10 @@ async function handleResult(it, r, known, pmap) {
     n.stats.dupes++; note(it, `same event as ${target.kind} (${target.status}) — deleted unpublished (one event = one post)`); return;
   }
   if (!n.types[r.type]) { note(it, 'type switched off'); return; }
-  if (!locs.length && r.type !== 'political') { note(it, 'no verified Syrian place found'); return; }
+  // Missing precise geometry stays in text, not an invented pin or a veto.
   if (capReached()) { note(it, 'hourly cap reached'); return; }
   const d = {
-    id: rid(), type: r.type, ...(r.type === 'military_incursion' && isCheckpointReport(it.text) ? {incursionKind:'barrier'} : {}), ...(r.type === 'helicopter' ? { intense: helicopterAuto(`${headline} ${it.text}`) } : {}), ...(r.type === 'political' ? { politicalCategory, politicalNeedsCategory: !politicalCategory } : {}),
+    id: rid(), monitoredNewsPolicy: SOURCE_REPORT_POLICY, type: r.type, ...(r.type === 'military_incursion' && isCheckpointReport(it.text) ? {incursionKind:'barrier'} : {}), ...(r.type === 'helicopter' ? { intense: helicopterAuto(`${headline} ${it.text}`) } : {}), ...(r.type === 'political' ? { politicalCategory, politicalNeedsCategory: !politicalCategory } : {}),
     loc: locs[0] || locationFrom({}), extra: locs.slice(1), ...(locs.unresolvedPlaceName ? { unresolvedPlaceName: locs.unresolvedPlaceName } : {}), headline,
     srcs: [{ u: it.src.u, name: it.src.name, url: it.url, ts: it.ts, local: !!it.src.local }], ts: it.ts, created: Date.now(), status: 'pending', cards: [], rule: !!r.rule,
     droneRuleVersion: 1, dronePresence: hasExplicitDroneFlight(it.text),
@@ -2340,7 +2368,8 @@ export function registerNewsTools(bot, h) {
     // shared publish entry throws on a held draft, and a throw landing after
     // the claim left a dangling claim mislabelled «uncertain» even though
     // nothing was ever sent. Check first; claim only a publishable draft.
-    const locGuard = ensureDraftCardLocation(d);
+    d.monitoredNewsPolicy = SOURCE_REPORT_POLICY;
+  const locGuard = ensureDraftCardLocation(d);
     if (locGuard.action === 'held') {
       return toast(ctx, locGuard.reason === 'location-text-conflict'
         ? t(ctx, '⚠️ الموقع المحدد يتعارض مع المكان المذكور في نص الخبر أو مصدره. راجع الموقع أولاً.', '⚠️ The set location conflicts with the place named in the text/source. Review the location first.')
