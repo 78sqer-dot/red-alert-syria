@@ -58,7 +58,11 @@ export function jobFingerprint(text) {
   return crypto.createHash('sha256').update(norm).digest('hex').slice(0, 24);
 }
 
-export function isJobPost(text) { return JOB_TERMS.test(String(text || '')); }
+export function isJobPost(text) {
+ const value=normalizeArabic(String(text||''));
+ // Employment words also mean using evidence, tools or resources. Require a vacancy cue.
+ return /(?:وظيفه|وظائف|فرص[هة]?\s*عمل|شاغر|شواغر|نبحث عن|مطلوب\s+(?:موظف|محاسب|مهندس|عامل|سائق|مدير|مندوب|ممرض|طبيب|مدرس)|(?:توظيف|تعيين)\s+(?:موظف|عمال|عامل|كوادر|مهندس|خريج|كادر|محاسب|سائق|اطباء|ممرض)|vacanc(?:y|ies)|hiring|job\s+openings?|career\s+opportunit)/iu.test(value);
+}
 
 const SYRIA_PLACE_KEYS = [...new Set([
   ...governorates.flatMap((g) => [g.ar, g.en]),
@@ -401,10 +405,10 @@ async function mergeJobBackup(force = false) {
 function reviewText(job, lang = 'ar') {
   const ar = lang !== 'en';
   const heading = job.kind === 'source'
-    ? (ar ? '📡 إعلان مرصود من قناة الوظائف السورية' : '📡 Monitored post from the Syrian jobs channel')
+    ? (job.generalMonitorReview ? (ar ? '📡 فرصة عمل مرصودة من مصدر إخباري' : '📡 Vacancy monitored from a news source') : (ar ? '📡 إعلان مرصود من قناة الوظائف السورية' : '📡 Monitored post from the Syrian jobs channel'))
     : (ar ? '🏢 طلب نشر وظيفة من صاحب عمل' : '🏢 Vacancy submission from an employer');
   const origin = job.kind === 'source'
-    ? `${ar ? 'المصدر' : 'Source'}: <a href="${esc(job.sourceUrl || JOB_SOURCE.url)}">@${esc(JOB_SOURCE.u)}</a>`
+    ? `${ar ? 'المصدر' : 'Source'}: <a href="${esc(job.sourceUrl || JOB_SOURCE.url)}">${esc(job.generalMonitorReview ? job.sourceName : '@'+JOB_SOURCE.u)}</a>`
     : `${ar ? 'مقدّم الطلب' : 'Submitted by'}: ${job.submitter?.username ? '@' + esc(job.submitter.username) : esc(job.submitter?.name || String(job.submitter?.id || ''))}`;
   const linkLine = job.links?.length ? `\n\n${ar ? 'روابط التقديم/التواصل:' : 'Application/contact links:'}\n${job.links.map((u, i) => `<a href="${esc(u)}">${ar ? 'رابط' : 'Link'} ${i + 1}</a>`).join(' · ')}` : '';
   const sourceLine = job.kind === 'source' && job.sourceUrl ? `\n<a href="${esc(job.sourceUrl)}">${ar ? 'فتح المنشور الأصلي' : 'Open original post'}</a>` : '';
@@ -611,6 +615,7 @@ export function sourceJobEligibility(job, j = jobsState(), now = Date.now()) {
   if(job?.generalMonitorReview)return {ok:false,reason:'general-feed-owner-review'};
   if (job?.kind !== 'source') return { ok: false, reason: 'not-source' };
   const text = normalizeArabic(job.text || '');
+  if (!isJobPost(job.text)) return {ok:false,reason:'not-vacancy'};
   if (!/(?:فرصه عمل|فرص عمل|شاغر|شواغر|توظيف|نبحث عن|مطلوب (?:موظف|موظفه|محاسب|مهندس|عامل|سائق|مدير|مندوب|ممرض|طبيب|مدرس)|vacanc|hiring|job opening)/iu.test(text)) return { ok: false, reason: 'not-vacancy' };
   if (/(?:دفع رسوم|رسوم تسجيل|ارسل مبلغ|تحويل مالي|ربح مضمون|ارباح مضمونه|registration fee|pay to apply)/iu.test(text)) return { ok: false, reason: 'payment-or-scam-review' };
   if (/(?:التقديم مغلق|انتهي التقديم|انتهت (?:فتره|مهله|مده) التقديم|اغلاق باب التقديم|تم اغلاق|لم يعد التقديم|applications? closed|vacancy closed)/iu.test(text)) return { ok: false, reason: 'applications-closed' };
