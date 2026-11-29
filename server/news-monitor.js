@@ -1,3 +1,4 @@
+import {preparePublicationClaim} from './publication-preparation.js';
 import {timedStage} from './operation-timing.js';
 import {recoverReviewedSessionOutcomes}from'./reviewed-session-publication.js';
 import {routeMonitoredSection}from'./monitored-section-routing.js';
@@ -725,6 +726,8 @@ export function cardText(d, lang = 'ar') {
   if (d.editorialHold) {
     const reason = ['missing-location', 'location-text-conflict'].includes(d.editorialHoldReason)
       ? tr(lang, 'لم يبدأ الإرسال: تعذّر تثبيت موقع مطابق لمكان الحادث. راجع الموقع والمصدر قبل النشر.', 'Sending did not start: a location matching the incident could not be confirmed. Review location and source before publishing.')
+      : d.editorialHoldReason === 'claim-not-durable'
+      ? tr(lang,'لم يبدأ الإرسال: تعذّر تأكيد حفظ حجز النشر. المسودة محفوظة للمراجعة، لا تكرر المحاولة.','Sending did not start: the publication claim could not be saved. The draft is held for review; do not retry.')
       : d.editorialHoldReason === 'private-editorial-copy-not-public'
       ? tr(lang, 'النص يتضمن مادة رأي/سخرية خاصة أو تشخيصاً داخلياً، لذلك لم يُدرج في الخبر العام.', 'The text contains private opinion/satire or an internal diagnostic, so it was excluded from public news.')
       : d.editorialHoldReason === 'owner-private-editorial-note'
@@ -2382,8 +2385,7 @@ export function registerNewsTools(bot, h) {
     // publish: claimed once, so a second tap / a second reviewer can't publish it twice
     const outcomeWatch=watchPublicationOutcome(d);
     try {
-    if (!await durablePublicationClaim(d)) { await refreshCards(d); return toast(ctx, t(ctx,'توقّف النشر لحماية البيانات، تعذّر تثبيت حجز المسودة.','Publishing paused: draft claim could not be confirmed.'),true); }
-    await toast(ctx, t(ctx, '⏳ جاري النشر…', '⏳ Publishing…'));
+    if (!await preparePublicationClaim({acknowledge:()=>toast(ctx,t(ctx,'⏳ جاري تجهيز طلب النشر…','⏳ Preparing publication request…')),claim:()=>durablePublicationClaim(d)})) { await refreshCards(d); return; }
     try { await ctx.editMessageReplyMarkup({ reply_markup: new InlineKeyboard().text(t(ctx, '⏳ جاري النشر…', '⏳ Publishing…'), 'noop') }); } catch { /* ignore */ }
     let alert;
     try {

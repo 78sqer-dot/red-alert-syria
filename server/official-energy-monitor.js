@@ -1,5 +1,6 @@
 import {parseEnergyArticle} from './official-service-intake.js';
 import {stageOfficialEnergyReview} from './official-service-review-queue.js';
+export function energyFailureDetail(error){const code=String(error?.cause?.code||error?.code||'');const syscall=String(error?.cause?.syscall||'');return {...(/^[A-Z_]{2,40}$/.test(code)?{code}:{}),...(/^[a-z]{2,20}$/.test(syscall)?{syscall}:{})};}
 const INDEX='https://moenergy.gov.sy/ar/news',HOUR=3600000;
 export function energyIndexUrls(html){
  const urls=[];for(const m of String(html).matchAll(/href=["']([^"']+)["']/gi)){
@@ -35,7 +36,7 @@ export function createEnergyMonitor({store,read=readEnergyDocument,now=Date.now}
    const r=await stageOfficialEnergyReview({store,articles,checkedAt:at});if(r.state!=='staged-review-only')return r;
    m.knownUrls=[...new Set([...m.knownUrls,...unseen])].slice(-2000);m.lastSuccessAt=at;m.health='ok';m.lastError=null;store.persist();
    return{state:await store.flushBackup(true)?'review-only-ok':'backup-unverified',fetchedArticles:articles.length,queued:r.queued};
-  }catch(error){const allowed=new Set(['unqualified-url','source-document-unavailable','source-document-too-large','empty-or-changed-index','article-validation-failed']);m.health='failed';m.lastError=allowed.has(error?.message)?error.message:(error?.name==='TimeoutError'?'source-timeout':error?.message==='fetch failed'?'source-network-failed':'source-check-failed');store.persist();await store.flushBackup(true);return{state:'source-check-failed'};}finally{busy=false;}
+  }catch(error){const allowed=new Set(['unqualified-url','source-document-unavailable','source-document-too-large','empty-or-changed-index','article-validation-failed']);m.health='failed';m.lastFailureDetail=energyFailureDetail(error);m.lastError=allowed.has(error?.message)?error.message:(error?.name==='TimeoutError'?'source-timeout':error?.message==='fetch failed'?'source-network-failed':'source-check-failed');store.persist();await store.flushBackup(true);return{state:'source-check-failed'};}finally{busy=false;}
  }
  async function tick(){await check();if(started){timer=setTimeout(tick,energyNextDelay(store.state.svc?.officialEnergyMonitor?.lastAttemptAt,now()));timer.unref?.();}}
  return{check,start(){if(started)return;started=true;timer=setTimeout(tick,energyNextDelay(store.state.svc?.officialEnergyMonitor?.lastAttemptAt,now(),true));timer.unref?.();},stop(){started=false;clearTimeout(timer);timer=null;}};
