@@ -7,3 +7,15 @@ export function isAccidentReceptionReport(text,{type}={}){
 }
 export function accidentReceptionDraft(d){return isAccidentReceptionReport(d?.sourceText||d?.meta?.sourceText||d?.body||d?.details||d?.description||d?.headline,{type:d?.type});}
 export const RECEPTION_LOCATION_REASON='medical-reception-not-incident-location';
+
+// A road named after a city is not a point inside that city. Hold only when
+// that selected locality occurs solely in a road label, without a separate occurrence.
+export function roadOnlyLocalityDraft(d){
+ if(!d?.type||['road','political','air_movement','civil_plane','weather'].includes(d.type))return false;
+ const loc=d.loc||d.place||d.location;const name=N(loc?.name_ar||'');if(!name)return false;
+ const text=N(d.sourceText||d.meta?.sourceText||d.details||d.description||d.headline||'');
+ const escaped=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ const road=new RegExp('(?:طريق|اوتوستراد) '+escaped+'(?=$|[^\\p{L}])','gu');
+ const rest=text.replace(road,' ');return rest!==text&&!rest.includes(name);
+}
+export const ROAD_ONLY_LOCATION_REASON='road-label-not-incident-point';

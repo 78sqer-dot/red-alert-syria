@@ -1,3 +1,4 @@
+import {correct1691} from './correct-1691-road-location.js';
 import {correct1690} from './correct-1690-administrative-zone.js';
 import {correct1689} from './correct-1689-treatment-location.js';
 import {correct1687} from './correct-1687-visit-location.js';
@@ -3658,3 +3659,5 @@ export const repair1687Once=api=>correct1687({store,api,channel:config.channel,r
 export const repair1689Once=api=>correct1689({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
 
 export const repair1690Once=api=>correct1690({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
+
+export const repair1691Once=api=>correct1691({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
