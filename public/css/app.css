@@ -1771,3 +1771,9 @@ html[dir=ltr].desktop-map .desktop-map-toggle{right:auto;left:12px;}
  .topbar .status .lbl{grid-column:2;grid-row:1;}
  .topbar .status-age{grid-column:1/-1;grid-row:2;}
 }
+/* The expanded tools fan owns its overlay; restore view switching when it closes. */
+body.tools-fan-open .desktop-map-toggle{visibility:hidden;pointer-events:none;}
+body:has(#modalBackdrop:not([hidden])) .desktop-map-toggle,
+body:has(#tour:not([hidden])) .desktop-map-toggle,
+body:has(#drawer.open) .desktop-map-toggle,
+body:has(.dd-panel:not([hidden])) .desktop-map-toggle{visibility:hidden;pointer-events:none;}
