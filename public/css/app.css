@@ -1781,3 +1781,11 @@ body:has(.dd-panel:not([hidden])) .desktop-map-toggle{visibility:hidden;pointer-
 html.desktop-map .app.detail-open .sidebar{width:460px;max-width:460px;}
 html.desktop-map .app.detail-open.sb-hidden .sidebar{margin-inline-end:-460px;}
 html.desktop-map .desktop-map-toggle{min-height:28px;padding:5px 8px;font-size:9px;}
+
+/* Live indicator: pulse at the upper right, clock on the lower left. */
+@media(max-width:767px){
+ .topbar .status{direction:ltr;grid-template-columns:minmax(0,1fr) 8px;justify-content:stretch;padding-inline:8px;}
+ .topbar .status .dot{grid-column:2;grid-row:1;}
+ .topbar .status .lbl{grid-column:1;grid-row:1;justify-self:end;direction:rtl;}
+ .topbar .status-age{grid-column:1/-1;grid-row:2;text-align:left;justify-self:stretch;}
+}
