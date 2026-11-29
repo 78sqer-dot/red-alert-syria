@@ -1529,7 +1529,7 @@ export async function imageTest(api, chatId, { type = 'uav', q = '', lang = 'ar'
   }
   return { place: loc?.name_ar || 'سوريا', scope: loc?.scope || 'country', results };
 }
-export async function publishDraft(api, d, author) {
+export async function publishDraft(api, d, author, opts = {}) {
   if (d.type === 'road') {
     const r = addRoad(d, author);
     if (d.toChannel) { try { await postRoadToChannel(api, r); } catch (e) { console.error('[road] channel post failed:', e.description || e.message); } }
@@ -1562,7 +1562,26 @@ export async function publishDraft(api, d, author) {
     }
     throw new MissingCardLocationError();
   }
-  return timedStage('publish.total',()=>publishInput(api, input));
+  return timedStage('publish.total',()=>publishInput(api, input, opts));
+}
+/**
+ * Render the map snapshot for a draft WITHOUT publishing it (hybrid model,
+ * owner order 2026-11-30): the automatic path must prove a correct card can
+ * be generated BEFORE the draft may publish — a draft whose snapshot cannot
+ * be generated is held for review, never published. Runs the same location
+ * guard + funnel as publishDraft so the rendered input is the exact input
+ * that would publish; the caller passes the returned bytes back through
+ * publishDraft's renderSnapshot so the verified image is the one sent.
+ * Throws on guard hold or render failure.
+ */
+export async function renderDraftSnapshot(d, author) {
+  const locGuard = ensureDraftCardLocation(d);
+  if (locGuard.action === 'held') throw new MissingCardLocationError();
+  const input = buildAlertInput(d, author);
+  const funnel = ensureBuiltAlertLocation(input, d);
+  if (funnel.action === 'held') throw new MissingCardLocationError();
+  const pseudo = { ...input, id: 'draft-snapshot', place: input.location || null };
+  return withDeadline(alertImage(pseudo, 'ar'), IMAGE_DEADLINE_MS);
 }
 /** Update an existing alert and its existing channel post in place. */
 export async function editPublishedAlert(api, id, d, author) {
@@ -1610,55 +1629,50 @@ export async function publishInput(api, input, { toChannel = true, renderSnapsho
  * One channel-send attempt for an alert already on the map. Delivery semantics are
  * the channel-delivery-state contract: an explicit Telegram refusal (400/401/403)
  * is a DEFINITIVE failure; anything else (network, timeout, 5xx, malformed reply)
- * is UNCERTAIN — the post may already be in the channel. Text fallback follows the
- * pinned policy: only a 400-class photo refusal falls back to text.
+ * is UNCERTAIN — the post may already be in the channel. There is NO text
+ * fallback (owner's absolute rule, 2026-11-30): no snapshot, no post.
  * Returns { messageId, media } | { failure: why } | { uncertain: why }.
  */
 async function postAlertToChannel(api, alert, renderSnapshot = null) {
   const text = channelPost(alert);
   const extra = { parse_mode: 'HTML', reply_markup: channelKeyboard(alert) };
-  let snapshot = { status: 'skipped', reason: config.alertImages || renderSnapshot ? 'caption-too-long' : 'disabled' };
-  let m = null; let media = 'text'; let uncertainMediaSend = false; let channelOutcome = 'uncertain'; let why = '';
   // Attached source media stays on the public map; channel posts use the rendered map snapshot only.
   const snapshotRenderer = typeof renderSnapshot === 'function' ? renderSnapshot : null;
-  if ((snapshotRenderer || config.alertImages) && visibleLen(text) <= CAPTION_MAX) {
-    const t0 = Date.now();
-    try {
-      // The real renderer has bounded tile/optimizer stages and serial CPU admission.
-      // Do not abandon an uncancelled render while it continues competing with backups.
-      const png = snapshotRenderer ? await withDeadline(snapshotRenderer(alert,'ar'),IMAGE_DEADLINE_MS) : await alertImage(alert,'ar');
-      snapshot = { status: 'generated', elapsedMs: Date.now() - t0 };
-      try {
-        m = await api.sendPhoto(config.channel, new InputFile(png, `red-alert-syria-${alert.id.slice(0, 8)}.png`), { caption: text, ...extra });
-        media = 'photo';
-        snapshot.status = 'sent';
-        console.log(`[img] channel image sent in ${Date.now() - t0} ms (${Math.round(png.length / 1024)} KB)`);
-      } catch (e) {
-        snapshot = { ...snapshot, status: 'send-failed', reason: String(e.description || e.message).slice(0, 160) };
-        uncertainMediaSend = !isDefinitiveTelegramRejection(e);
-        channelOutcome = [400, 401, 403].includes(e?.error_code) ? 'failed' : 'uncertain';
-        why = e.description || e.message || 'channel image post failed';
-        console.error(`[img] channel image post failed after ${Date.now() - t0} ms:`, e.description || e.message);
-      }
-    } catch (e) {
-      snapshot = { status: 'generation-failed', elapsedMs: Date.now() - t0, reason: String(e.description || e.message).slice(0, 160) };
-      console.error(`[img] image generation failed after ${Date.now() - t0} ms:`, e.description || e.message);
-    }
+  // Owner's absolute rule (2026-11-30): a news post NEVER goes out without its
+  // map snapshot. There is no text fallback on any failure — an item whose
+  // correct snapshot cannot be generated or sent is a failed delivery (held
+  // for manual handling), never a text-only post.
+  if (!(snapshotRenderer || config.alertImages)) {
+    return { failure: 'map snapshot unavailable: alert images disabled', snapshot: { status: 'skipped', reason: 'disabled' } };
   }
-  if (!m && !uncertainMediaSend) {
-    try {
-      m = await api.sendMessage(config.channel, text, { ...extra, link_preview_options: { is_disabled: true } });
-    } catch (e) {
-      channelOutcome = [400, 401, 403].includes(e?.error_code) ? 'failed' : 'uncertain';
-      why = e.description || e.message || 'channel post failed';
-      console.error('[bot] channel post failed:', e.description || e.message);
-    }
-  } else if (!m) {
-    console.warn('[bot] photo delivery is uncertain; skipping text fallback to prevent a duplicate channel post');
+  if (visibleLen(text) > CAPTION_MAX) {
+    return { failure: 'map snapshot unavailable: caption too long for a photo post', snapshot: { status: 'skipped', reason: 'caption-too-long' } };
   }
-  if (m?.message_id) return { messageId: m.message_id, media, snapshot };
-  if (channelOutcome === 'failed') return { failure: why || 'channel post failed', snapshot };
-  return { uncertain: why || 'channel delivery uncertain', snapshot };
+  const t0 = Date.now();
+  let png;
+  try {
+    // The real renderer has bounded tile/optimizer stages and serial CPU admission.
+    // Do not abandon an uncancelled render while it continues competing with backups.
+    png = snapshotRenderer ? await withDeadline(snapshotRenderer(alert,'ar'),IMAGE_DEADLINE_MS) : await alertImage(alert,'ar');
+  } catch (e) {
+    const reason = String(e.description || e.message).slice(0, 160);
+    console.error(`[img] image generation failed after ${Date.now() - t0} ms:`, e.description || e.message);
+    return { failure: `map snapshot generation failed: ${reason}`, snapshot: { status: 'generation-failed', elapsedMs: Date.now() - t0, reason } };
+  }
+  const snapshot = { status: 'generated', elapsedMs: Date.now() - t0 };
+  try {
+    const m = await api.sendPhoto(config.channel, new InputFile(png, `red-alert-syria-${alert.id.slice(0, 8)}.png`), { caption: text, ...extra });
+    snapshot.status = 'sent';
+    console.log(`[img] channel image sent in ${Date.now() - t0} ms (${Math.round(png.length / 1024)} KB)`);
+    return { messageId: m.message_id, media: 'photo', snapshot };
+  } catch (e) {
+    snapshot.status = 'send-failed';
+    snapshot.reason = String(e.description || e.message).slice(0, 160);
+    const why = e.description || e.message || 'channel image post failed';
+    console.error(`[img] channel image post failed after ${Date.now() - t0} ms:`, e.description || e.message);
+    if ([400, 401, 403].includes(e?.error_code)) return { failure: why, snapshot };
+    return { uncertain: why, snapshot };
+  }
 }
 
 const CHANNEL_RETRY_CLAIM_MS = 120_000;
@@ -2085,7 +2099,8 @@ const OH = {
   dropSessions: (id) => { sessions.delete(`admin:${id}`); activeMediaSessions.delete(`admin:${id}`); },
   resync: () => resyncChannelPosts(APIS.admin).catch(() => {}),
   sendTransient: (api, chat, text, o) => sendTransient(api, chat, text, o),
-  publishDraft: (api, d, author) => publishDraft(api, d, author),
+  publishDraft: (api, d, author, opts) => publishDraft(api, d, author, opts),
+  renderDraftSnapshot: (d, author) => renderDraftSnapshot(d, author),
   retryChannelPost: (api, id) => retryChannelPost(api, id),
   editPublishedAlert: (api, id, d, author) => editPublishedAlert(api, id, d, author),
   getAlert: (id) => store.getAlert(id),

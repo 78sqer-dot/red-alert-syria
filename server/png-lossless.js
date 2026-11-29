@@ -35,7 +35,12 @@ export async function optimizePngLossless(original,workerOptions){
 export function runPngWorker(input,{WorkerClass=Worker,timeoutMs=8000}={}){
  return new Promise(resolve=>{
   let settled=false;
-  const worker=new WorkerClass(new URL('./png-optimize-worker.js',import.meta.url),{workerData:input,execArgv:process.execArgv.filter(x=>!x.startsWith('--input-type'))});
+  // The worker needs no parent flags (plain ESM, node: builtins only), and
+  // inheriting them is fragile: hardened launchers and the test runner add
+  // execArgv entries that are invalid for workers (--secure-heap,
+  // --tls-cipher-list, --node-snapshot, ...), which made the constructor
+  // throw and silently disabled the optimizer (suite failure, item 14).
+  const worker=new WorkerClass(new URL('./png-optimize-worker.js',import.meta.url),{workerData:input,execArgv:[]});
   const done=value=>{if(settled)return;settled=true;clearTimeout(timer);worker.terminate();resolve(value?Buffer.from(value):null);};
   const timer=setTimeout(()=>done(null),Math.min(8000,Math.max(1,timeoutMs)));
   worker.once('message',done);worker.once('error',()=>done(null));worker.once('exit',()=>done(null));

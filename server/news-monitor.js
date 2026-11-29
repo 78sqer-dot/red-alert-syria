@@ -152,7 +152,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rid = () => crypto.randomBytes(5).toString('hex');
 const N = normalizeArabic;
 const H_MS = 3600_000;
-const DAY_AUTO_DELAY_MS = 120000; // Owner: two-minute eligible-news fallback, day and night.
+// Hybrid model (owner order 2026-11-30): automatic publishing is for the
+// FULLY CONFIRMED only and carries NO timer — the two-minute fallback and
+// the immediate night publish it replaced are both abolished. The stamp
+// value is kept for stored-state compatibility; it no longer arms any
+// deadline, it only marks drafts delivered under the auto-publish policy.
 const TWO_MINUTE_POLICY = 1;
 const WEATHER_NAME_AR = { rain: 'أمطار غزيرة', snow: 'ثلوج', wind: 'رياح قوية', storm: 'عواصف رعدية', heat: 'موجة حر', frost: 'صقيع', dust: 'غبار' };
 const weatherHeadline = (hazard, govs) => `تحذير جوي: ${WEATHER_NAME_AR[hazard] || 'أحوال جوية خطرة'} — ${govs.map((g) => g.ar).join('، ')}`;
@@ -491,17 +495,43 @@ function editorialGate(d) {
 }
 /** Daytime uses the same AI and source-confidence gate as overnight auto-publishing. */
 export function daytimeAutoEligible(d) { return Boolean(d && d.status === 'pending' && nightEligible(d)); }
-export function dayAutoDueAt(d, now = Date.now()) {
-  return daytimeAutoEligible(d) && !Number.isFinite(d.dayAutoAt) ? now + DAY_AUTO_DELAY_MS : null;
+/**
+ * Hybrid model (owner order 2026-11-30): the conditions an automatic
+ * publication must satisfy ALL of, evaluated on the draft itself. The
+ * remaining two conditions are procedural and are enforced inside the
+ * publish path: the full pre-publish audit (auditDraftForAutoPublish)
+ * and a successfully generated map snapshot (rendered before publishing).
+ * Returns the list of unmet conditions; empty means fully confirmed.
+ *  (1) corroboration — 2+ INDEPENDENT sources (distinct source
+ *      identities). A draft the owner personally released for publication
+ *      (ownerSourceReportRelease) has had its human review by definition.
+ *  (2) place — resolved with certainty: a concrete bound location
+ *      (place/district/city scope with coordinates), or a type the
+ *      location guard exempts (no place to resolve). The guard's own
+ *      bind-or-hold verdict runs separately in the publish path.
+ *  (5) classification — a real AI classification of a known alert type,
+ *      never rules-only, never a test draft, never awaiting a category.
+ */
+/** The automatic route only ever evaluates drafts delivered under the
+ * auto-publish policy (stamped at card delivery) that are still awaiting a
+ * verdict: pending, and not already held for review. */
+export function autoRouteCandidate(d) {
+  return Boolean(d && d.status === 'pending' && !d.editorialHold && d.autoPolicy === TWO_MINUTE_POLICY);
 }
-export function dayAutoReady(d, now = Date.now()) {
-  return daytimeAutoEligible(d) && d.autoPolicy===TWO_MINUTE_POLICY && Number.isFinite(d.dayAutoAt) && d.dayAutoAt <= now;
-}
-function scheduleDayAuto(d, now = Date.now()) {
-  const dueAt = dayAutoDueAt(d, now);
-  if (dueAt == null) return false;
-  d.dayAutoAt = dueAt;d.autoPolicy=TWO_MINUTE_POLICY;
-  return true;
+export function hybridMissingConditions(d) {
+  if (!d || d.status !== 'pending') return ['not-pending'];
+  const missing = [];
+  if (!ALERT_TYPES[d.type] || d.rule || d.test || d.politicalNeedsCategory) missing.push('classification');
+  if (!d.ownerSourceReportRelease) {
+    const keys = new Set((d.srcs || []).map((s) => s?.u || s?.url).filter(Boolean));
+    if (keys.size < 2) missing.push('sources');
+  }
+  const placeExempt = ['political', 'weather', 'air_movement', 'civil_plane'].includes(d.type);
+  if (!placeExempt) {
+    const loc = d.loc;
+    if (!loc || !Number.isFinite(loc.latitude) || !Number.isFinite(loc.longitude) || ['country', 'governorate'].includes(loc.scope)) missing.push('place');
+  }
+  return missing;
 }
 const langOfId = (id) => (store.userLang(id) === 'en' ? 'en' : 'ar');
 const tr = (lang, ar, en) => (lang === 'en' ? en : ar);
@@ -722,7 +752,7 @@ export function cardText(d, lang = 'ar') {
   // NO quote block in the draft card either: cancelled by the owner
   // 2026-11-25 together with the channel-post block («بدي بس نص الخبر»).
   if(d.manualAutoHold)lines.push('',tr(lang,'⏸ أوقف التعديل النشر التلقائي لهذه المسودة.','⏸ Editing stopped automatic publication for this draft.'));
-  else if(d.status==='pending' && (d.autoCardPreparing || (d.autoPolicy===TWO_MINUTE_POLICY && Number.isFinite(d.dayAutoAt))))lines.push('',tr(lang,'⏳ نشر تلقائي بعد دقيقتين من إرسال البطاقة، ما لم تُرفض أو تُفتح للتعديل. القراءة وحدها لا توقفه.','⏳ Auto-publish two minutes after card delivery unless rejected or opened for editing. Reading alone does not stop it.'));
+  else if(d.status==='pending' && (d.autoCardPreparing || d.autoPolicy===TWO_MINUTE_POLICY))lines.push('',tr(lang,'⏳ نشر تلقائي فوري عند اكتمال التأكيد فقط (مصدران مستقلان + مكان محسوم + لقطة خريطة + تدقيق كامل + تصنيف واثق)؛ أي نقص يُبقي الخبر محجوزاً للمراجعة ولا يُنشر تلقائياً أبداً.','⏳ Auto-publishes immediately only when fully confirmed (2+ independent sources + certain place + map snapshot + full audit + confident classification); any shortfall keeps it held for review — never auto-published.'));
   if (d.editorialHold) {
     const reason = ['missing-location', 'location-text-conflict'].includes(d.editorialHoldReason)
       ? tr(lang, 'لم يبدأ الإرسال: تعذّر تثبيت موقع مطابق لمكان الحادث. راجع الموقع والمصدر قبل النشر.', 'Sending did not start: a location matching the incident could not be confirmed. Review location and source before publishing.')
@@ -1143,7 +1173,8 @@ function auditPlaceSuspect(d) {
   return placeFramed ? null : 'place-person-name-suspect';
 }
 /** The single pre-publish audit every automatic publication must pass (owner request
- * 2026-11-17). Called by nightPublish for BOTH routes (24/7 two-minute fallback) after eligibility and before the editorial gate.
+ * 2026-11-17). Called by nightPublish (the single automatic route under the
+ * 2026-11-30 hybrid model) after eligibility and before the editorial gate.
  * VERIFY: source freshness, corroboration as it stands NOW, place sanity on the final text.
  * CORRECT: the outgoing copy is cleaned in place — duplicated type-label prefix stripped,
  * sharp-tone headlines replaced by a factual type + place line, truncated-copy headlines
@@ -1197,7 +1228,7 @@ export function auditDraftForAutoPublish(d, mode = 'night') {
 async function nightPublish(d) {
   if (!recoveryReady()) return false;
   const a = api();
-  if (!a || !R.H?.publishDraft || !dayAutoReady(d)) return false;
+  if (!a || !R.H?.publishDraft) return false;
   // Location guard (owner order 2026-11-24): bind the one identifiable place
   // in the draft's text from the gazetteer, or hold it for manual review
   // with the reason recorded — a bare whole-country card never auto-publishes.
@@ -1213,6 +1244,23 @@ async function nightPublish(d) {
     save();
     await refreshCards(d);
     console.warn(`[news] automatic publication held: ${d.id} (${locGuard.reason})`);
+    return false;
+  }
+  // Hybrid model (owner order 2026-11-30): automatic publishing is for the
+  // FULLY CONFIRMED only. Any unmet condition holds the draft for human /
+  // agent review with the missing conditions recorded — no timer, no
+  // automatic publishing, until a reviewer acts.
+  const missing = hybridMissingConditions(d);
+  if (missing.length) {
+    d.status = 'pending';
+    d.editorialHold = true;
+    d.editorialHoldReason = `hybrid-incomplete: ${missing.join(', ')}`;
+    d.editorialHoldAt = Date.now();
+    d.dayAutoAt = null;
+    delete d.autoMode;
+    save();
+    await refreshCards(d);
+    console.warn(`[news] automatic publication held (hybrid model): ${d.id} — missing: ${missing.join(', ')}`);
     return false;
   }
   if (!nightEligible(d)) return false;
@@ -1258,13 +1306,35 @@ async function nightPublish(d) {
   }
   const duplicate = knownDuplicateDraft(d);
   if (duplicate) { await suppressDuplicateDraft(d, duplicate); return false; }
-  if (!dayAutoReady(d))return false;
+  // Hybrid condition (3): the map snapshot must be generated BEFORE the
+  // draft may publish — the verified bytes are then handed to the channel
+  // send, so the checked image is the published image. A generation
+  // failure holds the draft for review; it never publishes.
+  let renderSnapshot = null;
+  if (R.H.renderDraftSnapshot) {
+    try {
+      const png = await R.H.renderDraftSnapshot(toBotDraft(d), { id: 0, name: 'رصد تلقائي' });
+      renderSnapshot = async () => png;
+    } catch (e) {
+      d.status = 'pending';
+      d.editorialHold = true;
+      d.editorialHoldReason = 'snapshot-failed';
+      d.editorialHoldAt = Date.now();
+      d.snapshotHold = { at: Date.now(), reason: String(e?.message || e).slice(0, 160) };
+      d.dayAutoAt = null;
+      delete d.autoMode;
+      save();
+      await refreshCards(d);
+      console.warn(`[news] automatic publication held (hybrid model): ${d.id} — map snapshot could not be generated`);
+      return false;
+    }
+  }
   const outcomeWatch=watchPublicationOutcome(d);
   try {
   if (!await durablePublicationClaim(d)) return false;
   let alert;
   try {
-    alert = await R.H.publishDraft(a, toBotDraft(d), { id: 0, name: 'رصد تلقائي', via: mode === 'day' ? 'news-day-fallback' : 'news-night' });
+    alert = await R.H.publishDraft(a, toBotDraft(d), { id: 0, name: 'رصد تلقائي', via: mode === 'day' ? 'news-day-fallback' : 'news-night' }, renderSnapshot ? { renderSnapshot } : {});
   } catch (e) {
     await uncertainPublication(d);
     console.error(`[news] ${mode} auto-publish failed`, e.description || e.message);
@@ -1330,10 +1400,13 @@ async function dayAutoTick(now = Date.now()) {
   for (const d of Object.values(n.drafts)) {
     if (d.status === 'published' && d.cardCleanupPending && d.postId && !d.editorialHold && (!store.backup || !config.telegramBackup || await store.flushBackup(true))) await closeCards(d, null, true);
     if (d.status === 'published' && d.successCleanupPending && d.notices?.length) await cleanupPublishedNotices(d);
-    // Never arm old pending drafts on startup; only newly delivered policy-stamped cards.
+    // Hybrid model: only newly delivered policy-stamped cards are evaluated,
+    // and only until their first verdict — nightPublish either publishes a
+    // fully confirmed draft immediately or records its hold, after which the
+    // draft waits for human / agent review and is never re-evaluated here.
     if (!isFreshSourceTs(draftSourceTs(d),now)) continue;
-    if (!dayAutoReady(d, now)) continue;
-    d.autoMode = 'day';
+    if (!autoRouteCandidate(d)) continue;
+    d.autoMode = daytimeWindow(now) ? 'day' : 'night';
     await nightPublish(d);
   }
 }
@@ -1539,7 +1612,7 @@ async function handleResult(it, r, known, pmap) {
   };
   const possible=known.find(k=>routeAccidentReview(cand,k));
   if(possible){d.possibleDuplicateOf=possible.draftId||possible.alertId;d.editorialHold=true;d.editorialHoldReason='cross-location-accident-review';}
-  // Deadline is armed only after successful reviewer-card delivery.
+  // The auto-publish policy stamp is applied only after successful reviewer-card delivery.
   n.drafts[d.id] = d;
   n.stats.drafts++;
   const ev = { kind: 'draft', status: 'pending', draftId: d.id, type: d.type, ts: d.ts, headline, text: d.sourceText, where: whereOf(locs), geo: cand.geo };
@@ -1550,7 +1623,7 @@ async function handleResult(it, r, known, pmap) {
   d.autoCardPreparing=newPolicySource && daytimeAutoEligible(d);
   const sent = await sendCards(d);
   delete d.autoCardPreparing;
-  if(sent>0 && newPolicySource){d.autoPolicy=TWO_MINUTE_POLICY;d.autoCardAt=Date.now();scheduleDayAuto(d,d.autoCardAt);}else{delete d.autoPolicy;d.dayAutoAt=null;}
+  if(sent>0 && newPolicySource){d.autoPolicy=TWO_MINUTE_POLICY;d.autoCardAt=Date.now();d.dayAutoAt=null;}else{delete d.autoPolicy;d.dayAutoAt=null;}
   save();
   if(store.backup && config.telegramBackup)await store.flushBackup(true);
   note(it, `NEW draft ${d.id} (${d.type} @ ${ev.where}) -> ${sent} reviewer(s)`);
@@ -2837,4 +2910,4 @@ export function registerNewsTools(bot, h) {
     return h.sendTransient(ctx.api, ctx.chat.id, t(ctx, `✅ أُضيف «${esc(r.title || u)}» — يبدأ رصده من الآن${general ? ' (قناة عامة: أخبار سوريا فقط)' : ''}.`, `✅ Added “${esc(r.title || u)}” — monitored from now on.`), { parse_mode: 'HTML' });
   });
 }
-export const _test = { closeCards, retainDuplicateProvenance, dayAutoTick, auditDraftForAutoPublish, AUTO_AUDIT_HOLD_REASON, isFreshSourceTs, draftSourceTs, durablePublicationClaim, uncertainPublication, nightPublish, editorialGate, privateEditorialModeApplicable, applyPrivateOpinionReplacements, knownDuplicateDraft, channelPublishedDuplicateDraft, channelCheckText, helicopterAuto, helicopterOn, helicopterLabel, channelCheckKeyboard, suppressDuplicateDraft, nightSummaryTick, noticeText, noticeKb, rescanIfFilterChanged, refreshPendingCardKeyboards, R, knownEvents, handleResult, processQueue, pollOnce, sweep, buildLocations, sameIncident, rememberAlert, cardText, cardKb, typeKb, typeGroupKb, editableTypeGroups: EDIT_TYPE_GROUPS, editableTypeDirectTypes: EDIT_TYPE_DIRECT_TYPES, editTypeMenu: EDIT_TYPE_MENU, incursionTypeChoices: INCURSION_TYPE_CHOICES, govCodeOf, explicitWeatherResult, holdAiDownItems, recoverAiHeldItems, aiHealthTick };
+export const _test = { closeCards, retainDuplicateProvenance, dayAutoTick, hybridMissingConditions, autoRouteCandidate, auditDraftForAutoPublish, AUTO_AUDIT_HOLD_REASON, isFreshSourceTs, draftSourceTs, durablePublicationClaim, uncertainPublication, nightPublish, editorialGate, privateEditorialModeApplicable, applyPrivateOpinionReplacements, knownDuplicateDraft, channelPublishedDuplicateDraft, channelCheckText, helicopterAuto, helicopterOn, helicopterLabel, channelCheckKeyboard, suppressDuplicateDraft, nightSummaryTick, noticeText, noticeKb, rescanIfFilterChanged, refreshPendingCardKeyboards, R, knownEvents, handleResult, processQueue, pollOnce, sweep, buildLocations, sameIncident, rememberAlert, cardText, cardKb, typeKb, typeGroupKb, editableTypeGroups: EDIT_TYPE_GROUPS, editableTypeDirectTypes: EDIT_TYPE_DIRECT_TYPES, editTypeMenu: EDIT_TYPE_MENU, incursionTypeChoices: INCURSION_TYPE_CHOICES, govCodeOf, explicitWeatherResult, holdAiDownItems, recoverAiHeldItems, aiHealthTick };

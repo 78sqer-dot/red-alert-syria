@@ -12,7 +12,7 @@ process.env.OWNER_IDS = '8270709633';
 process.env.CHANNEL_ID = '@mock_news_channel';
 const { store } = await import('../server/store.js');
 await store.init(null);
-const { dayAutoDueAt, dayAutoReady, daytimeAutoEligible, daytimeWindow, nightEligible, newsState, toBotDraft, _test } = await import('../server/news-monitor.js');
+const { hybridMissingConditions, daytimeAutoEligible, daytimeWindow, nightEligible, newsState, toBotDraft, _test } = await import('../server/news-monitor.js');
 
 test.after(async () => {
   await new Promise((resolve) => setTimeout(resolve, 350));
@@ -39,10 +39,22 @@ test('daytime fallback window follows Damascus time and excludes 22:00–08:00',
   assert.equal(daytimeWindow(at('2026-10-27T19:00:00Z')), false); // 22:00
 });
 
-test('a qualifying pending AI news draft gets one two-minute deadline day and night', () => {
-  assert.equal(dayAutoDueAt(qualified(), daytimeStart), daytimeStart+120000);
-  assert.equal(dayAutoDueAt(qualified({ dayAutoAt: daytimeStart + 30_000 }), daytimeStart), null);
-  assert.equal(dayAutoDueAt(qualified(), at('2026-10-27T19:00:00Z')), at('2026-10-27T19:00:00Z')+120000);
+test('hybrid model: a single source is never fully confirmed, two independent sources are', () => {
+  assert.deepEqual(hybridMissingConditions(qualified()), ['sources'], 'one source, however trusted, is not corroboration');
+  assert.deepEqual(hybridMissingConditions(qualified({ srcs: [{ u: 'a', local: false }, { u: 'a', local: false }] })), ['sources'], 'the same source twice is not independent corroboration');
+  assert.deepEqual(hybridMissingConditions(qualified({ srcs: [{ u: 'a', local: false }, { u: 'b', local: true }] })), [], 'two distinct source identities complete the corroboration condition');
+  assert.deepEqual(hybridMissingConditions(qualified({ ownerSourceReportRelease: { at: 1 } })), [], 'an owner-released source report has had its human review');
+});
+
+test('hybrid model: place must be resolved with certainty, classification must be confident', () => {
+  const two = { srcs: [{ u: 'a' }, { u: 'b' }] };
+  assert.deepEqual(hybridMissingConditions(qualified({ ...two, loc: { scope: 'governorate', latitude: 33.5, longitude: 36.3 } })), ['place'], 'a governorate-scope fallback is not a certain place');
+  assert.deepEqual(hybridMissingConditions(qualified({ ...two, loc: { scope: 'country', latitude: null, longitude: null } })), ['place']);
+  assert.deepEqual(hybridMissingConditions(qualified({ ...two, loc: { scope: 'district', latitude: 33.5, longitude: 36.3 } })), []);
+  assert.deepEqual(hybridMissingConditions(qualified({ ...two, rule: true })), ['classification'], 'rules-only classification is never confident');
+  assert.deepEqual(hybridMissingConditions(qualified({ ...two, type: 'political', politicalNeedsCategory: true, loc: null })), ['classification']);
+  assert.deepEqual(hybridMissingConditions(qualified({ ...two, type: 'political', loc: null })), [], 'guard-exempt types have no place to resolve');
+  assert.deepEqual(hybridMissingConditions(qualified({ ...two, status: 'published' })), ['not-pending']);
 });
 
 test('test, rules-only, low-confidence, and already handled drafts never qualify', () => {
@@ -78,8 +90,6 @@ test('source photo or video keeps a draft in human review instead of automatic p
     const draft = qualified({ sourceMedia: [media] });
     assert.equal(nightEligible(draft), false);
     assert.equal(daytimeAutoEligible(draft), false);
-    assert.equal(dayAutoDueAt(draft, daytimeStart), null);
-    assert.equal(dayAutoReady({ ...draft, dayAutoAt: daytimeStart }, daytimeStart + 120_000), false);
   }
 });
 
@@ -89,7 +99,7 @@ test('detonation uses owner-approved24/7 permission and existing factual checks'
   assert.equal(daytimeAutoEligible(detonation), true);
 });
 
-test('qualified political news uses same two-minute fallback24/7', () => {
+test('qualified political news needs the same hybrid corroboration as any news', () => {
   const cutoff = Date.parse(newsState().mig.politicalNightAuto1);
   const political = qualified({
     type: 'political',
@@ -97,10 +107,10 @@ test('qualified political news uses same two-minute fallback24/7', () => {
     created: cutoff + 1,
     srcs: [{ u: 'main-a', local: false }],
   });
-  assert.equal(nightEligible(political), true, 'real AI political classification with a category, precise Syrian place and trusted source qualifies at night');
+  assert.equal(nightEligible(political), true, 'real AI political classification with a category, precise Syrian place and trusted source passes the base gate');
   assert.equal(daytimeAutoEligible(political), true);
-  assert.equal(dayAutoDueAt(political, daytimeStart), daytimeStart+120000);
-  assert.equal(dayAutoReady({ ...political, autoPolicy:1, dayAutoAt: daytimeStart+120000 }, daytimeStart + 1), false);
+  assert.deepEqual(hybridMissingConditions(political), ['sources'], 'a single source holds even a qualified political draft under the hybrid model');
+  assert.deepEqual(hybridMissingConditions({ ...political, srcs: [{ u: 'main-a' }, { u: 'main-b' }] }), [], 'two independent sources complete it');
 });
 
 test('political news missing review requirements or predating activation remains held', () => {
@@ -179,13 +189,12 @@ test('published political alerts and pending reports retain their category for d
   }
 });
 
-test('the scheduler considers only still-pending eligible drafts whose saved deadline has elapsed', () => {
-  const due = daytimeStart + 120_000;
-  const draft = qualified({ autoPolicy:1, dayAutoAt: due });
-  assert.equal(dayAutoReady(draft, due - 1), false);
-  assert.equal(dayAutoReady(draft, due), true);
-  assert.equal(dayAutoReady({ ...draft, status: 'ignored' }, due), false);
-  assert.equal(dayAutoReady({ ...draft, rule: true }, due), false);
+test('the hybrid gate ignores drafts that are no longer pending review', () => {
+  const draft = qualified({ autoPolicy: 1, srcs: [{ u: 'a' }, { u: 'b' }] });
+  assert.deepEqual(hybridMissingConditions(draft), []);
+  assert.deepEqual(hybridMissingConditions({ ...draft, status: 'ignored' }), ['not-pending']);
+  assert.deepEqual(hybridMissingConditions({ ...draft, status: 'published' }), ['not-pending']);
+  assert.deepEqual(hybridMissingConditions({ ...draft, status: 'duplicate' }), ['not-pending']);
 });
 
 test('the local editorial gate accepts faithful copy and rejects omitted numbers', () => {
@@ -242,8 +251,6 @@ test('sharp political criticism and explicitly requested opinion copy are never 
   const privateNote = { ...opinion, aiRewritePreview: undefined, privateEditorial: { opinion: 'رأي/تحليل: نقد خاص للمالك' } };
   assert.equal(nightEligible(privateNote), false, 'a saved owner-only opinion blocks all automatic publishing');
   assert.equal(daytimeAutoEligible(privateNote), false);
-  assert.equal(dayAutoDueAt(privateNote, daytimeStart), null);
-  assert.equal(dayAutoReady({ ...privateNote, dayAutoAt: daytimeStart }, daytimeStart + 1), false);
   const privateBotDraft = toBotDraft(privateNote);
   assert.doesNotMatch(JSON.stringify(privateBotDraft), /رأي\/تحليل|نقد خاص للمالك/);
 });
@@ -300,7 +307,7 @@ test('failed editorial gate keeps an eligible draft pending, clears its timer, a
     headline: 'قال الدفاع المدني السوري: وقع انفجار في قرية كودنة مساء اليوم وأصيب 4 أشخاص.',
     sourceText: 'قال الدفاع المدني السوري: وقع انفجار في قرية كودنة مساء اليوم وأصيب 3 أشخاص.',
     loc: { scope: 'place', name_ar: 'كودنة', governorate_ar: 'القنيطرة', latitude: 33.2, longitude: 35.9 },
-    srcs: [{ u: 'trusted-feed', name: 'قناة الرصد الخاصة', local: false }],
+    srcs: [{ u: 'trusted-feed', name: 'قناة الرصد الخاصة', local: false }, { u: 'second-feed', name: 'مصدر ثانٍ', local: false }],
     autoPolicy:1, dayAutoAt: daytimeStart,
     autoMode: 'day',
     created: Date.now(),
@@ -322,7 +329,6 @@ test('failed editorial gate keeps an eligible draft pending, clears its timer, a
     assert.equal(draft.dayAutoAt, null);
     assert.equal('autoMode' in draft, false);
     assert.equal(nightEligible(draft), false, 'the persistent hold blocks later night and daytime retries');
-    assert.equal(dayAutoReady({ ...draft, dayAutoAt: daytimeStart }, daytimeStart + 1), false);
     assert.match(_test.cardText(draft, 'ar'), /موقوفة للمراجعة التحريرية/);
     assert.equal(await _test.nightPublish(draft), false, 'a repeated trigger is stopped before publication');
     assert.equal(publishAttempts, 0, 'the combined Telegram/map publisher is never called');
@@ -333,6 +339,6 @@ test('failed editorial gate keeps an eligible draft pending, clears its timer, a
   }
 });
 
-test('two-minute policy rejects historical queue and preserves exact deadline through restart',()=>{const now=Date.now();const d=qualified({created:now,autoPolicy:1,dayAutoAt:now+120000});assert.equal(dayAutoReady(d,now+119999),false);const restored=JSON.parse(JSON.stringify(d));assert.equal(dayAutoReady(restored,now+120000),true);assert.equal(dayAutoReady({...restored,autoPolicy:undefined},now+120001),false);for(const patch of [{manualAutoHold:{at:now}},{editorialHold:true},{status:'editing'},{status:'ignored'},{status:'duplicate'},{test:true}])assert.equal(dayAutoReady({...restored,...patch},now+130000),false);});
-test('creation cannot bypass two-minute deadline, tick never resets it to immediate',()=>{const s=fs.readFileSync(new URL('../server/news-monitor.js',import.meta.url),'utf8');assert.doesNotMatch(s.slice(s.indexOf('async function handleResult'),s.indexOf('function aiBudgetOk')),/await nightPublish/);assert.doesNotMatch(s,/d\.dayAutoAt = now/);assert.match(s,/if\(sent>0 && newPolicySource\).*scheduleDayAuto\(d,d\.autoCardAt\)/);});
+test('a hybrid hold persists through restart and is never re-armed by any timer',()=>{const d=qualified({created:Date.now(),autoPolicy:1,srcs:[{u:'a'},{u:'b'}],editorialHold:true,editorialHoldReason:'hybrid-incomplete: sources',dayAutoAt:null});const restored=JSON.parse(JSON.stringify(d));assert.equal(restored.editorialHold,true);assert.equal(restored.editorialHoldReason,'hybrid-incomplete: sources');assert.equal(restored.dayAutoAt,null,'no deadline exists under the hybrid model — nothing can elapse into a publish');assert.equal(nightEligible(restored),false,'a held draft stays out of every automatic route');});
+test('creation cannot bypass the hybrid gate, and no code path arms a publish timer',()=>{const s=fs.readFileSync(new URL('../server/news-monitor.js',import.meta.url),'utf8');assert.doesNotMatch(s.slice(s.indexOf('async function handleResult'),s.indexOf('function aiBudgetOk')),/await nightPublish/);assert.doesNotMatch(s,/scheduleDayAuto|dayAutoDueAt|DAY_AUTO_DELAY_MS/);assert.match(s,/if\(sent>0 && newPolicySource\)\{d\.autoPolicy=TWO_MINUTE_POLICY;d\.autoCardAt=Date\.now\(\);d\.dayAutoAt=null;\}/);});
 test('historical source queue cannot receive new deployment policy even when processed later',()=>{const s=fs.readFileSync(new URL('../server/news-monitor.js',import.meta.url),'utf8');assert.match(s,/it\.ts>=Date\.parse\(n\.mig\.twoMinuteAuto1\)/);assert.match(s,/if\(sent>0 && newPolicySource\)/);const n=newsState();const boundary=n.mig.twoMinuteAuto1;assert.ok(Number.isFinite(Date.parse(boundary)));assert.equal(newsState().mig.twoMinuteAuto1,boundary);});

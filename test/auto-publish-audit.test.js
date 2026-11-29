@@ -6,9 +6,10 @@ import path from 'node:path';
 
 // Gap-closure item 6 (owner policy 2026-11-17, «سوي الكل» 2026-11-25): the
 // pre-publish audit gate is back on main as its own push. Every automatic
-// publication (day 2-minute route AND night immediate route, both funnelled
-// through nightPublish) first passes auditDraftForAutoPublish: freshness,
-// corroboration, place sanity, and in-place correction of the outgoing copy.
+// publication (the single nightPublish route — since 2026-11-30 the hybrid
+// model's fully-confirmed-only route) first passes
+// auditDraftForAutoPublish: freshness, corroboration, place sanity, and
+// in-place correction of the outgoing copy.
 // A failed audit NEVER publishes: the draft is held with the reason recorded,
 // (Since the owner's 2026-11-26 one-event order, same-event follow-ups are
 // deleted rather than merged, so nothing re-audits a held draft but a human.)
@@ -81,7 +82,7 @@ test('nightPublish is audit-gated: a stale draft is held with the reason recorde
     publishDraft: async () => { publishAttempts++; return { id: 'must-not-publish', channel_message_id: 5 }; },
   };
   const staleTs = Date.now() - 46 * 60_000;
-  const draft = base({ id: 'audit-held', ts: staleTs, srcs: [{ u: 'feed-a', name: 'وكالة', local: false, ts: staleTs }], autoPolicy:1, autoMode: 'day', dayAutoAt: Date.now() - 1 });
+  const draft = base({ id: 'audit-held', ts: staleTs, srcs: [{ u: 'feed-a', name: 'وكالة', local: false, ts: staleTs }, { u: 'feed-b', name: 'مراسل', local: false, ts: staleTs }], autoPolicy:1, autoMode: 'day', dayAutoAt: Date.now() - 1 });
   state.drafts[draft.id] = draft;
   try {
     assert.equal(await _test.nightPublish(draft), false);

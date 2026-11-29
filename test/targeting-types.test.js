@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { ALERT_GROUPS, ALERT_TYPES, POLITICAL_CATEGORIES, TYPE_KEYS, alertButtonLabel, alertEmoji, assassinationWeaponGlyph, shootingWeaponGlyph, eventVisual } from '../shared/types.js';
 import { NEWS_TYPES, keywordTypes, nameInText, refineType, ruleClassify, inferPoliticalCategory } from '../server/news-ai.js';
 import { TITLES } from '../server/bot-texts.js';
-import { dayAutoReady, nightEligible, sameIncident, _test as newsTest } from '../server/news-monitor.js';
+import { autoRouteCandidate, hybridMissingConditions, nightEligible, sameIncident, _test as newsTest } from '../server/news-monitor.js';
 import { EXTRA_SVG } from '../public/js/target-svgs.js';
 import { SVG } from '../public/js/marker-svgs.js';
 import { ICONS } from '../public/js/icons.js';
@@ -149,7 +149,7 @@ test('military incursion has distinct markers and automatic drafts still require
   assert.equal(NEWS_TYPES.includes('military_incursion'), true, 'ground incursions are now eligible for automatic classification');
   const incursionDraft = { type: 'military_incursion', status: 'pending', loc: { scope: 'place', latitude: 33.0, longitude: 35.9 }, srcs: [{ u: 'national-a' }, { u: 'national-b' }] };
   assert.equal(nightEligible(incursionDraft), true, 'the detected ground event remains in owner-approved24/7 policy');
-  assert.equal(dayAutoReady({ ...incursionDraft, dayAutoAt: Date.now() - 1 }), false, 'ground incursions never auto-publish during the day');
+  assert.equal(autoRouteCandidate({ ...incursionDraft, dayAutoAt: Date.now() - 1 }), false, 'an unstamped draft is never evaluated by the automatic route');
 });
 
 test('military patrol is a separate monitored category with a clean icon and human review', () => {
@@ -168,7 +168,7 @@ test('military patrol is a separate monitored category with a clean icon and hum
   assert.equal(refineType('breaking', text), 'patrol');
   const patrolDraft = { type: 'patrol', status: 'pending', loc: { scope: 'place', latitude: 33.0, longitude: 35.9 }, srcs: [{ u: 'national-a' }, { u: 'national-b' }] };
   assert.equal(nightEligible(patrolDraft), true, 'patrol reports always require owner-approved24/7 policy');
-  assert.equal(dayAutoReady({ ...patrolDraft, dayAutoAt: Date.now() - 1 }), false);
+  assert.equal(autoRouteCandidate({ ...patrolDraft, dayAutoAt: Date.now() - 1 }), false);
 });
 
 test('kidnapping is a distinct security type with a restraint icon and human review', () => {
@@ -197,7 +197,7 @@ test('kidnapping is a distinct security type with a restraint icon and human rev
   assert.equal(ruleClassify(realExplosion)?.type, 'explosion', 'a real explosion retains its category');
   const kidnappingDraft = { type: 'kidnapping', status: 'pending', loc: { scope: 'place', latitude: 33.0, longitude: 35.9 }, srcs: [{ u: 'national-a' }, { u: 'national-b' }] };
   assert.equal(nightEligible(kidnappingDraft), true, 'kidnapping reports always require owner-approved24/7 policy overnight');
-  assert.equal(dayAutoReady({ ...kidnappingDraft, dayAutoAt: Date.now() - 1 }), false, 'kidnapping reports are never daytime auto-published');
+  assert.equal(autoRouteCandidate({ ...kidnappingDraft, dayAutoAt: Date.now() - 1 }), false, 'an unstamped draft is never evaluated by the automatic route');
 });
 
 test('signal sweep is a distinct non-jamming type; a drone glyph appears only when explicitly selected', () => {
@@ -219,7 +219,7 @@ test('signal sweep is a distinct non-jamming type; a drone glyph appears only wh
   assert.ok(!generic.includes(SVG.uav), 'an unspecified platform never shows the drone glyph');
   assert.ok(drone.includes(SVG.uav), 'the selected platform reuses the existing drone silhouette');
   assert.equal(nightEligible({ type: 'signal_sweep', status: 'pending', loc: { scope: 'place', latitude: 33, longitude: 35 }, srcs: [{ u: 'national-a' }, { u: 'national-b' }] }), true, 'signal-sweep reports always require owner-approved24/7 policy');
-  assert.equal(dayAutoReady({ type: 'signal_sweep', status: 'pending', dayAutoAt: 0, loc: { scope: 'place', latitude: 33, longitude: 35 }, srcs: [{ u: 'national-a' }, { u: 'national-b' }] }), false, 'signal-sweep reports never auto-publish during daytime');
+  assert.equal(autoRouteCandidate({ type: 'signal_sweep', status: 'pending', dayAutoAt: 0, loc: { scope: 'place', latitude: 33, longitude: 35 }, srcs: [{ u: 'national-a' }, { u: 'national-b' }] }), false, 'an unstamped draft is never evaluated by the automatic route');
 });
 
 test('assassination uses a black firearm drawing and appears in the strikes filter', () => {
@@ -309,7 +309,7 @@ test('armed-clash news remains in human review when source or classifier evidenc
   const loc = { scope: 'place', latitude: 36.2, longitude: 37.1 };
   const oneLocalSource = { type: 'clashes', status: 'pending', loc, srcs: [{ u: 'local-example', local: true }] };
   assert.equal(nightEligible(oneLocalSource), false, 'one local source does not qualify for overnight auto-publish');
-  assert.equal(dayAutoReady({ ...oneLocalSource, dayAutoAt: Date.now() - 1 }), false, 'the daytime gate keeps the same source check');
+  assert.deepEqual(hybridMissingConditions({ ...oneLocalSource, dayAutoAt: Date.now() - 1 }), ['sources'], 'the hybrid gate keeps the same source check');
   assert.equal(nightEligible({ ...oneLocalSource, rule: true, srcs: [{ u: 'national-a' }, { u: 'national-b' }] }), false, 'rules-only classification stays for a reviewer');
 });
 
@@ -349,7 +349,7 @@ test('civil incident types are nested under the civil group and enabled for news
     assert.equal(ALERT_TYPES[key].parent, 'civil');
     assert.equal(NEWS_TYPES.includes(key), true, `${key} should be watched by the automatic news monitor`);
     assert.equal(nightEligible({ type: key, status: 'pending', loc: { scope: 'place', latitude: 32.6, longitude: 36.1 }, srcs: [{ u: 'ajasyr' }] }), true, `${key} remains human-reviewed`);
-    assert.equal(dayAutoReady({ type: key, status: 'pending', dayAutoAt: 0, loc: { scope: 'place', latitude: 32.6, longitude: 36.1 }, srcs: [{ u: 'ajasyr' }] }), false, `${key} is not day-auto-published`);
+    assert.deepEqual(hybridMissingConditions({ type: key, status: 'pending', dayAutoAt: 0, loc: { scope: 'place', latitude: 32.6, longitude: 36.1 }, srcs: [{ u: 'ajasyr' }] }), ['sources'], `${key} is held for review under the hybrid model`);
   }
 });
 
@@ -359,7 +359,7 @@ test('helicopter and airstrike are watched automatically but require human publi
     assert.equal(NEWS_TYPES.includes(key), true, `${key} is enabled in automatic news classification`);
     const draft = { type: key, status: 'pending', dayAutoAt: 0, loc: { scope: 'place', latitude: 32.6, longitude: 36.1 }, srcs: [{ u: 'ajasyr' }] };
     assert.equal(nightEligible(draft), true, `${key} remains human-reviewed overnight`);
-    assert.equal(dayAutoReady(draft), false, `${key} is not auto-published during daytime`);
+    assert.deepEqual(hybridMissingConditions(draft), ['sources'], `${key} is held for review under the hybrid model`);
   }
 });
 
@@ -451,7 +451,7 @@ test('each alert type has a dedicated map glyph and registered site/filter icon'
     assert.ok(NEWS_TYPES.includes(type), `${type} can be detected by news monitoring`);
     const draft = { type, status: 'pending', dayAutoAt: 0, loc: { scope: 'place', latitude: 32.6, longitude: 36.1 }, srcs: [{ u: 'ajasyr' }, { u: 'alikhbaria' }] };
     assert.equal(nightEligible(draft), true, `${type} is eligible under owner-approved24/7 policy`);
-    assert.equal(dayAutoReady(draft), false, `${type} requires human review`);
+    assert.equal(autoRouteCandidate(draft), false, `${type} requires human review (no policy stamp, so the automatic route never evaluates it)`);
   }
   assert.equal(new Set(['smuggling_weapons', 'smuggling_drugs', 'smuggling_explosives'].map(typeIcon)).size, 3);
 });
@@ -475,7 +475,7 @@ test('explosion and detonation remain distinct across bot, map, and alert-image 
   assert.equal(NEWS_TYPES.includes('detonation'), false, 'the new type is not added to automatic classification');
   const draft = { type: 'detonation', status: 'pending', loc: { scope: 'place', latitude: 33, longitude: 35 }, srcs: [{ u: 'national-a' }, { u: 'national-b' }] };
   assert.equal(nightEligible(draft), true, 'detonation stays out of night auto-publishing');
-  assert.equal(dayAutoReady({ ...draft, dayAutoAt: Date.now() - 1 }), false, 'detonation stays out of daytime auto-publishing');
+  assert.equal(autoRouteCandidate({ ...draft, dayAutoAt: Date.now() - 1 }), false, 'detonation stays out of the automatic route without a policy stamp');
 });
 
 test('Syrian smuggling stories classify by the explicitly named contraband, not as a generic alert', () => {

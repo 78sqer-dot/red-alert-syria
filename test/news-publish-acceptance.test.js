@@ -14,12 +14,13 @@ process.env.PUBLIC_URL = 'https://example.invalid';
 process.env.ALERT_IMAGES = 'false';
 
 const { store, publicAlert } = await import('../server/store.js');
+const { config } = await import('../server/config.js');
 await store.init(null);
 const { buildAlertInput, createBot, channelKeyboard, channelPost, publishInput, BOT_ALERT_MENU_GROUPS, BOT_ALERT_MENU_DIRECT_TYPES } = await import('../server/bot.js');
 const { BORDER_MARKERS, ALERT_TYPES, ALERT_GROUPS, POLITICAL_CATEGORIES } = await import('../shared/types.js');
 const { NEWS_TYPES } = await import('../server/news-ai.js');
 const { governorates } = await import('../server/places.js');
-const { newsState, sendTestDraft, toBotDraft, nightEligible, dayAutoReady, _test: newsMonitorTest } = await import('../server/news-monitor.js');
+const { newsState, sendTestDraft, toBotDraft, nightEligible, autoRouteCandidate, hybridMissingConditions, _test: newsMonitorTest } = await import('../server/news-monitor.js');
 const syriaBorder = JSON.parse(fs.readFileSync(new URL('../public/data/syria-border.geojson', import.meta.url), 'utf8'));
 
 test('Syrian–Palestinian border alert pin lies on the actual Syria border geometry', () => {
@@ -550,7 +551,7 @@ test('news-monitor type editor covers every bot alert type while settings stay m
   assert.equal(kidnappingDraft.type, 'kidnapping', 'the editor stores the dedicated automatic-news category');
   assert.equal(kidnappingDraft.status, 'pending', 'reclassifying a kidnapping story keeps it for human review');
   assert.equal(nightEligible(kidnappingDraft), false, 'rules-only kidnapping cannot be auto-published at night');
-  assert.equal(dayAutoReady({ ...kidnappingDraft, dayAutoAt: Date.now() - 1 }), false, 'kidnapping cannot be auto-published in daytime');
+  assert.ok(hybridMissingConditions({ ...kidnappingDraft, dayAutoAt: Date.now() - 1 }).includes('classification'), 'a rules-only kidnapping draft is never fully confirmed under the hybrid model');
   assert.equal(calls.slice(start).some(({ method, chatId }) => method === 'sendMessage' && chatId === '@mock_news_channel'), false, 'reclassifying a kidnapping draft does not post it');
 
   await tap(`nw:tg:${id}:aerial`);
@@ -649,7 +650,7 @@ test('every monitored alert type builds, and accepting the same mock draft twice
   assert.equal(NEWS_TYPES.includes('military_incursion'), true, 'ground-incursion reports are now automatically classified');
   const incursionDraft = { type: 'military_incursion', status: 'pending', loc: { scope: 'place', latitude: 33.0, longitude: 35.9 }, srcs: [{ u: 'national-a' }, { u: 'national-b' }] };
   assert.equal(nightEligible(incursionDraft), true, 'automatic classification still stops for owner-approved24/7 policy');
-  assert.equal(dayAutoReady({ ...incursionDraft, dayAutoAt: Date.now() - 1 }), false, 'a ground-incursion draft is not auto-published');
+  assert.equal(autoRouteCandidate({ ...incursionDraft, dayAutoAt: Date.now() - 1 }), false, 'a ground-incursion draft without the policy stamp is not auto-published');
   const shootingAlert = store.addAlert(buildAlertInput({ type: 'shooting', location: { scope: 'country' }, extra: [], ttlMin: 60 }, { id: ownerId, name: 'test' }));
   addedAlertIds.push(shootingAlert.id);
   const shootingPost = channelPost(shootingAlert);
@@ -714,11 +715,11 @@ test('every monitored alert type builds, and accepting the same mock draft twice
 
   const simulatedPosts = [];
   const publishedFuture = await publishInput({
-    sendMessage: async (chatId, text, options) => {
-      simulatedPosts.push({ chatId, text, options });
+    sendPhoto: async (chatId, file, options) => {
+      simulatedPosts.push({ chatId, text: options?.caption, options });
       return { message_id: ++messageId };
     },
-  }, { type: 'breaking', title: 'خبر تجريبي', title_en: 'Synthetic breaking news', description: 'اختبار اصطناعي', location: { scope: 'country' }, extra: [], ttlMin: 60, source: 'telegram' });
+  }, { type: 'breaking', title: 'خبر تجريبي', title_en: 'Synthetic breaking news', description: 'اختبار اصطناعي', location: { scope: 'country' }, extra: [], ttlMin: 60, source: 'telegram' }, { renderSnapshot: async () => Buffer.from('synthetic') });
   addedAlertIds.push(publishedFuture.id);
   assert.equal(publishedFuture.channel_format, 2, 'the new template version persists with the new alert');
   assert.equal(simulatedPosts.length, 1, 'the publishing path calls only the local fake Telegram API');
@@ -1189,6 +1190,10 @@ test('every monitored alert type builds, and accepting the same mock draft twice
 
   const callback = `nw:p:${draftId}`;
   const publishStart = calls.length;
+  // Hybrid era: a channel post is the map-snapshot photo or nothing — this
+  // segment enables alert images so the real publish path can send it.
+  const prevAlertImages = config.alertImages;
+  config.alertImages = true;
   await tap(callback, owner, bot, checkMessageId);
   assert.equal(newsState().drafts[draftId].status, 'published');
   assert.ok(calls.slice(publishStart).some((call) => call.method === 'deleteMessage' && call.payload.message_id === checkMessageId), 'publishing from the check result removes its stale buttons');
@@ -1198,11 +1203,12 @@ test('every monitored alert type builds, and accepting the same mock draft twice
 
   await tap(callback);
   assert.equal(newsState().drafts[draftId].status, 'published');
+  config.alertImages = prevAlertImages;
 
   const newAlerts = store.state.alerts.filter((alert) => !before.has(alert.id));
   addedAlertIds.push(...newAlerts.map((alert) => alert.id));
   assert.equal(newAlerts.length, 1, 'the repeated approval must not create another map alert');
-  assert.equal(calls.filter((call) => call.method === 'sendMessage' && call.chatId === process.env.CHANNEL_ID).length, 1, 'the repeated approval must not post to the channel twice');
+  assert.equal(calls.filter((call) => call.method === 'sendPhoto' && call.chatId === process.env.CHANNEL_ID).length, 1, 'the repeated approval must not post to the channel twice');
   assert.ok(calls.every((call) => !call.chatId || [ownerId, sharedOwnerId, reporter.id, 8270709635, 8270709638, 8270709639, 8270709644, 8270709645, process.env.CHANNEL_ID].includes(call.chatId)), 'all Telegram API calls are intercepted locally');
 
   const opinionId = 'owner_opinion_preview';
@@ -1495,8 +1501,10 @@ test('every monitored alert type builds, and accepting the same mock draft twice
   };
   await store.addEditor(editorId);
   const editorBeforeAlerts = new Set(store.state.alerts.map((alert) => alert.id));
-  const editorChannelBefore = calls.filter((call) => call.method === 'sendMessage' && call.chatId === process.env.CHANNEL_ID).length;
+  const editorChannelBefore = calls.filter((call) => call.method === 'sendPhoto' && call.chatId === process.env.CHANNEL_ID).length;
   const editorPublishStart = calls.length;
+  const prevAlertImages2 = config.alertImages;
+  config.alertImages = true; // hybrid era: channel posts are snapshot photos
   try {
     await tap(`nw:p:${editorDraftId}`, editor);
     assert.equal(editorDraft.status, 'published');
@@ -1505,8 +1513,9 @@ test('every monitored alert type builds, and accepting the same mock draft twice
     const editorNewAlerts = store.state.alerts.filter((alert) => !editorBeforeAlerts.has(alert.id));
     assert.equal(editorNewAlerts.length, 1, 'the local editor approval creates exactly one mock map alert');
     addedAlertIds.push(...editorNewAlerts.map((alert) => alert.id));
-    assert.equal(calls.filter((call) => call.method === 'sendMessage' && call.chatId === process.env.CHANNEL_ID).length, editorChannelBefore + 1, 'the editor action creates one intercepted mock channel post');
+    assert.equal(calls.filter((call) => call.method === 'sendPhoto' && call.chatId === process.env.CHANNEL_ID).length, editorChannelBefore + 1, 'the editor action creates one intercepted mock channel post');
   } finally {
+    config.alertImages = prevAlertImages2;
     await store.removeEditor(editorId);
     delete newsState().drafts[editorDraftId];
   }
