@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import{unsupportedFacilityTranslation}from'../server/translate.js';
+test('ambiguous Manbij dam cannot be translated into Tishreen',()=>{assert.equal(unsupportedFacilityTranslation('عطل في سد منبج','A fault at Tishreen Dam'),true);assert.equal(unsupportedFacilityTranslation('عطل في سد منبج','A fault at Manbij Dam'),false)});
+test('source named facility remains permitted, unrelated added dam is rejected',()=>{assert.equal(unsupportedFacilityTranslation('عطل في سد تشرين','A fault at Tishreen Dam'),false);assert.equal(unsupportedFacilityTranslation('عطل في سد الطبقة','A fault at Tabqa Dam'),false);assert.equal(unsupportedFacilityTranslation('محولات سد منبج','Euphrates Dam transformers'),true)});

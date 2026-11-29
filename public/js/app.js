@@ -9,7 +9,7 @@ import { matchesFollowArea } from '/shared/area-follow.js?v=1';
 import { icon } from './icons.js?v=7';
 import { settings } from './settings.js?v=14';
 import { playRingtone, unlockAudio, RINGTONES } from './sound.js';
-import { AlertMap, typeIcon, glyphDisc } from './map.js?v=96';
+import { AlertMap, typeIcon, glyphDisc } from './map.js?v=97';
 import { disablePushSubscription } from './push-subscription.js?v=1';
 import { initInstall, scheduleInstallCard, showInstallCard, installMode, promptInstall, onInstallChange, stepsHtml } from './install.js?v=2';
 import { isLegacyQuneitraArchiveAlert } from '/shared/flight-path.js?v=6';
@@ -283,7 +283,7 @@ function detailHtml(a) {
   const verificationLabel = a.verification?.status === 'official' ? (LANG === 'ar' ? 'مصدر رسمي' : 'Official source') : a.verification?.status === 'attributed' ? (LANG === 'ar' ? 'منسوب إلى المصدر' : 'Attributed to source') : (LANG === 'ar' ? 'غير موثق مستقلًا' : 'Not independently verified');
   const rows = [
     [T.type, `${badge(a)}`],
-    [T.location, political && !hasLoc ? (LANG === 'ar' ? 'موقع غير محدد — بلا دبوس' : 'Location unspecified — no pin') : esc(placeName(a))],
+    [T.location, !hasLoc ? (LANG === 'ar' ? 'موقع غير محدد — بلا دبوس' : 'Location unspecified — no pin') : esc(placeName(a))],
     ...(category ? [[LANG === 'ar' ? 'الفئة الفرعية' : 'Subcategory', esc(LANG === 'ar' ? category.ar : category.en)]] : []),
     ...(sources.length ? [[LANG === 'ar' ? 'المصادر' : 'Sources', sources.join('<br>')]] : []),
     ...(sourceTimestamp ? [[LANG === 'ar' ? 'تاريخ المصدر' : 'Source date', esc(sourceTimestamp)]] : []),
@@ -428,7 +428,7 @@ function select(id, { fromMap = false, fly = true } = {}) {
   const shown = isLive(a) ? a : { ...a, is_active: false };
   amap && amap.select(shown, { fly: fly, popup: true });
   showDetail();
-  if (isMobile()) setSheetOpen(false);
+  if (isMobile()) setSheetOpen(!hasLoc(a));
   else if ($('#app').classList.contains('sb-hidden') && !fromMap) {
     toggleSidebar(true);
   }
@@ -438,6 +438,7 @@ function openDirectAlert(id) {
   if (!id) return;
   if (state.alerts.has(id)) {
     if (state.selectedId !== id) select(id);
+    else if(isMobile() && !hasLoc(state.alerts.get(id))){showDetail();setSheetOpen(true);}
     return;
   }
   if (directAlertLookups.has(id)) return;

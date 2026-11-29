@@ -81,9 +81,9 @@ test('alert details stay centered on the map and their popup tip points to the e
   assert.match(css, /\.pp-alert-popup \.pp, \.pp-group-popup \.alert-group-chooser \{[^}]*animation: popupEmergesFromEvent/);
   assert.match(css, /\.maplibregl-popup\.pp-alert-popup \.maplibregl-popup-tip, \.maplibregl-popup\.pp-group-popup \.maplibregl-popup-tip \{[^}]*drop-shadow/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^}]*animation: none !important/);
-  assert.match(app, /from '\.\/map\.js\?v=96'/);
-  assert.match(html, /app\.css\?v=115/);
-  assert.match(html, /app\.js\?v=128/);
+  assert.match(app, /from '\.\/map\.js\?v=97'/);
+  assert.match(html, /app\.css\?v=116/);
+  assert.match(html, /app\.js\?v=129/);
 });
 
 test('changed type and icon modules use fresh cache keys', () => {
@@ -185,7 +185,7 @@ test('tapping an individual map symbol zooms to its alert and opens details on p
   assert.match(map, /selectMarker\(id\)[\s\S]{0,500}if \(group\?\.alerts\.length > 1\) return this\.zoomToGroupChooser\(group\);[\s\S]{0,140}this\.onSelect\(id, \{ fromMap: true, fly: true \}\)/);
   assert.match(map, /if \(fly\) \{[\s\S]{0,600}this\.map\.flyTo\(\{ center: target, zoom: alertFocusZoom/);
   assert.match(map, /if \(popup && archiveRoute\.length !== 2\) this\.openPopup\(alert\)/);
-  assert.match(app, /amap && amap\.select\(shown, \{ fly: fly, popup: true \}\);[\s\S]{0,150}showDetail\(\);[\s\S]{0,120}if \(isMobile\(\)\) setSheetOpen\(false\)/);
+  assert.match(app, /amap && amap\.select\(shown, \{ fly: fly, popup: true \}\);[\s\S]{0,150}showDetail\(\);[\s\S]{0,120}if \(isMobile\(\)\) setSheetOpen\(!hasLoc\(a\)\)/);
 });
 
 test('count-marker taps zoom to the group before showing a bottom-anchored chooser on phones', () => {

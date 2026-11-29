@@ -15,6 +15,11 @@ const SYS = 'You translate short Syrian news alerts from Arabic to English for a
 
 const R = { queue: [], busy: false, done: new Set(), fails: 0, last: '' };
 
+// Named facilities must survive translation, never be resolved from model memory.
+export function unsupportedFacilityTranslation(source, output) {
+ const facilities=[{ar:/تشرين/,en:/\bTishr(?:ee|i)n\b/i},{ar:/الطبقة|الفرات/,en:/\bTabqa\b|\bEuphrates\s+Dam\b/i}];
+ return facilities.some(x=>x.en.test(output)&&!x.ar.test(source));
+}
 async function translate(text) {
   const key = KEY();
   if (!key) throw new Error('no GEMINI_API_KEY');
@@ -36,6 +41,7 @@ async function translate(text) {
       const out = (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim()
         .replace(/^["“]|["”]$/g, '').replace(/https?:\/\/\S+/g, '').replace(/#\S+/g, '').trim();
       // sanity: real English, not empty/echoed Arabic, sensible length
+      if (unsupportedFacilityTranslation(text,out)) throw new Error(`${m}: unsupported-facility-name`);
       if (!out || AR.test(out) || out.length > text.length * 4 + 80) throw new Error(`${m}: bad output`);
       return out;
     } catch (e) { err = e; }

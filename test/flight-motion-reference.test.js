@@ -52,14 +52,14 @@ test('UAV animation declarations and reduced-motion/gesture pause behavior remai
 test('entering plane keeps right-to-left travel and faces left; cache versions refresh assets', () => {
   assert.match(css, /\.map-flight-track-marker\.is-plane\.is-entering-syria \.map-flight-track-squad \{ animation-name: flightTrackPlaneApproach; \}/);
   assert.doesNotMatch(css, /is-entering-syria \.map-flight-track-svg \{ transform: rotate\(-135deg\)/);
-  assert.match(html, /app\.css\?v=115/);
-  assert.match(html, /app\.js\?v=128/);
-  assert.match(app, /map\.js\?v=96/);
+  assert.match(html, /app\.css\?v=116/);
+  assert.match(html, /app\.js\?v=129/);
+  assert.match(app, /map\.js\?v=97/);
 });
 
 test('plane area uses blue dashed geographic circles without DOM pulses and plane-only trail while UAV remains unscaled', () => {
   assert.match(map, /planeArea = a\.type === 'warplane' \\|\\| \(a\.type === 'air_movement' && a\.aircraft !== 'uav'\)/);
-  assert.match(map, /planeArea \? Math\.max\(z\.km, PLANE_AREA_MIN_KM\) : this\._screenKm/);
+  assert.match(map, /planeArea \? \(a\.type === 'warplane' \? z\.km : Math\.max\(z\.km, PLANE_AREA_MIN_KM\)\) : this\._screenKm/);
   assert.match(map, /if \(a\.is_active && !planeArea\)/);
   assert.match(map, /planeArea: true/);
   assert.match(css, /map-flight-track-marker\.is-plane\.is-toward-syria \.map-flight-track-visual::before/);
@@ -116,4 +116,12 @@ test('one calm unified flight rhythm: period derives from path length at a const
   assert.match(map, /\(km \/ 1\.33\) \* 1000/, 'the shared ground speed is the area-orbit speed (~1.33 km/s)');
   assert.match(map, /track\.periodMs = this\.flightPeriodMs\(track\.path\);/, 'every track — toward and orbit, every type — uses it');
   assert.doesNotMatch(map, /track\.periodMs = isOrbit \? 26000 : 7000;/, 'the fixed 7 s dash is gone');
+});
+
+test('approved restoration keeps ordinary warplane OVER centered without changing explicit routes or helicopter motion',()=>{
+ const filter=map.slice(map.indexOf('  movementTrackAlerts()'),map.indexOf('  syncMovementTracks()'));
+ assert.doesNotMatch(filter,/a\.type === 'warplane'/);
+ assert.match(filter,/a\.aerial_mode === 'toward'/);
+ assert.match(filter,/a\.type === 'helicopter'/);
+ assert.match(map,/a\.type === 'warplane' \? z\.km : Math\.max/);
 });

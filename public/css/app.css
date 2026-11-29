@@ -1789,3 +1789,6 @@ html.desktop-map .desktop-map-toggle{min-height:28px;padding:5px 8px;font-size:9
  .topbar .status .lbl{grid-column:1;grid-row:1;justify-self:end;direction:rtl;}
  .topbar .status-age{grid-column:1/-1;grid-row:2;text-align:left;justify-self:stretch;}
 }
+
+/* The open phone article sheet owns its overlay, including unlocated reports. */
+body:has(.app.sheet-open) .desktop-map-toggle{visibility:hidden;pointer-events:none;}

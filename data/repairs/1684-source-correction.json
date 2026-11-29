@@ -1,0 +1,11 @@
+{
+  "alert_id": "43c532e2-46dd-49fb-ae0b-290e960bb4ab",
+  "post_id": 1684,
+  "source_url": "https://t.me/zainaldinmaham1/143935",
+  "title_ar": "أنباء عن انفجار محولات وانقطاع الكهرباء في منبج وريفها",
+  "title_en": "Reports of a transformer explosion and power outage in Manbij and its countryside",
+  "description_ar": "أنباء عن انفجار محولات فجر اليوم في منشأة وصفها المصدر باسم سد منبج، دون تحديد موقعها بدقة، وما تبعه من عطل وانقطاع الكهرباء عن مدينة منبج وريفها.",
+  "description_en": "Reports of a transformer explosion at dawn today at a facility the source calls Manbij Dam, without specifying its exact location, followed by a malfunction and a power outage in Manbij and its countryside.",
+  "location_handling": "Manbij is the reported power-outage area, not an established location of the transformer explosion. Do not name Tishreen Dam or present city-centre coordinates as the dam. If the interface cannot separate affected area from unknown incident location, hold the alert from map display pending verification. Preserve the existing alert ID and post ID.",
+  "cause_handling": "Omit the unverified lightning explanation. Do not present a cause as established."
+}

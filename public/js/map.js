@@ -601,11 +601,9 @@ export class AlertMap {
         && a.is_active && Number.isFinite(a.location?.latitude) && Number.isFinite(a.location?.longitude)
         && ((a.type === 'air_movement' && FLIGHT_DIRECTIONS[a.flight_direction])
           || (a.aerial_mode === 'toward' && Number.isFinite(a.flight_target?.latitude) && Number.isFinite(a.flight_target?.longitude))
-          // Area mode (owner order 2026-11-26): a warplane reported OVER an
-          // area has no route — its formation orbits inside the dashed area
-          // circle instead of sitting static. Reference/location-only
-          // displays keep their designed rendering.
-          || ((a.type === 'warplane' || a.type === 'helicopter' || (a.type === 'air_movement' && a.aircraft === 'plane'))
+          // Ordinary warplane OVER reports use the restored centered three-plane pass.
+          // Helicopter and explicit movement/target routes keep their own motion.
+          || ((a.type === 'helicopter' || (a.type === 'air_movement' && a.aircraft === 'plane'))
             && !['approximate_point', 'geographic_reference', 'locality_reference'].includes(a.location_display))))
       .sort((a, b) => (Date.parse(b.timestamp || '') || 0) - (Date.parse(a.timestamp || '') || 0))
       .slice(0, 3);
@@ -1295,7 +1293,7 @@ export class AlertMap {
       zs.forEach((z) => {
         // Aircraft areas keep the reference's geographic radius at every zoom; this does not
         // change the saved z.km, circle centers or locality count. Other categories retain their cap.
-        const km = planeArea ? Math.max(z.km, PLANE_AREA_MIN_KM) : this._screenKm(z.km, z.lat, marker === 'squad' ? 0.28 : 0.18);
+        const km = planeArea ? (a.type === 'warplane' ? z.km : Math.max(z.km, PLANE_AREA_MIN_KM)) : this._screenKm(z.km, z.lat, marker === 'squad' ? 0.28 : 0.18);
         const mpp = (40075016.686 * Math.cos((z.lat * Math.PI) / 180)) / (512 * Math.pow(2, this.map.getZoom()));
         const radiusPx = Math.max(5, (km * 1000) / mpp);
         hits.push({ id: a.id, lon: z.lon, lat: z.lat, km, radiusPx, ts: Date.parse(a.timestamp) || 0, live: !!a.is_active });
