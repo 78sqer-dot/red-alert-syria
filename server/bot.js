@@ -1150,7 +1150,7 @@ export function buildAlertInput(d, author) {
 // Falls back to plain text when image generation fails or Telegram explicitly rejects the photo.
 // Never send a second post when photo delivery is ambiguous (network/5xx), as Telegram may have accepted it.
 const CAPTION_MAX = 1024;
-const IMAGE_DEADLINE_MS = Number(process.env.ALERT_IMAGE_DEADLINE_MS) || 12000;
+const IMAGE_DEADLINE_MS = Number(process.env.ALERT_IMAGE_DEADLINE_MS) || 20000;
 const visibleLen = (html) => html.replace(/<[^>]+>/g, '').replace(/&(lt|gt|amp|quot|#39);/g, 'x').length;
 // Caption for an existing photo post; trims a long description if an edit (e.g. "ended") pushes it over.
 function channelCaption(alert, opts) {
@@ -1582,6 +1582,7 @@ export async function publishInput(api, input, { toChannel = true, renderSnapsho
   alert.channel_format = 2;
   store.persist();
   const outcome = await postAlertToChannel(api, alert, renderSnapshot);
+  if (outcome.snapshot) store.updateAlert(alert.id, { channel_snapshot: outcome.snapshot });
   if (outcome.messageId) store.updateAlert(alert.id, { channel_message_id: outcome.messageId, channel_media: outcome.media, channel_delivery: { status: 'confirmed', at: new Date().toISOString() }, channel_post_failed: false, channel_failure: null, channel_retry_claim: null });
   else if (outcome.failure) store.updateAlert(alert.id, { channel_delivery: { status: 'failed', at: new Date().toISOString() }, channel_post_failed: true, channel_failure: { why: String(outcome.failure).slice(0, 200), at: Date.now(), tries: (alert.channel_failure?.tries || 0) + 1 } });
   else store.updateAlert(alert.id, { channel_delivery: { status: 'uncertain', at: new Date().toISOString() }, channel_post_failed: false });
@@ -1599,6 +1600,7 @@ export async function publishInput(api, input, { toChannel = true, renderSnapsho
 async function postAlertToChannel(api, alert, renderSnapshot = null) {
   const text = channelPost(alert);
   const extra = { parse_mode: 'HTML', reply_markup: channelKeyboard(alert) };
+  let snapshot = { status: 'skipped', reason: config.alertImages || renderSnapshot ? 'caption-too-long' : 'disabled' };
   let m = null; let media = 'text'; let uncertainMediaSend = false; let channelOutcome = 'uncertain'; let why = '';
   // Attached source media stays on the public map; channel posts use the rendered map snapshot only.
   const snapshotRenderer = typeof renderSnapshot === 'function' ? renderSnapshot : null;
@@ -1606,17 +1608,21 @@ async function postAlertToChannel(api, alert, renderSnapshot = null) {
     const t0 = Date.now();
     try {
       const png = await withDeadline((snapshotRenderer || alertImage)(alert, 'ar'), IMAGE_DEADLINE_MS);
+      snapshot = { status: 'generated', elapsedMs: Date.now() - t0 };
       try {
         m = await api.sendPhoto(config.channel, new InputFile(png, `red-alert-syria-${alert.id.slice(0, 8)}.png`), { caption: text, ...extra });
         media = 'photo';
+        snapshot.status = 'sent';
         console.log(`[img] channel image sent in ${Date.now() - t0} ms (${Math.round(png.length / 1024)} KB)`);
       } catch (e) {
+        snapshot = { ...snapshot, status: 'send-failed', reason: String(e.description || e.message).slice(0, 160) };
         uncertainMediaSend = !isDefinitiveTelegramRejection(e);
         channelOutcome = [400, 401, 403].includes(e?.error_code) ? 'failed' : 'uncertain';
         why = e.description || e.message || 'channel image post failed';
         console.error(`[img] channel image post failed after ${Date.now() - t0} ms:`, e.description || e.message);
       }
     } catch (e) {
+      snapshot = { status: 'generation-failed', elapsedMs: Date.now() - t0, reason: String(e.description || e.message).slice(0, 160) };
       console.error(`[img] image generation failed after ${Date.now() - t0} ms:`, e.description || e.message);
     }
   }
@@ -1631,9 +1637,9 @@ async function postAlertToChannel(api, alert, renderSnapshot = null) {
   } else if (!m) {
     console.warn('[bot] photo delivery is uncertain; skipping text fallback to prevent a duplicate channel post');
   }
-  if (m?.message_id) return { messageId: m.message_id, media };
-  if (channelOutcome === 'failed') return { failure: why || 'channel post failed' };
-  return { uncertain: why || 'channel delivery uncertain' };
+  if (m?.message_id) return { messageId: m.message_id, media, snapshot };
+  if (channelOutcome === 'failed') return { failure: why || 'channel post failed', snapshot };
+  return { uncertain: why || 'channel delivery uncertain', snapshot };
 }
 
 const CHANNEL_RETRY_CLAIM_MS = 120_000;

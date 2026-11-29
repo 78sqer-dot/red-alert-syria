@@ -1,3 +1,4 @@
+import { fetchTileWithinBudget } from './tile-budget.js';
 import { optimizePngLossless } from './png-lossless.js';
 // Per-alert map card for the Telegram channel (like redalert.com.lb's channel images):
 // navy header (title + severity + place, logo + site domain), a light street/topographic map
@@ -155,21 +156,12 @@ const tileCache = new Map(); // key -> data URI (LRU, ~150 tiles)
 async function fetchTile(z, x, y, timeoutMs) {
   const key = `${z}/${x}/${y}`;
   if (tileCache.has(key)) { const v = tileCache.get(key); tileCache.delete(key); tileCache.set(key, v); return v; }
-  for (const url of PROVIDERS) {
-    try {
-      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs);
-      const r = await fetch(url(z, x, y), { headers: { 'User-Agent': UA }, signal: ctl.signal });
-      clearTimeout(t);
-      if (!r.ok) continue;
-      const b = Buffer.from(await r.arrayBuffer());
-      if (b.length < 100) continue;
-      const v = `data:image/png;base64,${b.toString('base64')}`;
-      tileCache.set(key, v);
-      while (tileCache.size > 150) tileCache.delete(tileCache.keys().next().value);
-      return v;
-    } catch { /* try next provider */ }
-  }
-  return null;
+  const b = await fetchTileWithinBudget(PROVIDERS.map(url => url(z, x, y)), { timeoutMs, headers: { 'User-Agent': UA } });
+  if (!b) return null;
+  const v = `data:image/png;base64,${b.toString('base64')}`;
+  tileCache.set(key, v);
+  while (tileCache.size > 150) tileCache.delete(tileCache.keys().next().value);
+  return v;
 }
 
 // ------------------------------------------------------------------ marker for point alerts
@@ -395,12 +387,18 @@ export function logoAt(x, y, h) {
 }
 /** Render the alert card to PNG. Throws on failure (callers fall back to a text post). */
 export async function renderAlertPng(alert, opts = {}) {
+  const start = Date.now();
   const svg = await alertImageSvg(alert, opts);
+  const tilesAt = Date.now();
   const r = new Resvg(svg, {
     fitTo: { mode: 'width', value: OUT_W },
     font: { fontFiles: FONT_FILES, loadSystemFonts: false, defaultFontFamily: 'Noto Kufi Arabic' },
   });
-  return optimizePngLossless(Buffer.from(r.render().asPng()));
+  const raw = Buffer.from(r.render().asPng());
+  const renderAt = Date.now();
+  const png = await optimizePngLossless(raw);
+  console.log('[img-stage]', JSON.stringify({ alertId: alert.id, tilesMs: tilesAt - start, renderMs: renderAt - tilesAt, optimizeMs: Date.now() - renderAt, totalMs: Date.now() - start }));
+  return png;
 }
 
 const illustrationWidthCache = new Map();
