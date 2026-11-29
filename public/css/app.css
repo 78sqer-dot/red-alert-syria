@@ -1709,3 +1709,28 @@ html[dir=ltr] .map-tool-grid>#ddFilter{right:auto;left:2%;}html[dir=ltr] .map-to
 @media(max-width:767px){#siteShare .ss-head{top:224px;}}
 /* Header glyph colour follows the map, while live status stays green. */
 .topbar .tb-btn svg,.topbar #listFab svg{color:var(--red)!important;}
+/* News share card: compact mobile hierarchy and equal-height actions. */
+.share-card-modal{gap:14px;min-width:0;}
+.share-card-head{align-items:center;}
+.share-card-head>div{min-width:0;}
+.share-card-head h2{font-size:16px;}
+.share-card-head p{font-size:11px;line-height:1.6;}
+.share-card-head .sb-x{flex:none;}
+.share-card-info h3{font-size:16px;line-height:1.75;overflow-wrap:anywhere;}
+.share-card-meta{font-size:12px;line-height:1.8;}
+.share-card-meta>span{min-width:0;overflow-wrap:anywhere;}
+.share-card-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;}
+.share-card-actions>button{margin:0;min-width:0;height:44px;min-height:44px;padding:8px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;line-height:1.4;white-space:normal;}
+.share-card-actions svg{flex:none;}
+.share-card-modal .share-menu{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+.share-card-modal .share-menu>a{height:42px;min-width:0;font-size:11px;gap:5px;}
+@media(max-width:560px){
+ .modal:has(.share-card-modal){max-height:calc(100dvh - 24px);border-radius:16px;}
+ .share-card-modal{padding:14px;gap:12px;}
+ .share-card-map,.share-card-map img{max-height:190px;}
+ .share-card-info{gap:6px;}
+ .share-card-info h3{font-size:15px;}
+ .share-card-meta{font-size:12px;line-height:1.75;}
+ .share-card-link input{font-size:11px;}
+ .share-card-modal .share-menu>a{flex-direction:column;height:55px;gap:3px;font-size:10px;}
+}
