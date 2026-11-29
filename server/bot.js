@@ -1,3 +1,4 @@
+import {correct1703} from './correct-1703-title.js';
 import {correct1702} from './correct-1702-resumed.js';
 import {correct1701} from './correct-1701-transfer.js';
 import {correct1696} from './correct-1696-road-location.js';
@@ -3681,3 +3682,5 @@ export const repair1696Once=api=>correct1696({store,api,channel:config.channel,r
 export const repair1701Once=api=>correct1701({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
 
 export const repair1702Once=api=>correct1702({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
+
+export const repair1703Once=api=>correct1703({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});

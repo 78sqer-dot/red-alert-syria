@@ -418,6 +418,7 @@ export function ensureBuiltAlertLocation(input, src = {}) {
   if(src.newsGeometryOmitted || (r.action === 'held' && geometryReasons.has(r.reason))) {
     clearUnprovenNewsGeometry(input,src.newsGeometryOmitted || r.reason);
     input.place = null; input.areas = []; input.scope = 'country';
+    if(input.description){input.title=String(input.description).slice(0,180);input.title_en=input.description_en||String(input.type); input.meta={...input.meta,channelTitle:input.title};}
     return {action:'unlocated',reason:input.newsGeometryOmitted};
   }
   return r;
