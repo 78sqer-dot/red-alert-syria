@@ -234,7 +234,14 @@ const mentionToken = (token, first) => {
 };
 /** Governorates explicitly named in a report; longer names win when they contain another name (ريف دمشق). */
 export function mentionedGovernorates(text, { inferred = false } = {}) {
-  const tokens = normalizeArabic(text).split(/\s+/).filter(Boolean);
+  let mentionText=String(text||'');
+  if(inferred) {
+    const names=governorates.flatMap(g=>[g.ar,g.en]).sort((a,b)=>b.length-a.length).join('|');
+    // A road's endpoint names do not identify incident sites. Other occurrences survive.
+    mentionText=mentionText.replace(new RegExp('(?:طريق|أوتوستراد|اوتوستراد)\\s+(?:'+names+')\\s*[-_–—]\\s*(?:'+names+')','giu'),' ')
+      .replace(new RegExp('(?:'+names+')\\s*[-_–—]\\s*(?:'+names+')\\s+(?:highway|road|motorway)','giu'),' ');
+  }
+  const tokens = normalizeArabic(mentionText).split(/\s+/).filter(Boolean);
   const matches = [];
   for (const gov of governorates) {
     const variants = [gov.ar, gov.en].map((name) => normalizeArabic(name).split(/\s+/).filter(Boolean).map((word) => stripAl(word)));
@@ -265,6 +272,7 @@ export function mentionedGovernorates(text, { inferred = false } = {}) {
 }
 // every circle of an alert: its main area + each extra area picked in the bot (one or more circles each)
 export function alertZones(a) {
+  if (['approximate_point','geographic_reference'].includes(a.location_display)) return [];
   const out = [];
   const add = (loc, scope) => {
     for (const z of zonePoints(loc, scope)) {

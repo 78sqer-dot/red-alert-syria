@@ -1,3 +1,4 @@
+import {correct1686} from './correct-1686-road-reference.js';
 import {callbackTiming} from './bot-timing.js';
 import {bindWeather1675}from'./weather-1675-binding.js';
 import {publishReviewedSession}from'./reviewed-session-publication.js';
@@ -3644,3 +3645,5 @@ export async function bindWeather1675Once(api){
   try{if(['photo','video'].includes(alert.channel_media))await api.editMessageCaption(config.channel,1675,{...options,caption:channelCaption(alert,{ended:!alert.is_active})});else await api.editMessageText(config.channel,1675,channelPost(alert,{ended:!alert.is_active}),options);}catch(error){if(!/message is not modified/i.test(String(error.description||error.message)))throw error;}
  }});
 }
+
+export const repair1686Once=api=>correct1686({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
