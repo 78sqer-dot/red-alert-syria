@@ -37,9 +37,11 @@ export function encodeBackup(json) {
 }
 const compressAsync = promisify(brotliCompress);
 // Same checksum frame and exact state, with compression off the main event loop.
-export async function encodeBackupAsync(json) {
+// Forced decision saves favor latency; routine saves retain quality10 to limit transfer.
+// Both are the same framed format and preserve every source byte.
+export async function encodeBackupAsync(json, { interactive = false } = {}) {
   const { raw, header } = backupInput(json);
-  return Buffer.concat([header, await compressAsync(raw, compressionOptions(raw, 10))]);
+  return Buffer.concat([header, await compressAsync(raw, compressionOptions(raw, interactive ? 6 : 10))]);
 }
 function decodeFramedBrotli(data) {
   if (data.length < BROTLI_HEADER_BYTES || !data.subarray(0, BROTLI_MAGIC.length).equals(BROTLI_MAGIC)) {

@@ -3549,7 +3549,7 @@ export function telegramBackupAdapter(api0) {
     if (!force && last.has(key) && prior?.messageId === last.get(key) && prior.fingerprint === fingerprint) {
       return { uploaded: false, bytes: prior.bytes };
     }
-    const payload = await timedStage('backup.encode',()=>encodeBackupAsync(json));
+    const payload = await timedStage('backup.encode',()=>encodeBackupAsync(json,{interactive:force}));
     const accept = (messageId) => {
       confirmed.set(key, { fingerprint, bytes: payload.length, messageId });
       return { uploaded: true, payload };
