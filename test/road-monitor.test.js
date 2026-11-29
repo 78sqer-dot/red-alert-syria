@@ -161,3 +161,23 @@ test('a different report for an active road status stays in owner review without
     assert.equal(store.state.svc.roadWatch.events[0].conflict, true);
   } finally { restore(); }
 });
+
+test('different roads sharing an endpoint do not corroborate each other', async()=>{
+ const restore=freshStore();try{
+  await onRoadNewsPost(post('ajasyr','قطع الطريق بين دمشق ودرعا بسبب السيول',901));
+  await onRoadNewsPost(post('alarabiya_sy','إغلاق الطريق بين دمشق وحمص بسبب انهيار صخري',902));
+  assert.equal(store.state.svc.roadWatch.events.length,2);
+  assert.equal(store.state.svc.roads?.length||0,0);
+ }finally{restore();}
+});
+test('month-old and future-dated road sources cannot create a current event',async()=>{
+ const restore=freshStore();try{
+  for(const age of [31*86400000,-3600000]){
+   const p=post('SyrSMOT','إغلاق الطريق بين دمشق ودرعا بسبب السيول',903);p.ts=Date.now()-age;
+   assert.equal(await onRoadNewsPost(p),false);
+  }
+  assert.equal(store.state.svc?.roadWatch?.events?.length||0,0);
+  assert.equal(store.state.svc.roads?.length||0,0);
+ }finally{restore();}
+});
+test('route corroboration rejects unknown geometry and handles reversed exact endpoints',async()=>{const{sameRoadEvidenceRoute}=await import('../server/road-monitor.js');assert.equal(sameRoadEvidenceRoute({location:{}},{location:{}}),false);const locs=roadLocations('إغلاق الطريق بين دمشق ودرعا بسبب السيول');assert.equal(sameRoadEvidenceRoute({location:locs[0],extra:[locs[1]]},{location:locs[1],extra:[locs[0]]}),true);});

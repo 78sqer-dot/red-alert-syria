@@ -83,7 +83,7 @@ test('alert details stay centered on the map and their popup tip points to the e
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^}]*animation: none !important/);
   assert.match(app, /from '\.\/map\.js\?v=97'/);
   assert.match(html, /app\.css\?v=116/);
-  assert.match(html, /app\.js\?v=129/);
+  assert.match(html, /app\.js\?v=130/);
 });
 
 test('changed type and icon modules use fresh cache keys', () => {

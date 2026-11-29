@@ -154,8 +154,18 @@ function publishedRoadMatches(ev, now = Date.now()) {
   return activeRoads(now).filter((r) => now - Number(r.ts || 0) <= 12 * HOUR
     && locationsNear(eventLocs(ev), r.pts || []));
 }
+// Corroboration requires the same complete named endpoint set, not any nearby point.
+export function sameRoadEvidenceRoute(a, b) {
+  const key = ev => {const locs=eventLocs(ev);if(!locs.length||locs.some(l=>!l.place_id&&(!Number.isFinite(l.latitude)||!Number.isFinite(l.longitude))))return '';return [...new Set(locs.map(l=>String(l.place_id||`${l.latitude},${l.longitude}`)))].sort().join('|');};
+  const aa = key(a), bb = key(b);
+  return !!aa && aa === bb;
+}
+export function freshRoadEvidence(ts, now = Date.now()) {
+  const t = typeof ts === 'number' ? ts : Date.parse(ts || '');
+  return Number.isFinite(t) && t <= now + 5 * 60_000 && now - t <= 6 * HOUR;
+}
 function findEvent(ev, now) {
-  return watch().events.find((x) => now - (x.ts || x.created || 0) <= 6 * HOUR && relatedEvent(x, ev));
+  return watch().events.find((x) => freshRoadEvidence(x.ts, now) && sameRoadEvidenceRoute(x, ev));
 }
 function routeName(ev) {
   const locs = eventLocs(ev);
@@ -235,6 +245,8 @@ function duplicateReason(ev, now) {
 async function publishCandidate(ev, evidenceKind, { automatic = false, keep = null } = {}) {
   if (!ev?.road || !eventLocs(ev).length || ev.state === 'published' || ev.state === 'ignored') return false;
   const now = Date.now();
+  if (!freshRoadEvidence(ev.ts, now) || !(ev.sources || []).some(s => freshRoadEvidence(s.ts, now))) return false;
+  if (automatic && !evidence((ev.sources || []).filter(s => freshRoadEvidence(s.ts, now) && sameRoadEvidenceRoute(ev, {location:roadLocations(s.text || '')[0],extra:roadLocations(s.text || '').slice(1)})))) return false;
   const dupe = duplicateReason(ev, now);
   if (dupe === 'conflicting-road') {
     ev.conflict = true; ev.reason = 'توجد حالة طريق منشورة مختلفة ما زالت نشطة للموقع نفسه؛ تحتاج مراجعة يدوية.';
@@ -265,6 +277,7 @@ function addSource(ev, src, text) {
 
 /** Process one fresh post. It only adds a road after strict source + status + location checks. */
 export async function onRoadNewsPost(it, { now = Date.now() } = {}) {
+  if (!freshRoadEvidence(it?.ts, now)) return false;
   const parsed = parseRoadText(it?.text || '');
   if (!parsed) return false;
   const locations = roadLocations(it.text || '');
@@ -304,7 +317,7 @@ export async function onRoadNewsPost(it, { now = Date.now() } = {}) {
     ev.reason = dupe === 'pending-report' ? 'يوجد بلاغ طريق معلّق للموقع نفسه' : 'يوجد تحديث طريق منشور أو متجاهل للموقع نفسه';
     await closeReview(ev); save(); return true;
   }
-  const provenBy = ev.road ? evidence(ev.sources) : null;
+  const provenBy = ev.road ? evidence((ev.sources || []).filter(s => freshRoadEvidence(s.ts, now) && sameRoadEvidenceRoute(ev, {location:roadLocations(s.text || '')[0],extra:roadLocations(s.text || '').slice(1)}))) : null;
   if (provenBy && eventLocs(ev).length) {
     ev.evidence = provenBy;
     const ok = await publishCandidate(ev, provenBy, { automatic: true });
