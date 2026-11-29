@@ -1777,3 +1777,7 @@ body:has(#modalBackdrop:not([hidden])) .desktop-map-toggle,
 body:has(#tour:not([hidden])) .desktop-map-toggle,
 body:has(#drawer.open) .desktop-map-toggle,
 body:has(.dd-panel:not([hidden])) .desktop-map-toggle{visibility:hidden;pointer-events:none;}
+/* Explicit desktop has a 1100px canvas even on a narrow physical viewport. */
+html.desktop-map .app.detail-open .sidebar{width:460px;max-width:460px;}
+html.desktop-map .app.detail-open.sb-hidden .sidebar{margin-inline-end:-460px;}
+html.desktop-map .desktop-map-toggle{min-height:28px;padding:5px 8px;font-size:9px;}
