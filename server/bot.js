@@ -1,3 +1,4 @@
+import {correct1689} from './correct-1689-treatment-location.js';
 import {correct1687} from './correct-1687-visit-location.js';
 import {timedStage,installApiTiming} from './operation-timing.js';
 import {correct1686} from './correct-1686-road-reference.js';
@@ -1044,7 +1045,7 @@ async function showPreview(ctx, d) {
 export function buildAlertInput(d, author) {
   if (d.source === 'news') {
     assertNewsLanguageCopy(d.type === 'breaking' ? d.text : d.details);
-    const incident = newsIncidentLocations(d.sourceText || d.details || d.text, d.location || locationFrom({}), d.extra || [],{type:d.type});
+    const incident = newsIncidentLocations(d.sourceText || d.details || d.text, d.location || locationFrom({}), d.extra || [],{type:d.type,politicalCategory:d.politicalCategory});
     d = {...d,location:incident.location,extra:incident.extra};
   }
   assertPublicCopySafe(d?.title, d?.title_en, d?.headline, d?.body, d?.text, d?.details, d?.description, d?.description_en);
@@ -3652,3 +3653,5 @@ export async function bindWeather1675Once(api){
 export const repair1686Once=api=>correct1686({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
 
 export const repair1687Once=api=>correct1687({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
+
+export const repair1689Once=api=>correct1689({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});

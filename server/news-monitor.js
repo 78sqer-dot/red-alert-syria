@@ -1351,7 +1351,7 @@ export function toBotDraft(d) {
   const body = d.headline;
   if (d.type === 'political' && inferPoliticalCategory(d.sourceText || body) === 'meeting') d = {...d,politicalCategory:'meeting'};
   assertNewsLanguageCopy(d.body || body);
-  const incident = newsIncidentLocations(d.sourceText || d.body || body, d.loc || locationFrom({}), d.extra || [],{type:d.type});
+  const incident = newsIncidentLocations(d.sourceText || d.body || body, d.loc || locationFrom({}), d.extra || [],{type:d.type,politicalCategory:d.politicalCategory});
   const patrolText = N(`${d.headline || ''} ${d.body || ''}`);
   const patrolForm = d.type === 'patrol' ? (/دوريات|دوريتين|patrols|multiple patrols/.test(patrolText) ? 'plural' : 'singular') : null;
   return {

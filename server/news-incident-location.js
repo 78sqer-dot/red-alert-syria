@@ -8,9 +8,16 @@ const FIRE_CONTINUATIONS=new Set(['','وبينت المشاهد تصاعد ال�
  'وبينت المشاهد تصاعد السنه اللهب واعمده الدخان وافادت مصادر محليه ان فرق الدفاع المدني توجهت للمكان وعملت علي تطويق النيران قبل تمدده الي باقي المنازل المجاوره ومحل تجاري اسفل منه قبل ان تتم السيطره عليه دون تسجيل اصابات']);
 const safeUrbanFire=(text,match)=>FIRE_PREFIXES.has(prose(text.slice(0,match.index)))&&FIRE_CONTINUATIONS.has(prose(text.slice(match.index+match[0].length)));
 // A singular named locality is not its district, a nearby city or two tokens of a compound name.
-export function newsIncidentLocations(source,main,extra=[],{type=null}={}) {
+export function newsIncidentLocations(source,main,extra=[],{type=null,politicalCategory=null}={}) {
  const text=String(source||'');
  if(!text)return {location:main,extra};
+ // A visit's treatment venue is its subject. A later background accident location must not replace it.
+ const visitVenue=N(text).match(/(?:مشفي|مستشفي)[\s\S]{0,100}?(?=للاطمي?نان|للاطلاع|جراء|اثر|حادث|$)/u)?.[0]||'';
+ if(type==='political'&&politicalCategory==='visit'&&main?.name_ar&&/(?:يزور|زياره|زار)/u.test(N(text))&&(new RegExp('(?:^| )ب?'+N(main.name_ar)+'(?: |$)')).test(visitVenue)){
+  const location={scope:'governorate',name_ar:main.name_ar,name_en:main.name_en,governorate:main.governorate,governorate_ar:main.governorate_ar,governorate_en:main.governorate_en};
+  location.short_ar=[location.name_ar,location.governorate_ar].filter(Boolean).join(' - ');location.short_en=[location.name_en,location.governorate_en].filter(Boolean).join(' - ');
+  return {location,extra:[]};
+ }
  if(type==='weather'){
   const n=N(text);
   const mentioned=l=>{const name=N(l?.name_ar||'');return name&&((new RegExp('(?:^|[^\\p{L}])(?:و|ف|ب|ل)?'+name+'(?=$|[^\\p{L}])','u')).test(n)||(name===N('ريف دمشق')&&/دمشق وريفها/u.test(n)));};
