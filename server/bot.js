@@ -1,3 +1,4 @@
+import {correct1687} from './correct-1687-visit-location.js';
 import {timedStage,installApiTiming} from './operation-timing.js';
 import {correct1686} from './correct-1686-road-reference.js';
 import {callbackTiming} from './bot-timing.js';
@@ -3649,3 +3650,5 @@ export async function bindWeather1675Once(api){
 }
 
 export const repair1686Once=api=>correct1686({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
+
+export const repair1687Once=api=>correct1687({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
