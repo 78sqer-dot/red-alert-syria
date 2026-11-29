@@ -1,3 +1,5 @@
+import {bindWeather1675}from'./weather-1675-binding.js';
+import {publishReviewedSession}from'./reviewed-session-publication.js';
 import { approvedPublicCorrection } from './approved-public-correction.js';
 import {runPost1664Correction,post1664NeedsInspection} from './post-1664-correction-transaction.js';
 import {runImage1660Repair,image1660NeedsInspection} from './image-1660-repair.js';
@@ -273,6 +275,7 @@ export function channelPost(alert, { ended = false } = {}) {
   assertPublicCopySafe(alert?.title, alert?.title_en, alert?.description, alert?.description_en, alert?.meta?.channelTitle);
   const approvedCorrection = approvedPublicCorrection(alert);
   if (alert.meta?.approvedPublicCorrection && !approvedCorrection) throw new Error('invalid-approved-channel-correction');
+  if(alert.type==='weather'&&alert.meta?.weatherScope==='source-listed-multiple-regions')return `${ended?'✅ انتهى · ':''}<b>تحذير جوي متعدد المناطق</b>\n\n${esc(alert.description||'')}`;
   const t = typeOf(alert.type);
   let title = alert.meta?.channelTitle || (TITLES[alert.type] || {}).ar || t.ar;
   if (alert.type === 'military_incursion') {
@@ -306,7 +309,8 @@ export function channelPost(alert, { ended = false } = {}) {
   // Owner rule (2026-11-25, from the live Dardara post): the post carries ONE
   // short place line — the primary affected place. Reference/district mentions
   // bound as extra areas stay on the record and draw card circles only.
-  if (hasPlace) sections.push(`📍<b>${esc(locName(p, 'ar'))}</b>`);
+  if(alert.type==='weather'&&alert.extra?.length)sections.push(`📍<b>${esc('مناطق سورية متعددة، بحسب التفاصيل أدناه')}</b>`);
+  else if (hasPlace) sections.push(`📍<b>${esc(locName(p, 'ar'))}</b>`);
   else if (alert.type === 'political') sections.push('📍 <b>الموقع:</b> غير محدد — دون دبوس');
   if (desc || alert.type === 'breaking') sections.push(`<blockquote>${esc(desc || alert.title)}</blockquote>`);
   // NO quote block: the owner cancelled it 2026-11-25 («بدي بس نص الخبر»)
@@ -1036,7 +1040,7 @@ async function showPreview(ctx, d) {
 export function buildAlertInput(d, author) {
   if (d.source === 'news') {
     assertNewsLanguageCopy(d.type === 'breaking' ? d.text : d.details);
-    const incident = newsIncidentLocations(d.sourceText || d.details || d.text, d.location || locationFrom({}), d.extra || []);
+    const incident = newsIncidentLocations(d.sourceText || d.details || d.text, d.location || locationFrom({}), d.extra || [],{type:d.type});
     d = {...d,location:incident.location,extra:incident.extra};
   }
   assertPublicCopySafe(d?.title, d?.title_en, d?.headline, d?.body, d?.text, d?.details, d?.description, d?.description_en);
@@ -1100,10 +1104,10 @@ export function buildAlertInput(d, author) {
   const mediaItems = sanitizeAlertMediaItems(Array.isArray(d.media_items) && d.media_items.length ? d.media_items : d.media);
   const baseTitle = d.type === 'air_movement'
     ? (aircraft?.ar || titles.ar)
-    : wx ? `${titles.ar}: ${wx[0]}${named ? ` — ${loc.name_ar}` : ''}` : named ? `${titles.ar} — ${loc.name_ar}${more(extra.length)}` : titles.ar;
+    : wx ? `${titles.ar}: ${wx[0]}${named ? ` — ${extra.length?'مناطق سورية متعددة':loc.name_ar}` : ''}` : named ? `${titles.ar} — ${loc.name_ar}${more(extra.length)}` : titles.ar;
   const baseTitleEn = d.type === 'air_movement'
     ? (aircraft?.en || titles.en)
-    : wx ? `${titles.en}: ${wx[1]}${named ? ` — ${loc.name_en}` : ''}` : named ? `${titles.en} — ${loc.name_en}${more(extra.length, true)}` : titles.en;
+    : wx ? `${titles.en}: ${wx[1]}${named ? ` — ${extra.length?'Multiple Syrian regions':loc.name_en}` : ''}` : named ? `${titles.en} — ${loc.name_en}${more(extra.length, true)}` : titles.en;
   return {
     type: d.type,
     title: `${baseTitle}${border ? ` — ${border.ar}` : ''}${flight ? ` — ${flight.ar}` : ''}${flightTargetAr}${vehicleCount ? ` — ${vehicleCountPhrase(vehicleCount, 'ar')}` : ''}${signalPlatform ? ' — مسيّرة' : ''}`,
@@ -2894,15 +2898,13 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
     // toast, draft gone (the owner's Aleppo -> Safira drone report,
     // 2026-11-26). Mirror the review-approval path: surface the reason and
     // keep the draft open so it can be fixed and published again.
-    let alert;
-    try {
-      alert = await publishDraft(ctx.api, d, d.fromReport ? { id: d.fromReport.id, name: d.fromReport.first_name, approvedBy: ctx.from.id } : { id: ctx.from.id, name: ctx.from.first_name });
-    } catch (e) {
-      console.error('[bot] publish failed', e.description || e.message);
-      const held = e.name === 'MissingCardLocationError';
-      try { await ctx.answerCallbackQuery({ text: held ? e.message : (langOf(ctx) === 'en' ? '⚠️ Publishing failed — the draft is still open; try again.' : '⚠️ تعذّر النشر — المسودة ما زالت مفتوحة؛ حاول مجدداً.'), show_alert: true }); } catch { /* ignore */ }
-      return showPreview(ctx, d);
-    }
+    const renderOutcome=async result=>{try{await show(ctx,result.state==='channel-send-failed'?(langOf(ctx)==='en'?'Saved on the map; channel delivery failed. No automatic retry.':'حُفظ على الخريطة لكن فشل الإرسال إلى القناة. لا إعادة محاولة تلقائية.'):result.state==='published-backup-unverified'?(langOf(ctx)==='en'?'Published, but backup is unconfirmed. Do not resend.':'نُشر الخبر، لكن حفظ القرار غير مؤكد. لا تعِد النشر.'):(langOf(ctx)==='en'?'Publication result is unconfirmed or held. Do not retry before review.':'نتيجة النشر غير مؤكدة أو موقوفة. لا تكرر المحاولة قبل المراجعة.'),new InlineKeyboard().text(L(ctx).btnHome,'home'));}catch{}};
+    const result=await publishReviewedSession({store,draft:d,backupEnabled:config.telegramBackup,chatId:ctx.chat.id,messageId:ctx.callbackQuery?.message?.message_id,
+      publish:()=>publishDraft(ctx.api,d,d.fromReport?{id:d.fromReport.id,name:d.fromReport.first_name,approvedBy:ctx.from.id}:{id:ctx.from.id,name:ctx.from.first_name}),
+      notify:renderOutcome});
+    if(result.mayRetry){try{await ctx.answerCallbackQuery({text:result.error?.message||'لم يبدأ الإرسال. راجع الموقع.',show_alert:true});}catch{}return showPreview(ctx,d);}
+    const alert=result.alert;
+    if(!alert||result.state!=='published'){await renderOutcome(result);return;}
     sessions.delete(sk(ctx));
     if (d.fromReport) await sendTransient(APIS[d.notifyVia] || APIS.report || ctx.api, d.fromReport.id, T[store.userLang(d.fromReport.id)].reportApprovedUser);
     const outcome = alert.channel_delivery?.status;
@@ -3627,3 +3629,10 @@ export const REPORT_COMMANDS = {
 
 // Review-only transaction adapter; no startup invocation.
 export async function correctPost1664(api,{readActual}={}){if(!api||!config.channel)return {skipped:true,reason:'not-ready'};return runPost1664Correction({store,readActual,readChannel:()=>api.getChat(config.channel),backupEnabled:config.telegramBackup,editExisting:async({chat_id,message_id,png,caption,caption_entities,reply_markup})=>api.editMessageMedia(chat_id,message_id,InputMediaBuilder.photo(new InputFile(png,'red-alert-syria-1664-no-pin.png'),{caption,caption_entities}),{reply_markup})});}
+
+export async function bindWeather1675Once(api){
+ return bindWeather1675({store,editExisting:async alert=>{
+  const options={parse_mode:'HTML',reply_markup:channelKeyboard(alert),link_preview_options:{is_disabled:true}};
+  try{if(['photo','video'].includes(alert.channel_media))await api.editMessageCaption(config.channel,1675,{...options,caption:channelCaption(alert,{ended:!alert.is_active})});else await api.editMessageText(config.channel,1675,channelPost(alert,{ended:!alert.is_active}),options);}catch(error){if(!/message is not modified/i.test(String(error.description||error.message)))throw error;}
+ }});
+}

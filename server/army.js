@@ -731,6 +731,7 @@ export function startArmyMonitor(getApi = () => null, { everyMs = POLL_MS, polle
       }
       const result = await poller({ j, notify: notifyArmyPending });
       if (result.baseline || result.newItems || result.errors?.length) store.persist(armyPollSaveOptions(result));
+      for(const item of Object.values(j.pending||{}).filter(x=>x.generalMonitorReview&&!x.notifiedAt).slice(0,10))await notifyArmyPending(item);
       if (result.newItems) store.emit('army', publicArmy());
       if (result.newItems) console.log(`[army] queued ${result.newItems} official-source item(s) for owner approval`);
       if (result.errors?.length) console.warn('[army] source checks with errors', result.errors.map((x) => `${x.source}:${x.error}`).join('; '));

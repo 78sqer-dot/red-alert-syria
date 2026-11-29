@@ -1,3 +1,5 @@
+import {recoverReviewedSessionOutcomes}from'./reviewed-session-publication.js';
+import {routeMonitoredSection}from'./monitored-section-routing.js';
 import {reconcileWeatherClaim} from './weather-claim-reconciliation.js';
 import {reconcileInterruptedPublication,publicationOutcome} from './publication-outcome.js';
 import {rewritePrivacyDecision} from './rewrite-privacy.js';
@@ -1335,14 +1337,14 @@ export function toBotDraft(d) {
   const body = d.headline;
   if (d.type === 'political' && inferPoliticalCategory(d.sourceText || body) === 'meeting') d = {...d,politicalCategory:'meeting'};
   assertNewsLanguageCopy(d.body || body);
-  const incident = newsIncidentLocations(d.sourceText || d.body || body, d.loc || locationFrom({}), d.extra || []);
+  const incident = newsIncidentLocations(d.sourceText || d.body || body, d.loc || locationFrom({}), d.extra || [],{type:d.type});
   const patrolText = N(`${d.headline || ''} ${d.body || ''}`);
   const patrolForm = d.type === 'patrol' ? (/دوريات|دوريتين|patrols|multiple patrols/.test(patrolText) ? 'plural' : 'singular') : null;
   return {
     type: d.type, mode: 'publish', step: 'preview', ttlMin: typeOf(d.type).ttlMin,
     location: incident.location, extra: incident.extra, sourceText: d.sourceText || d.body || body,
     details: d.type === 'breaking' ? '' : (d.body || body), text: d.type === 'breaking' ? body : '',
-    created: Date.now(), source: 'news',
+    created: Date.now(), source: 'news', monitoredNewsDraftId:d.id,
     srcs: (d.srcs || []).map((s) => ({ u: s.u, name: s.name, url: s.url, ts: s.ts, local: !!s.local })),
     ...(d.type === 'military_incursion' && ['soldiers', 'vehicles', 'barrier'].includes(d.incursionKind) ? { incursionKind: d.incursionKind } : {}),
     ...(patrolForm ? { patrolForm } : {}),
@@ -1739,6 +1741,8 @@ async function pollOnce() {
       (n.handled ||= {})[`${src.u}/${p.id}`] = Date.now();
       continue; // official road feeds never enter the general news/alert pipeline
     }
+    // Existing monitored sources also feed the matching service review section.
+    try{const route=await routeMonitoredSection(it);if(route){note(it,`section route -> ${route.section}${route.category?':'+route.category:''}`);if(!route.continueNews){n.seen[h]=Date.now();(n.handled||={})[`${src.u}/${p.id}`]=Date.now();continue;}}}catch(e){console.warn('[news] section routing failed',e.message);}
     // ⚡ electricity / rationing updates -> a separate owner card (server/services.js), never an alert
     try { if (onPowerPost(it)) { note(it, 'electricity update -> owner card'); continue; } } catch (e) { console.warn('[news] power hook failed', e.message); }
     // 🛂 border crossing open/closed news -> owner suggestion card (server/borders.js); the post still goes on as news
@@ -1836,6 +1840,7 @@ export async function correctPendingCheckpointDrafts() {
 }
 export async function recoverInterruptedPublicationCards() {
  if(!recoveryReady())return {skipped:true};
+ await recoverReviewedSessionOutcomes({store,api:api(),backupEnabled:config.telegramBackup});
  const repair=await reconcileWeatherClaim({store});console.log('[weather-claim-reconciliation]',JSON.stringify(repair));
  if(repair.ok)await refreshCards(newsState().drafts[repair.id]);
  const drafts=Object.values(newsState().drafts).filter(d=>d.status==='publishing'&&(d.cards||[]).length);

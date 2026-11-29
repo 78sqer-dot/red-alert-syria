@@ -337,6 +337,7 @@ export function effectiveJobDeadline(job) {
 }
 
 export function closedJobApplication(job) {
+  if(job?.generalMonitorReview)return {ok:false,reason:'general-feed-owner-review'};
   if (job?.kind !== 'source') return false;
   const links = safeLinks(job.links || []).filter((link) => {
     try {
@@ -441,7 +442,7 @@ async function sendReview(job, { force = false } = {}) {
 export async function notifyPending(j = jobsState(), { forceId = null } = {}) {
   const api = adminApi?.();
   if (!api || !config.ownerIds?.[0]) return 0;
-  const rows = (forceId ? [j.pending[forceId]].filter(Boolean) : Object.values(j.pending).filter((x) => x.kind !== 'source' && !x.notifiedAt))
+  const rows = (forceId ? [j.pending[forceId]].filter(Boolean) : Object.values(j.pending).filter((x) => (x.kind !== 'source'||x.generalMonitorReview) && !x.notifiedAt))
     .sort((a, b) => a.createdAt - b.createdAt).slice(0, forceId ? 1 : 10);
   let n = 0;
   for (const row of rows) {
@@ -607,6 +608,7 @@ const sourceJobVersion = (job) => JSON.stringify([job.id, job.text, job.title, j
 const sourceJobIsReady = (job) => sourceJobReady.get(job) === sourceJobVersion(job); // Runtime exposure gate: rebuilt only after a confirmed backup on each boot.
 /** Conservative source-only vacancy checks. Missing/ambiguous facts stay private. */
 export function sourceJobEligibility(job, j = jobsState(), now = Date.now()) {
+  if(job?.generalMonitorReview)return {ok:false,reason:'general-feed-owner-review'};
   if (job?.kind !== 'source') return { ok: false, reason: 'not-source' };
   const text = normalizeArabic(job.text || '');
   if (!/(?:فرصه عمل|فرص عمل|شاغر|شواغر|توظيف|نبحث عن|مطلوب (?:موظف|موظفه|محاسب|مهندس|عامل|سائق|مدير|مندوب|ممرض|طبيب|مدرس)|vacanc|hiring|job opening)/iu.test(text)) return { ok: false, reason: 'not-vacancy' };
