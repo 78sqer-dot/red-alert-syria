@@ -488,6 +488,7 @@ class Store extends EventEmitter {
       ...(Array.isArray(st.publicationCleanup) ? st.publicationCleanup : []),
       ...(Array.isArray(o.publicationCleanup) ? o.publicationCleanup : []),
     ]);
+    for(const key of ['officialEnergyMonitor','officialEnergyReview'])if(o.svc?.[key]&&Number(o.svc[key].lastAttemptAt||o.svc[key].sourceState?.lastCheckedAt||0)>=Number(st.svc?.[key]?.lastAttemptAt||st.svc?.[key]?.sourceState?.lastCheckedAt||0))(st.svc||={})[key]=structuredClone(o.svc[key]);
     if (o.svc?.officialCapCache?.v===1) (st.svc ||= {}).officialCapCache=structuredClone(o.svc.officialCapCache);
     if (st.news?.coordination || o.news?.coordination) (st.news ||= {}).coordination = mergeCoordination(st.news?.coordination, o.news?.coordination);
     // A deploy can restore before the old process makes its final Fajr claim.

@@ -1,3 +1,4 @@
+import {createEnergyMonitor} from './official-energy-monitor.js';
 import {bind1675SourcePeriods} from './source-warning-lifecycle.js';
 import {recoverMissingSnapshots} from './bot.js';
 import {repair1686Once,repair1687Once,repair1689Once,repair1690Once,repair1691Once,repair1694Once,repair1696Once} from './bot.js';
@@ -46,6 +47,7 @@ const PUBLIC = path.join(ROOT, 'public');
 const SHARED = path.join(ROOT, 'shared');
 const startupMaintenanceEnabled = process.env.RUN_STARTUP_MAINTENANCE === 'true';
 let fajrReminder = null;
+const officialEnergyMonitor=createEnergyMonitor({store});
 
 const ADMIN_DESC = '🔒 بوت النشر الخاص بإدارة Red Alert Syria (للمشرفين فقط).';
 const ADMIN_SHORT = 'بوت النشر الخاص — Red Alert Syria';
@@ -661,6 +663,7 @@ async function start() {
     startWxBulletin(() => bots.admin?.api); // 🌤 morning weather bulletin (separate post, default 08:00)
     startPrices(() => bots.admin?.api); // 💱 morning prices bulletin (in-app scheduler, Damascus time)
     startServices(); // 🛣 road statuses expiry
+    officialEnergyMonitor.start(); // Hourly official-site review queue only, no public status writes.
     startQuakes(() => bots.admin?.api); // 🌍 earthquake alerts (EMSC + USGS, auto-posted)
     if (startupMaintenanceEnabled) {
     // one-time owner request (2026-10-25): 3 explosions published as "civil" -> "explosion" (edit posts in place)
@@ -740,6 +743,7 @@ async function start() {
 }
 
 const shutdown = async () => {
+  officialEnergyMonitor.stop();
   try { stopNewsMonitor(); } catch { /* ignore */ }
   try { stopJobsMonitor(); } catch { /* ignore */ }
   try { stopArmyMonitor(); } catch { /* ignore */ }
