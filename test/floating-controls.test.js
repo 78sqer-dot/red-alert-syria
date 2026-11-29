@@ -89,3 +89,21 @@ test('selected radial tools preserve original actions and keep sharing inside to
  assert.ok(app.includes("e.target.id === 'siteShare'"));
  assert.ok(app.includes('share-fan-close'));
 });
+
+test('share center uses a soft Back label and returns to parent tools',()=>{
+ const app=readFileSync(new URL('../public/js/app.js',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../public/css/app.css',import.meta.url),'utf8');
+ assert.ok(app.includes("LANG === 'ar' ? 'رجوع' : 'Back'"));
+ assert.ok(app.includes("if (e.target.closest('.share-fan-close')) { $('#siteShare').hidden = true; closeDropdowns(); setMapControlsOpen(true); mapCtrlToggle.focus({ preventScroll: true }); return; }"));
+ assert.ok(css.includes('#siteShare .share-fan-close{font-family:inherit;font-size:14px;font-weight:400;'));
+});
+test('phone refinements distribute present actions and retain readable pulse controls',()=>{
+ const app=readFileSync(new URL('../public/js/app.js',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../public/css/app.css',import.meta.url),'utf8');
+ assert.ok(app.includes("phoneActions.className = 'phone-header-actions'"));
+ assert.ok(css.includes('.topbar .phone-header-actions{grid-row:2;grid-column:1/-1;display:flex;'));
+ assert.ok(css.includes('.topbar .status{gap:12px;'));
+ assert.ok(css.includes('font-size:11px;line-height:1.8;color:#fff;'));
+ assert.ok(css.includes('@keyframes bottomInnerGlow'));
+ assert.ok(css.includes('animation:bottomInnerGlow 2.4s ease-in-out infinite;'));
+});

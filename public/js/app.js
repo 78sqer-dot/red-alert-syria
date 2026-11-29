@@ -1131,6 +1131,10 @@ async function copy(text) {
 
 // ------------------------------------------------------------------ events
 function bindEvents() {
+  const phoneActions = document.createElement('div');
+  phoneActions.className = 'phone-header-actions';
+  $('#topbar').append(phoneActions);
+  for (const id of ['btnSettingsM', 'btnTheme', 'btnTelegram', 'btnReport', 'btnContact', 'listFab']) phoneActions.append($('#' + id));
   const mapCtrlToggle = $('#mapControlsToggle');
   const mapCtrlPanel = $('#mapCtrlPanel');
   let returnToToolsAfterService = false;
@@ -1354,14 +1358,14 @@ function bindEvents() {
   $('#breakingClose').addEventListener('click', () => ($('#breaking').hidden = true));
 
   // map controls
-  // share the whole map (native share sheet on phones, small panel elsewhere)
+  // Share the whole map; the center control returns to its parent tools menu.
   $('#shareSite').addEventListener('click', async (e) => {
     e.stopPropagation();
     setMapControlsOpen(false);
     const box = $('#siteShare');
     if (!box.hidden) { box.hidden = true; return; }
     const u = siteUrl();
-    box.innerHTML = `<button class="share-fan-close" type="button" aria-label="${esc(T.close)}">${icon('x',24)}</button><div class="ss-head"><b>${esc(T.shareMap)}</b><span>${esc(T.shareMapSub)}</span></div>
+    box.innerHTML = `<button class="share-fan-close" type="button" aria-label="${esc(LANG === 'ar' ? 'رجوع' : 'Back')}">${esc(LANG === 'ar' ? 'رجوع' : 'Back')}</button><div class="ss-head"><b>${esc(T.shareMap)}</b><span>${esc(T.shareMapSub)}</span></div>
       <div class="share-menu">
         <a class="wa" href="https://wa.me/?text=${encodeURIComponent(T.shareMapText + '\n' + u)}" target="_blank" rel="noopener noreferrer">${icon('whatsapp', 17)}${esc(T.whatsapp)}</a>
         <a class="tg" href="https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent(T.shareMapText)}" target="_blank" rel="noopener noreferrer">${icon('telegram', 17)}${esc(T.telegram)}</a>
@@ -1372,7 +1376,8 @@ function bindEvents() {
   });
   $('#siteShare').addEventListener('click', (e) => {
     e.stopPropagation();
-    if (e.target.id === 'siteShare' || e.target.closest('.share-fan-close')) { $('#siteShare').hidden = true; return; }
+    if (e.target.closest('.share-fan-close')) { $('#siteShare').hidden = true; closeDropdowns(); setMapControlsOpen(true); mapCtrlToggle.focus({ preventScroll: true }); return; }
+    if (e.target.id === 'siteShare') { $('#siteShare').hidden = true; return; }
     if (e.target.closest('[data-act="copy-site"]')) { copy(siteUrl()); $('#siteShare').hidden=true; }
     else if (e.target.closest('a')) setTimeout(() => { $('#siteShare').hidden = true; }, 300);
   });
