@@ -1,0 +1,137 @@
+{
+  "a": {
+    "id": "6225898b-f79f-49b6-b97e-1a9c649fd893",
+    "type": "accident",
+    "title": "حادث سير — حمص",
+    "title_en": "Traffic accident — Homs",
+    "description": "إصابة 29 شخصاً إثر انقلاب حافلة رحلة سياحية على الطريق الدولي بين حمص ودمشق.",
+    "location": {
+      "latitude": 34.72405,
+      "longitude": 36.72559
+    },
+    "place": {
+      "scope": "place",
+      "place_id": 169577,
+      "rank": 1,
+      "district": "169576",
+      "name_ar": "حمص",
+      "name_en": "Homs",
+      "district_ar": "حمص",
+      "district_en": "Homs",
+      "governorate": "11",
+      "governorate_ar": "حمص",
+      "governorate_en": "Homs",
+      "latitude": 34.72405,
+      "longitude": 36.72559
+    },
+    "areas": [
+      "حمص"
+    ],
+    "extra": [],
+    "scope": "place",
+    "timestamp": "2026-11-29T16:17:27.882Z",
+    "expires_at": "2026-11-29T18:17:27.882Z",
+    "source": "news",
+    "meta": {
+      "newsSources": [
+        {
+          "name": "التلفزيون العربي - سوريا",
+          "url": "https://t.me/AlarabyTvSy/65910",
+          "timestamp": null
+        }
+      ],
+      "sourceText": "رحلة سياحية تنتهي بحادث.. انقلاب حافلة وإصابة 29 شخصًا على الطريق الدولي بين حمص ودمشق\nالتفاصيل"
+    },
+    "is_active": true,
+    "history": [
+      {
+        "at": "2026-11-29T16:17:27.882Z",
+        "kind": "published",
+        "title": "حادث سير — حمص",
+        "description": "إصابة 29 شخصاً إثر انقلاب حافلة رحلة سياحية على الطريق الدولي بين حمص ودمشق.",
+        "is_active": true
+      },
+      {
+        "at": "2026-11-29T16:17:32.677Z",
+        "kind": "updated",
+        "title": "حادث سير — حمص",
+        "description": "إصابة 29 شخصاً إثر انقلاب حافلة رحلة سياحية على الطريق الدولي بين حمص ودمشق.",
+        "is_active": true
+      }
+    ],
+    "author": {
+      "id": 0,
+      "name": "رصد تلقائي",
+      "via": "news-day-fallback"
+    },
+    "channel_message_id": 1696,
+    "channel_format": 2,
+    "description_en": "29 people were injured when a tourist bus overturned on the Homs-Damascus international highway.",
+    "channel_snapshot": {
+      "status": "sent",
+      "elapsedMs": 6408
+    },
+    "channel_media": "photo",
+    "channel_delivery": {
+      "status": "confirmed",
+      "at": "2026-11-29T16:17:35.557Z"
+    },
+    "channel_post_failed": false,
+    "channel_failure": null,
+    "channel_retry_claim": null
+  },
+  "ds": [
+    {
+      "id": "667fca4b6d",
+      "type": "accident",
+      "loc": {
+        "scope": "place",
+        "place_id": 169577,
+        "rank": 1,
+        "district": "169576",
+        "name_ar": "حمص",
+        "name_en": "Homs",
+        "district_ar": "حمص",
+        "district_en": "Homs",
+        "governorate": "11",
+        "governorate_ar": "حمص",
+        "governorate_en": "Homs",
+        "latitude": 34.72405,
+        "longitude": 36.72559
+      },
+      "extra": [],
+      "headline": "إصابة 29 شخصاً إثر انقلاب حافلة رحلة سياحية على الطريق الدولي بين حمص ودمشق.",
+      "srcs": [
+        {
+          "u": "AlarabyTvSy",
+          "name": "التلفزيون العربي - سوريا",
+          "url": "https://t.me/AlarabyTvSy/65910",
+          "ts": 1795968839000,
+          "local": false
+        }
+      ],
+      "ts": 1795968839000,
+      "created": 1795968905980,
+      "status": "published",
+      "cards": [],
+      "rule": false,
+      "droneRuleVersion": 1,
+      "dronePresence": false,
+      "sourceText": "رحلة سياحية تنتهي بحادث.. انقلاب حافلة وإصابة 29 شخصًا على الطريق الدولي بين حمص ودمشق\nالتفاصيل",
+      "autoMode": "day",
+      "autoPolicy": 1,
+      "autoCardAt": 1795968906812,
+      "dayAutoAt": 1795969026812,
+      "nativeReview": {
+        "at": 1795969055561,
+        "result": "published"
+      },
+      "auto": true,
+      "autoAt": 1795969055561,
+      "alertId": "6225898b-f79f-49b6-b97e-1a9c649fd893",
+      "postId": 1696,
+      "cardCleanupPending": false,
+      "mediaCards": []
+    }
+  ]
+}

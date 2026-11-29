@@ -16,6 +16,10 @@ export function roadOnlyLocalityDraft(d){
  const text=N(d.sourceText||d.meta?.sourceText||d.details||d.description||d.headline||'');
  const escaped=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  const road=new RegExp('(?:طريق|اوتوستراد) '+escaped+'(?=$|[^\\p{L}])','gu');
+ const roadSpan=/(?:الطريق|طريق|اوتوستراد)(?: الدولي| السريع)?(?: الواصل)?(?: ما)? بين [^.!؟\n،؛]+? و[^\s.!؟،؛]+/gu;
+ const spans=[...text.matchAll(roadSpan)].map(m=>m[0]);
+ const withoutSpans=text.replace(roadSpan,' ');
+ if(spans.some(s=>s.includes(name))&&!withoutSpans.includes(name))return true;
  const rest=text.replace(road,' ');return rest!==text&&!rest.includes(name);
 }
 export const ROAD_ONLY_LOCATION_REASON='road-label-not-incident-point';
