@@ -1734,3 +1734,14 @@ html[dir=ltr] .map-tool-grid>#ddFilter{right:auto;left:2%;}html[dir=ltr] .map-to
  .share-card-link input{font-size:11px;}
  .share-card-modal .share-menu>a{flex-direction:column;height:55px;gap:3px;font-size:10px;}
 }
+
+/* Explicit desktop/phone switch, outside the map tool fan so return stays reachable. */
+.desktop-map-toggle{position:fixed;z-index:75;top:146px;left:12px;border:1px solid var(--border);border-radius:20px;background:var(--bg-elevated);color:var(--text-primary);font-family:inherit;font-size:11px;font-weight:700;line-height:1.4;padding:11px 14px;min-height:44px;box-shadow:var(--shadow-lg);cursor:pointer;}
+.desktop-map-toggle[hidden]{display:none;}
+
+html.desktop-map #app{width:1100px;height:calc(100dvh / var(--desktop-map-scale));zoom:var(--desktop-map-scale);}
+
+.topbar .header-emoji{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',emoji;font-size:24px;line-height:1;display:inline-block;flex:none;filter:none;}
+.topbar .theme-btn .header-emoji.i-sun{display:none;}
+html.dark .topbar .theme-btn .header-emoji.i-sun{display:inline-block;}
+html.dark .topbar .theme-btn .header-emoji.i-moon{display:none;}

@@ -36,7 +36,7 @@
   <link rel="preload" href="/fonts/noto-kufi-arabic-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/vendor/maplibre-gl.css?v=6.16.0" />
   <link rel="stylesheet" href="/css/app.css?v=115" />
-  <script src="/js/boot.js"></script>
+  <script src="/js/boot.js?v=2"></script>
   <script type="module" src="/js/app.js?v=128"></script>
 </head>
 <body>
@@ -64,6 +64,7 @@
 
     <main class="layout">
       <section class="map-wrap" id="mapWrap">
+        <button id="desktopMapToggle" class="desktop-map-toggle" type="button" hidden aria-pressed="false"></button>
         <div id="map" class="map" role="region" aria-label="map"></div>
 
         <div class="breaking-banner" id="breaking" hidden>

@@ -1,4 +1,4 @@
-import { initFloatingControls, initFloatingNavigation } from './floating-controls.js?v=1';
+import { initFloatingControls, initFloatingNavigation } from './floating-controls.js?v=2';
 // Red Alert Syria — front-end application
 import { createServices, GOV_C } from './services.js?v=41';
 import { ALERT_TYPES, ALERT_GROUPS, TYPE_KEYS, POLITICAL_CATEGORIES, typeOf, alertEmoji, BORDER_REGIONS, FLIGHT_DIRECTIONS, FLIGHT_AIRCRAFT, eventVisual } from '/shared/types.js?v=42';
@@ -44,7 +44,7 @@ function syncMediaRules() {
       if (!mediaOrig.has(r)) mediaOrig.set(r, r.media.mediaText);
       const txt = mediaOrig.get(r);
       if (!/(max|min)-width/.test(txt) || /prefers|hover|pointer/.test(txt)) continue;
-      if (uiz() === 1 && !window.__dsm) { if (r.media.mediaText !== txt) r.media.mediaText = txt; continue; }
+      if (uiz() === 1 && !window.__dsm && !window.__desktopMap) { if (r.media.mediaText !== txt) r.media.mediaText = txt; continue; }
       const mx = /max-width:\s*(\d+)px/.exec(txt);
       const mn = /min-width:\s*(\d+)px/.exec(txt);
       const ok = (!mx || w <= +mx[1]) && (!mn || w >= +mn[1]);
@@ -1130,7 +1130,28 @@ async function copy(text) {
 }
 
 // ------------------------------------------------------------------ events
+function applyApprovedHeaderEmoji() {
+  const symbols={btnSettings:'⚙️',btnSettingsM:'⚙️',btnTelegram:'📨',btnReport:'⚠️',btnRefresh:'🔄',listFab:'📋'};
+  const replace=(old,symbol,extra='')=>{if(!old)return;const span=document.createElement('span');span.className='header-emoji '+extra;span.setAttribute('aria-hidden','true');span.textContent=symbol;old.replaceWith(span);};
+  for(const[id,symbol]of Object.entries(symbols))replace($('#'+id+' svg'),symbol);
+  replace($('#btnTheme .i-moon'),'🌙','i-moon');replace($('#btnTheme .i-sun'),'☀️','i-sun');
+}
 function bindEvents() {
+  applyApprovedHeaderEmoji();
+  const desktopMapToggle = $('#desktopMapToggle');
+  document.body.append(desktopMapToggle);
+  const paintDesktopToggle = () => {
+    const active=!!window.__desktopMap;
+    desktopMapToggle.hidden = !active && !(window.screen.width<820 && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window));
+    desktopMapToggle.setAttribute('aria-pressed',String(active));
+    desktopMapToggle.textContent = LANG==='ar' ? (active?'عرض الهاتف':'سطح المكتب') : (active?'Phone view':'Desktop view');
+  };
+  paintDesktopToggle();
+  desktopMapToggle.addEventListener('click',()=>{
+    try{localStorage.setItem('ras-desktop-map',window.__desktopMap?'0':'1');}catch{return toast(LANG==='ar'?'تعذر حفظ وضع العرض':'Could not save display mode');}
+    location.reload();
+  });
+  window.addEventListener('resize',paintDesktopToggle);
   const phoneActions = document.createElement('div');
   phoneActions.className = 'phone-header-actions';
   $('#topbar').append(phoneActions);

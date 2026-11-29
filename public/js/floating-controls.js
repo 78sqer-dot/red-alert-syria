@@ -18,7 +18,7 @@ export function initFloatingNavigation(root = document) {
       if (!button.getAttribute('aria-label')) button.setAttribute('aria-label', label);
       const text = document.createElement('span'); text.className = 'floating-nav-label';
       for (const child of [...button.childNodes]) {
-        if (child.nodeType === 3 || (child.nodeType === 1 && !child.matches('svg, [data-icon], .badge-count'))) text.append(child);
+        if (child.nodeType === 3 || (child.nodeType === 1 && !child.matches('svg, [data-icon], .badge-count, .header-emoji'))) text.append(child);
       }
       if (!text.textContent.trim()) text.textContent = label;
       button.append(text);

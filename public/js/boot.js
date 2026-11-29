@@ -1,3 +1,8 @@
+// Explicit desktop-map view is reversible and kept separately from user settings.
+(function(){
+ try{window.__desktopMap=localStorage.getItem('ras-desktop-map')==='1';}catch{window.__desktopMap=false;}
+ if(window.__desktopMap){document.documentElement.classList.add('desktop-map');var scale=function(){document.documentElement.style.setProperty('--desktop-map-scale',Math.min(1,window.innerWidth/1100));};scale();window.addEventListener('resize',scale);}
+})();
 // Applies the saved theme before first paint (avoids a flash of the wrong theme).
 (function () {
   try {
@@ -17,11 +22,11 @@
     sw = window.screen && screen.width ? screen.width : sw;
     sh = window.screen && screen.height ? screen.height : sh;
     var shortSide = Math.min(sw || 9999, sh || 9999);
-    var dsm = !!(coarse && shortSide < 820 && window.innerWidth > shortSide * 1.35);
+    var dsm = !!(!window.__desktopMap && coarse && shortSide < 820 && window.innerWidth > shortSide * 1.35);
     d.classList.toggle('dsm', dsm);
     window.__uiz = 1;
     window.__dsm = dsm;
-    window.__viewW = function () { return dsm && sw ? Math.min(window.innerWidth, sw) : window.innerWidth; };
+    window.__viewW = function () { return window.__desktopMap ? 1100 : dsm && sw ? Math.min(window.innerWidth, sw) : window.innerWidth; };
   }
   update();
   window.__applyUiz = update;
