@@ -1,3 +1,5 @@
+import {reconcileWeatherClaim} from './weather-claim-reconciliation.js';
+import {reconcileInterruptedPublication,publicationOutcome} from './publication-outcome.js';
 import {rewritePrivacyDecision} from './rewrite-privacy.js';
 import {choosePoliticalCategory,unsupportedDecision} from './facility-decision-review.js';
 import { releasePreSendLocationClaim } from './pre-send-location-recovery.js';
@@ -669,6 +671,8 @@ const fmtLoc = (l) => (l.scope === 'governorate' ? `محافظة ${l.name_ar}` :
 export function cardText(d, lang = 'ar') {
   const locs = locsOf(d.loc, d.extra);
   const lines = [];
+  const outcome=publicationOutcome(d,lang);
+  if(outcome)lines.push(`<b>⚠️ ${esc(outcome)}</b>`,'');
   lines.push(d.test
     ? tr(lang, '🧪 <b>تجربة — هذه مسودة تجريبية، لن يُنشر شيء</b>', '🧪 <b>TEST — a test draft, nothing will be published</b>')
     : tr(lang, '📡 <b>رصد إخباري — مسودة جاهزة للنشر</b>', '📡 <b>News monitor — draft ready to publish</b>'));
@@ -721,6 +725,7 @@ export function cardText(d, lang = 'ar') {
   return lines.join('\n');
 }
 export function cardKb(d, lang = 'ar', chatId = null) {
+  if(d.status==='publishing'||d.nativeReview?.result==='published-backup-unverified')return new InlineKeyboard().text(tr(lang,'🔎 تحقق من سجل القناة','🔎 Check channel records'),'nw:c:'+d.id);
   const kb = new InlineKeyboard()
     .text(tr(lang, '✅ نشر', '✅ Publish'), 'nw:p:' + d.id).text(tr(lang, '❌ تجاهل', '❌ Ignore'), 'nw:x:' + d.id).row()
     .text(tr(lang, '🏷 تغيير نوع هذا الخبر', '🏷 Change this story’s type'), 'nw:t:' + d.id).text(tr(lang, '✏️ تعديل قبل النشر', '✏️ Edit first'), 'nw:e:' + d.id).row()
@@ -1040,9 +1045,16 @@ async function durablePublicationClaim(d) {
   return d.status==='publishing' && d.nativeReview?.result==='claimed';
 }
 async function uncertainPublication(d) {
-  d.status='publishing';d.nativeReview={at:Date.now(),result:'uncertain'};
+  d.priorEditorialHoldReason ||= d.editorialHoldReason || null;
+  d.status='publishing';d.nativeReview={...d.nativeReview,at:d.nativeReview?.at||Date.now(),result:'uncertain',interruptedAt:Date.now()};
   d.editorialHold=true;d.editorialHoldReason='send-needs-reconciliation';save();
+  const refreshing=refreshCards(d);
   if(store.backup && config.telegramBackup)await store.flushBackup(true);
+  await refreshing;
+}
+function watchPublicationOutcome(d){
+ const outcomeWatch=setTimeout(()=>{(async()=>{if(d.status==='publishing'&&d.nativeReview?.result==='claimed'){const saving=uncertainPublication(d);await refreshCards(d);await saving;}})().catch(e=>console.error('[publication outcome]',e.message));},60_000);outcomeWatch.unref?.();
+ return outcomeWatch;
 }
 async function holdUnconfirmedChannelDelivery(d, alert) {
   d.alertId = alert.id; d.postId = null;
@@ -1050,7 +1062,9 @@ async function holdUnconfirmedChannelDelivery(d, alert) {
   d.nativeReview = { at: Date.now(), result: alert.channel_delivery?.status === 'failed' ? 'channel-send-failed' : 'uncertain' };
   d.editorialHold = true; d.editorialHoldReason = 'channel-delivery-needs-reconciliation';
   save();
+  const refreshing=refreshCards(d);
   if (store.backup && config.telegramBackup) await store.flushBackup(true);
+  await refreshing;
 }
 // ---------------------------------------------------------------- pre-publish audit (owner request 2026-11-17: «نشر تلقائي … مع تدقيق الخبر وتصحيحه»)
 /** The editorial hold reason used when the pre-publish audit stops an auto-publish.
@@ -1217,7 +1231,10 @@ async function nightPublish(d) {
   }
   const duplicate = knownDuplicateDraft(d);
   if (duplicate) { await suppressDuplicateDraft(d, duplicate); return false; }
-  if (!dayAutoReady(d) || !await durablePublicationClaim(d)) return false;
+  if (!dayAutoReady(d))return false;
+  const outcomeWatch=watchPublicationOutcome(d);
+  try {
+  if (!await durablePublicationClaim(d)) return false;
   let alert;
   try {
     alert = await R.H.publishDraft(a, toBotDraft(d), { id: 0, name: 'رصد تلقائي', via: mode === 'day' ? 'news-day-fallback' : 'news-night' });
@@ -1237,6 +1254,7 @@ async function nightPublish(d) {
   save();
   console.log(`[news] ${mode.toUpperCase()} auto-published ${d.id}: ${d.type} -> alert ${d.alertId} post ${d.postId}`);
   return true;
+  }finally{clearTimeout(outcomeWatch);if(d.status!=='published'||d.nativeReview?.result==='published-backup-unverified')await refreshCards(d);}
 }
 // Remove only recorded private success notices after confirmed publication and durable decision.
 // Never delete channel posts, source history, uncertain outcomes or backup pins.
@@ -1816,12 +1834,26 @@ export async function correctPendingCheckpointDrafts() {
   if (changed && store.backup && !await store.flushBackup(true)) throw Error('Checkpoint correction backup not confirmed');
   return changed;
 }
+export async function recoverInterruptedPublicationCards() {
+ if(!recoveryReady())return {skipped:true};
+ const repair=await reconcileWeatherClaim({store});console.log('[weather-claim-reconciliation]',JSON.stringify(repair));
+ if(repair.ok)await refreshCards(newsState().drafts[repair.id]);
+ const drafts=Object.values(newsState().drafts).filter(d=>d.status==='publishing'&&(d.cards||[]).length);
+ let changed=false;
+ for(const d of drafts)changed=reconcileInterruptedPublication(d)||changed;
+ let durable=true;
+ if(changed){save();if(store.backup&&config.telegramBackup)durable=await store.flushBackup(true);}
+ for(const d of drafts)await refreshCards(d);
+ if(!durable)return {ok:false,reason:'backup-unverified',count:drafts.length};
+ return {ok:true,count:drafts.length};
+}
 export function startNewsMonitor() {
   registerNewsMergeHook();
   if (!recoveryReady()) {setTimeout(startNewsMonitor,5000).unref?.();return;}
   if (R.started) return;
   R.started = true;
   newsState();
+  recoverInterruptedPublicationCards().catch(e=>console.error('[publication recovery]',e.message));
   correctPendingCheckpointDrafts().catch(e => console.warn('[checkpoint correction]',e.message));
   roadMonitorActivationTime();
   for (const a of store.state.alerts || []) { try { rememberAlert({ ...a, place: a.place, more: a.extra, zones: [] }); } catch { /* ignore */ } }
@@ -2235,6 +2267,7 @@ export function registerNewsTools(bot, h) {
     if(['t','e','l'].includes(act))await holdAutoForEdit(d,ctx,act);
     if (act === 't') { await toast(ctx, ''); try { await ctx.editMessageReplyMarkup({ reply_markup: typeKb(d, h.langOf(ctx)) }); } catch { /* ignore */ } return; }
     if (act === 'b') { await toast(ctx, ''); try { await ctx.editMessageReplyMarkup({ reply_markup: cardKb(d, h.langOf(ctx), ctx.from.id) }); } catch { /* ignore */ } return; }
+    if (d.status === 'publishing' || d.nativeReview?.result === 'published-backup-unverified') { await refreshCards(d); return toast(ctx, publicationOutcome(d,h.langOf(ctx)),true); }
     if (d.status !== 'pending') {
       const by = d.status === 'published' ? t(ctx, 'نُشرت مسبقاً ✔️', 'already published ✔️') : d.status === 'expired' ? t(ctx, 'انتهت صلاحيتها', 'expired') : t(ctx, 'تمت معالجتها مسبقاً ✔️', 'already handled ✔️');
       await closeCards(d, cur(ctx));
@@ -2292,8 +2325,14 @@ export function registerNewsTools(bot, h) {
         ? t(ctx, '⚠️ الموقع المحدد يتعارض مع المكان المذكور في نص الخبر أو مصدره. راجع الموقع أولاً.', '⚠️ The set location conflicts with the place named in the text/source. Review the location first.')
         : t(ctx, '⚠️ لا موقع محدداً ولا مكان قابلاً للتحديد في النص — حدّد الموقع أولاً.', '⚠️ No location set and no identifiable place in the text — pick the location first.'), true);
     }
+    if(d.editorialHold && ['number-or-time-omitted','auto-audit-failed'].includes(d.editorialHoldReason) && !editorialGate(d).ok) {
+      await refreshCards(d);
+      return toast(ctx,t(ctx,'لم يبدأ النشر: المسودة موقوفة لعدم حفظ تفاصيل المصدر. عدّلها وراجعها أولاً.','Publication did not start: source details were not preserved. Edit and review first.'),true);
+    }
     // publish: claimed once, so a second tap / a second reviewer can't publish it twice
-    if (!await durablePublicationClaim(d)) return toast(ctx, t(ctx,'توقّف النشر لحماية البيانات، تعذّر تثبيت حجز المسودة.','Publishing paused: draft claim could not be confirmed.'),true);
+    const outcomeWatch=watchPublicationOutcome(d);
+    try {
+    if (!await durablePublicationClaim(d)) { await refreshCards(d); return toast(ctx, t(ctx,'توقّف النشر لحماية البيانات، تعذّر تثبيت حجز المسودة.','Publishing paused: draft claim could not be confirmed.'),true); }
     await toast(ctx, t(ctx, '⏳ جاري النشر…', '⏳ Publishing…'));
     try { await ctx.editMessageReplyMarkup({ reply_markup: new InlineKeyboard().text(t(ctx, '⏳ جاري النشر…', '⏳ Publishing…'), 'noop') }); } catch { /* ignore */ }
     let alert;
@@ -2331,6 +2370,10 @@ export function registerNewsTools(bot, h) {
     if (await deletePrivatePublicationCard(ctx.api, ctx.chat.id, ctx.callbackQuery?.message?.message_id)) forgetCurrentCard(d, ctx);
     save();
     await cleanupPublishedNotices(d, ctx.api);
+    } finally {
+      clearTimeout(outcomeWatch);
+      if(d.status!=='published'||d.nativeReview?.result==='published-backup-unverified')await refreshCards(d);
+    }
   });
   bot.callbackQuery(/^nw:pc:(\w+)$/, async (ctx) => {
     if (!staff(ctx)) return toast(ctx, '');

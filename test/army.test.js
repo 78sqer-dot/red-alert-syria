@@ -26,9 +26,9 @@ test('only approved official-source items appear in the public Syrian Army secti
   const j = initialArmyState();
   const made = makePending(j);
   assert.ok(made.item);
-  assert.equal(publicArmy(j).items.length, 0, 'pending items must be invisible publicly');
+  assert.equal(publicArmy(j, NOW + 1000).items.length, 0, 'pending items must be invisible publicly');
   assert.equal(decideArmyItem(made.item.id, 'approve', j, 8270709633, NOW + 1000).ok, true);
-  const result = publicArmy(j);
+  const result = publicArmy(j, NOW + 1000);
   assert.equal(result.items.length, 1);
   assert.equal(result.items[0].title, 'إعلان اختبار اصطناعي');
   assert.equal(result.items[0].source_name, 'مصدر اختبار رسمي');
@@ -74,7 +74,7 @@ test('Syrian Army items with application deadlines disappear after the Damascus 
   assert.equal(publicArmy(j, Date.parse('2026-11-06T20:59:59Z')).items.length, 1);
   assert.equal(publicArmy(j, Date.parse('2026-11-06T21:00:00Z')).items.length, 0);
   assert.ok(j.published[made.item.id], 'expired army notice stays available in administration');
-  assert.equal(publicArmy(j)[0], undefined, 'the current projection omits the expired notice');
+  assert.equal(publicArmy(j, NOW + 1000)[0], undefined, 'the current projection omits the expired notice');
 });
 
 test('official monitor establishes a baseline without importing old posts, then queues only relevant new posts', async () => {
@@ -107,7 +107,7 @@ test('official monitor establishes a baseline without importing old posts, then 
   assert.equal(after, 100);
   assert.equal(second.newItems, 1, 'a relevant source post is queued, unrelated news is screened out');
   assert.equal(notices.length, 1, 'review notification is the only side effect');
-  assert.equal(publicArmy(j).items.length, 0);
+  assert.equal(publicArmy(j, NOW + 1000).items.length, 0);
   assert.equal(Object.values(j.pending)[0].category, 'army');
 });
 
@@ -143,7 +143,7 @@ test('monitor-only media reports stay off the public sources list and are labell
   ] : [] }), now: NOW + 60_000 });
   assert.equal(second.newItems, 1);
   assert.equal(Object.values(j.pending)[0].kind, 'media_source');
-  const result = publicArmy(j);
+  const result = publicArmy(j, NOW + 1000);
   assert.equal('sources' in result, false, 'the public projection omits monitored source names and links');
   assert.ok(ARMY_MONITOR_ONLY_SOURCES.every((source) => armyMonitorSources(j).some((x) => x.u === source.u)), 'monitor-only sources remain in internal monitoring state');
   assert.deepEqual(result.channels, { tg: '', wa: '' });
@@ -160,15 +160,15 @@ test('manual Telegram monitor sources validate, add, edit and remove without ent
   assert.equal(added.ok, true);
   assert.equal(armyMonitorSources(j).some((source) => source.u === 'SalaryWatch'), true);
   assert.equal(addManualArmySource({ username: 'salarywatch', name: 'مكرر', type: 'official' }, j, NOW + 1).error, 'duplicate');
-  assert.equal('sources' in publicArmy(j), false);
-  assert.deepEqual(publicArmy(j).channels, { tg: '', wa: '' });
+  assert.equal('sources' in publicArmy(j, NOW + 1000), false);
+  assert.deepEqual(publicArmy(j, NOW + 1000).channels, { tg: '', wa: '' });
   j.sources.SalaryWatch.initialized = true; j.sources.SalaryWatch.lastId = 555;
   const changed = updateManualArmySource('SalaryWatch', { username: 'ArmyPayNews', name: 'مصدر رواتب محدث', type: 'official' }, j, NOW + 2);
   assert.equal(changed.ok, true);
   assert.equal(j.sources.SalaryWatch, undefined);
   assert.equal(j.sources.ArmyPayNews.initialized, false, 'a changed channel starts with a fresh baseline');
   assert.equal(armyMonitorSources(j).some((source) => source.u === 'ArmyPayNews' && source.type === 'official'), true);
-  assert.equal('sources' in publicArmy(j), false);
+  assert.equal('sources' in publicArmy(j, NOW + 1000), false);
   assert.equal(removeManualArmySource('ArmyPayNews', j, NOW + 3).ok, true);
   assert.equal(armyMonitorSources(j).some((source) => source.u === 'ArmyPayNews'), false);
   assert.equal(j.sources.ArmyPayNews, undefined);
@@ -211,13 +211,13 @@ test('pending items can be edited before approval and approved items can be upda
   const j = initialArmyState();
   const made = makePending(j, 'edit');
   assert.equal(updateArmyItem(made.item.id, { title: 'عنوان اختبار مُحدّث', category: 'police' }, j, 7, NOW + 1).ok, true);
-  assert.equal(publicArmy(j).items.length, 0);
+  assert.equal(publicArmy(j, NOW + 1000).items.length, 0);
   assert.equal(decideArmyItem(made.item.id, 'approve', j, 7, NOW + 2).ok, true);
   const updated = updateArmyItem(made.item.id, { text: 'تفاصيل محدثة من لوحة الإدارة عن رواتب أفراد الجيش.' }, j, 7, NOW + 3);
   assert.equal(updated.ok, true);
-  assert.equal(publicArmy(j).items[0].title, 'عنوان اختبار مُحدّث');
-  assert.equal(publicArmy(j).items[0].category, 'police');
-  assert.match(publicArmy(j).items[0].text, /محدثة/);
+  assert.equal(publicArmy(j, NOW + 1000).items[0].title, 'عنوان اختبار مُحدّث');
+  assert.equal(publicArmy(j, NOW + 1000).items[0].category, 'police');
+  assert.match(publicArmy(j, NOW + 1000).items[0].text, /محدثة/);
 });
 
 test('an edit cannot turn a queued item into a duplicate of another pending post', () => {
@@ -240,7 +240,7 @@ test('ignoring a pending source post is final and prevents public exposure', () 
   const made = makePending(j, 'ignore');
   const result = decideArmyItem(made.item.id, 'ignore', j, 7, NOW + 2);
   assert.equal(result.decision.action, 'ignored');
-  assert.equal(publicArmy(j).items.length, 0);
+  assert.equal(publicArmy(j, NOW + 1000).items.length, 0);
   assert.equal(decideArmyItem(made.item.id, 'approve', j, 7, NOW + 3).ok, false);
 });
 
@@ -256,7 +256,7 @@ test('confirmed deletion is recorded as a tombstone and stale backup cannot rest
   mergeArmyFromBackup(staleBackup, j);
   assert.equal(j.published[made.item.id], undefined);
   assert.equal(j.deleted[made.item.id].action, 'deleted');
-  assert.equal(publicArmy(j).items.length, 0);
+  assert.equal(publicArmy(j, NOW + 1000).items.length, 0);
 });
 
 test('newer edits win over an older backup and channels accept only safe HTTPS channel URLs', () => {
@@ -271,7 +271,7 @@ test('newer edits win over an older backup and channels accept only safe HTTPS c
   assert.equal(setArmyChannel('wa', 'https://whatsapp.com/channel/AbCdEf1234567890', j, NOW + 21).ok, true);
   assert.equal(setArmyChannel('tg', 'javascript:alert(1)', j, NOW + 22).ok, false);
   assert.equal(normalizeArmyChannelLink('tg', 'https://example.com/not-telegram'), '');
-  assert.equal(publicArmy(j).channels.tg, 'https://t.me/MyPublicChannel');
+  assert.equal(publicArmy(j, NOW + 1000).channels.tg, 'https://t.me/MyPublicChannel');
   assert.equal(adminTest.secureUrl('http://example.test/unsafe'), '');
 });
 
@@ -303,6 +303,13 @@ test('same personnel incident cannot become separate army-news and unit cards', 
  assert.equal(sameArmyPersonnelIncident(official,{...media,text:media.text.replace('القنية','الصورة')}),false);
  assert.equal(sameArmyPersonnelIncident(official,{...media,publishedAt:'2026-11-26T09:06:54Z'}),false);
  const j=initialArmyState();j.published={a:{...official,id:'a',status:'approved',category:'news'},b:{...media,id:'b',status:'approved',category:'units',categoryOverride:true}};
- assert.equal(publicArmy(j).items.length,1);
+ assert.equal(publicArmy(j,Date.parse('2026-11-27T12:00:00Z')).items.length,1);
  assert.equal(Object.keys(j.published).length,2,'stored source evidence is never deleted');
+});
+
+test('army news expires at24hours by source time, preserving link records and dedup tombstones',async()=>{
+ const {armyItemExpired,expireArmyNews,ARMY_NEWS_TTL_MS}=await import('../server/army.js');
+ const now=Date.now(),j={pending:{},published:{},deleted:{},decisions:{},seen:{},fingerprints:{}};
+ for(const [id,age,category]of[['old',ARMY_NEWS_TTL_MS,'news'],['fresh',ARMY_NEWS_TTL_MS-1,'news'],['link',ARMY_NEWS_TTL_MS*3,'official_links']]){const item={id,category,status:'approved',sourceAt:now-age,createdAt:now,sourceKey:id,fingerprint:id};j.published[id]=item;j.seen[id]={id,status:'approved'};j.fingerprints[id]={id,status:'approved'};}
+ assert.equal(armyItemExpired(j.published.old,now),true);assert.equal(armyItemExpired(j.published.fresh,now),false);assert.deepEqual(expireArmyNews(j,now),['old']);assert.equal(j.deleted.old.reason,'24-hour-expiry');assert.equal(j.seen.old.status,'deleted');assert.ok(j.published.link);assert.ok(j.published.fresh);assert.deepEqual(expireArmyNews(j,now),[]);
 });

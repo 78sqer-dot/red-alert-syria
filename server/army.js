@@ -106,6 +106,10 @@ export function removeManualArmySource(username, j = armyState(), now = Date.now
 
 const POLL_MS = 15 * 60_000;
 const MAX_SOURCE_AGE = 30 * 86400_000;
+export const ARMY_NEWS_TTL_MS = 24 * 3600_000;
+export const armyItemTime = item => Number(item?.sourceAt) || Date.parse(item?.publishedAt || '') || Number(item?.createdAt) || Date.parse(item?.createdAt || '') || 0;
+export const armyItemExpired = (item,now=Date.now()) => item?.category!=='official_links' && armyItemTime(item)>0 && now-armyItemTime(item)>=ARMY_NEWS_TTL_MS;
+export function expireArmyNews(j=armyState(),now=Date.now()){const ids=[];for(const item of Object.values(j.published||{})){if(armyItemExpired(item,now)){const r=deleteArmyItem(item.id,j,null,now);if(r.ok){r.tombstone.reason='24-hour-expiry';ids.push(item.id);}}}return ids;}
 const MAX_TEXT = 3600;
 const URL_RE = /https:\/\/[^\s<>()[\]{}]+/gi;
 const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -364,7 +368,7 @@ export function createPendingArmyItem(input, j = armyState(), now = Date.now()) 
     sourceUrl,
     links: safeLinks(input.links || linksFromText(text)),
     ...(applicationDeadline ? { applicationDeadline } : {}),
-    createdAt: now, status: 'pending', notifiedAt: null, cards: [],
+    sourceAt: Number(input.sourceAt) || now, createdAt: now, status: 'pending', notifiedAt: null, cards: [],
   };
   j.pending[id] = item;
   j.seen[sourceKey] = { status: 'pending', id, fingerprint, at: now };
@@ -479,7 +483,7 @@ export function sameArmyPersonnelIncident(a, b) {
 }
 export function publicArmy(j = armyState(), now = Date.now()) {
   const items = Object.values(j.published || {})
-    .filter((item) => item && item.status === 'approved' && !j.deleted?.[item.id] && !isApplicationDeadlineExpired(item.applicationDeadline, now))
+    .filter((item) => item && item.status === 'approved' && !j.deleted?.[item.id] && !isApplicationDeadlineExpired(item.applicationDeadline, now) && !armyItemExpired(item,now))
     .map((item) => {
       const inferred = inferArmyCategory(`${item.title || ''}\n${item.text || ''}`, armySourceUsername(item), item.links || []);
       const category = inferred === 'judicial' || isArmyPersonnelIncident(item.text) ? inferred : inferred && item.categoryOverride && isPublicArmyCategory(item.category) && item.category !== 'judicial' ? item.category : inferred;
@@ -618,7 +622,7 @@ export async function pollArmyOnce({ j = armyState(), fetcher = fetchChannel, no
       if (text && armySectionKind(text, source.u, post.links || []) && post.ts && now - Number(post.ts) <= MAX_SOURCE_AGE) {
         const made = createPendingArmyItem({
           kind: source.type === 'media' ? 'media_source' : 'official_source', sourceKey: key, sourceUsername: source.u,
-          category: inferArmyCategory(text, source.u, post.links || []), title: titleFromText(text), text,
+          sourceAt: Number(post.ts), category: inferArmyCategory(text, source.u, post.links || []), title: titleFromText(text), text,
           sourceName: source.name, sourceUrl: post.url || `${source.url}/${post.id}`, links: post.links || [],
         }, j, now);
         if (made.item) {
@@ -701,9 +705,12 @@ export function armyPollSaveOptions(result) {
 export function startArmyMonitor(getApi = () => null, { everyMs = POLL_MS, poller = pollArmyOnce } = {}) {
   if (active) return;
   active = true;
+  const expired=expireArmyNews();if(expired.length)store.persist();
   lastExpiredArmyIds = Object.values(armyState().published || {}).filter((item) => isApplicationDeadlineExpired(item?.applicationDeadline)).map((item) => item.id).sort().join(',');
   deadlineTimer = setInterval(() => {
     const j = armyState();
+    const expired=expireArmyNews(j);
+    if(expired.length){store.persist();store.emit('army',publicArmy(j));}
     const next = Object.values(j.published || {}).filter((item) => isApplicationDeadlineExpired(item?.applicationDeadline)).map((item) => item.id).sort().join(',');
     if (lastExpiredArmyIds !== null && next !== lastExpiredArmyIds) store.emit('army', publicArmy(j));
     lastExpiredArmyIds = next;

@@ -171,7 +171,7 @@ test("Saqr's corrections: a pre-existing location is re-verified against the tex
 test("Saqr's corrections: the manual publish path checks the guard before claiming, and a guard throw never becomes «uncertain»", () => {
   const monitor = fs.readFileSync(new URL('../server/news-monitor.js', import.meta.url), 'utf8');
   const guardAt = monitor.indexOf('Location guard BEFORE the claim');
-  const claimAt = monitor.indexOf('if (!await durablePublicationClaim(d)) return toast', guardAt);
+  const claimAt = monitor.indexOf('if (!await durablePublicationClaim(d)) {', guardAt);
   assert.ok(guardAt > 0 && claimAt > guardAt, 'the guard runs before durablePublicationClaim in the manual path');
   const catchAt = monitor.indexOf("e?.name === 'MissingCardLocationError'", claimAt);
   const uncertainAt = monitor.indexOf('await uncertainPublication(d);', claimAt);

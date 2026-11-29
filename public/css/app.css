@@ -1707,3 +1707,5 @@ html[dir=ltr] .map-tool-grid>#ddFilter{right:auto;left:2%;}html[dir=ltr] .map-to
 @media(prefers-reduced-motion:reduce){.map-bottom-controls #aboutPill::after,.map-bottom-controls #resetView::after{animation:none!important;}}
 
 @media(max-width:767px){#siteShare .ss-head{top:224px;}}
+/* Header glyph colour follows the map, while live status stays green. */
+.topbar .tb-btn svg,.topbar #listFab svg{color:var(--red)!important;}
