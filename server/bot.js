@@ -2954,6 +2954,13 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
     const rep = { draft, from: { id: ctx.from.id, first_name: ctx.from.first_name, last_name: ctx.from.last_name, username: ctx.from.username }, messages: [], created: Date.now(), via: roleOf(ctx) };
     const api = APIS.admin || reviewApi || ctx.api;
     store.reportPut(rid, rep);
+    store.openThread(ctx.from.id); // the reporter can now write to the team freely
+    // The member is answered FIRST (owner's speed standard for the reporting
+    // surface, 2026-11-30): the receipt never waits for the reviewer fanout
+    // below. The report is already stored, so nothing can be lost, and one
+    // slow reviewer must never leave the reporter on a frozen screen.
+    await home(ctx);
+    await sendTransient(ctx.api, ctx.chat.id, L(ctx).reportSent);
     const reviewers = [...new Set([...config.ownerIds, ...store.state.editors])];
     for (const uid of reviewers) {
       const lang = store.userLang(uid) === 'en' ? 'en' : 'ar';
@@ -2983,10 +2990,6 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
         store.relayPut(`a:${uid}:${m.message_id}`, ctx.from.id);
       } catch { /* reviewer has not started the bot */ }
     }
-    store.openThread(ctx.from.id); // the reporter can now write to the team freely
-    // short "thanks" notice that disappears by itself; the chat goes straight back to the menu
-    await home(ctx);
-    await sendTransient(ctx.api, ctx.chat.id, L(ctx).reportSent);
   }));
 
   bot.callbackQuery(/^rv:(\w+)$/, async (ctx) => {
@@ -3048,6 +3051,15 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
       }
     }
   };
+  // Tell the reporter — once per report — that his report is held for extra
+  // review (owner's outcome-notice standard, 2026-11-30: قبول/حجز/نشر all
+  // reach the member; a guard hold used to be silent for him).
+  const notifyReporterHeld = async (rep, rid, notify) => {
+    if (!rep || rep.memberHeldNotified) return;
+    rep.memberHeldNotified = true;
+    if (rid) store.reportPut(rid, rep);
+    if (notify) await sendTransient(notify, rep.from.id, T[store.userLang(rep.from.id)].reportHeldUser);
+  };
   bot.callbackQuery(/^r(ap|rj|bn|ed):(\w+)$/, async (ctx) => {
     if (!staff(ctx)) return ctx.answerCallbackQuery();
     const [, action, rid] = ctx.match;
@@ -3068,6 +3080,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
         await publishDraft(ctx.api, rep.draft, { id: rep.from.id, name: rep.from.first_name, approvedBy: ctx.from.id });
       } catch (e) {
         store.reportRestore(rid, rep); // nothing lost: the reviewer can tap again
+        if (e?.name === 'MissingCardLocationError') await notifyReporterHeld(rep, rid, notify);
         console.error('[bot] report publish failed', e.description || e.message);
         try { await ctx.answerCallbackQuery({ text: en ? '⚠️ Publishing failed — tap Approve again.' : '⚠️ تعذّر النشر — اضغط «موافقة» مرة ثانية.', show_alert: true }); } catch { /* ignore */ }
         return;
@@ -3087,6 +3100,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
       if (rep.draft?.type === 'road') rememberIgnoredRoadReport(rep.draft);
       await closeReport(ctx, rep, true);
       await vanish(ctx, L(ctx).reportRejected(ctx.from.first_name || '') + (action === 'bn' ? ' · 🚫' : ''));
+      await sendTransient(notify, rep.from.id, T[store.userLang(rep.from.id)].reportRejectedUser);
     }
   });
   // Pending inbox (owner orders 2026-11-26, additions approved 17:27): an
@@ -3158,6 +3172,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
         await publishDraft(ctx.api, rep.draft, { id: rep.from.id, name: rep.from.first_name, approvedBy: ctx.from.id });
       } catch (e) {
         store.reportRestore(rid, rep); // nothing lost: it stays in the list
+        if (e?.name === 'MissingCardLocationError') await notifyReporterHeld(rep, rid, notify);
         console.error('[bot] quick report publish failed', e.description || e.message);
         try { await ctx.answerCallbackQuery({ text: en ? `⚠️ Publishing failed: ${String(e.message || '').slice(0, 120)}` : `⚠️ تعذّر النشر: ${String(e.message || '').slice(0, 120)}`, show_alert: true }); } catch { /* ignore */ }
         return showPendingInbox(ctx);
@@ -3167,6 +3182,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
       try { await ctx.answerCallbackQuery({ text: en ? '✅ Approved & published' : '✅ اعتُمد ونُشر' }); } catch { /* ignore */ }
     } else {
       await closeReport(ctx, rep, true);
+      await sendTransient(notify, rep.from.id, T[store.userLang(rep.from.id)].reportRejectedUser);
       try { await ctx.answerCallbackQuery({ text: en ? '❌ Rejected' : '❌ رُفض' }); } catch { /* ignore */ }
     }
     return showPendingInbox(ctx);
