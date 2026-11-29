@@ -1,4 +1,4 @@
-import {repair1686Once,repair1687Once,repair1689Once} from './bot.js';
+import {repair1686Once,repair1687Once,repair1689Once,repair1690Once} from './bot.js';
 import {correct1684Source} from './correct-1684-source.js';
 import {removeDuplicate1683} from './remove-duplicate-1683.js';
 import {removeMistakenWorkshopJob} from './remove-mistaken-workshop-job.js';
@@ -581,7 +581,7 @@ async function start() {
     // Isolated exact private-card recovery. Never joins/retries historical repairs.
     const runPrivateReviewRecovery = async () => {
       if (store._backupWritesPaused) { setTimeout(runPrivateReviewRecovery, 5000).unref(); return; }
-      try {console.log('[1689-treatment-location]',JSON.stringify(await repair1689Once(bots.admin.api)));console.log('[1687-visit-location]',JSON.stringify(await repair1687Once(bots.admin.api)));console.log('[1686-road-reference]',JSON.stringify(await repair1686Once(bots.admin.api)));console.log('[1684-source-correction]',JSON.stringify(await correct1684Source({store,backupEnabled:config.telegramBackup})));console.log('[duplicate-1683-removal]',JSON.stringify(await removeDuplicate1683({store,backupEnabled:config.telegramBackup,api:bots.admin.api,channel:config.channel})));console.log('[workshop-job-removal]',JSON.stringify(await removeMistakenWorkshopJob({store,backupEnabled:config.telegramBackup,api:bots.admin.api})));console.log('[weather-1675-binding]',JSON.stringify(await bindWeather1675Once(bots.admin.api))); console.log('[private-review-recovery]', JSON.stringify(await repairKnownPreSendReviewCards(bots.admin.api))); }
+      try {console.log('[1690-administrative-zone]',JSON.stringify(await repair1690Once(bots.admin.api)));console.log('[1689-treatment-location]',JSON.stringify(await repair1689Once(bots.admin.api)));console.log('[1687-visit-location]',JSON.stringify(await repair1687Once(bots.admin.api)));console.log('[1686-road-reference]',JSON.stringify(await repair1686Once(bots.admin.api)));console.log('[1684-source-correction]',JSON.stringify(await correct1684Source({store,backupEnabled:config.telegramBackup})));console.log('[duplicate-1683-removal]',JSON.stringify(await removeDuplicate1683({store,backupEnabled:config.telegramBackup,api:bots.admin.api,channel:config.channel})));console.log('[workshop-job-removal]',JSON.stringify(await removeMistakenWorkshopJob({store,backupEnabled:config.telegramBackup,api:bots.admin.api})));console.log('[weather-1675-binding]',JSON.stringify(await bindWeather1675Once(bots.admin.api))); console.log('[private-review-recovery]', JSON.stringify(await repairKnownPreSendReviewCards(bots.admin.api))); }
       catch (error) { console.error('[private-review-recovery] inspection required', error?.message || error); }
     };
     setTimeout(runPrivateReviewRecovery, 45000).unref();

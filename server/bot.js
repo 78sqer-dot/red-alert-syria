@@ -1,3 +1,4 @@
+import {correct1690} from './correct-1690-administrative-zone.js';
 import {correct1689} from './correct-1689-treatment-location.js';
 import {correct1687} from './correct-1687-visit-location.js';
 import {timedStage,installApiTiming} from './operation-timing.js';
@@ -3655,3 +3656,5 @@ export const repair1686Once=api=>correct1686({store,api,channel:config.channel,r
 export const repair1687Once=api=>correct1687({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
 
 export const repair1689Once=api=>correct1689({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
+
+export const repair1690Once=api=>correct1690({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});

@@ -236,6 +236,8 @@ const mentionToken = (token, first) => {
 export function mentionedGovernorates(text, { inferred = false } = {}) {
   let mentionText=String(text||'');
   if(inferred) {
+    // English administrative labels name Rif Dimashq, not Damascus city.
+    mentionText=mentionText.replace(/\b(?:the\s+)?(?:Damascus\s+countryside|countryside\s+of\s+Damascus|rural\s+Damascus)\b/giu,' Rif Dimashq ');
     const names=governorates.flatMap(g=>[g.ar,g.en]).sort((a,b)=>b.length-a.length).join('|');
     // A road's endpoint names do not identify incident sites. Other occurrences survive.
     mentionText=mentionText.replace(new RegExp('(?:طريق|أوتوستراد|اوتوستراد)\\s+(?:'+names+')\\s*[-_–—]\\s*(?:'+names+')','giu'),' ')
