@@ -1,3 +1,4 @@
+import {timedStage,installApiTiming} from './operation-timing.js';
 import {correct1686} from './correct-1686-road-reference.js';
 import {callbackTiming} from './bot-timing.js';
 import {bindWeather1675}from'./weather-1675-binding.js';
@@ -1548,7 +1549,7 @@ export async function publishDraft(api, d, author) {
     }
     throw new MissingCardLocationError();
   }
-  return publishInput(api, input);
+  return timedStage('publish.total',()=>publishInput(api, input));
 }
 /** Update an existing alert and its existing channel post in place. */
 export async function editPublishedAlert(api, id, d, author) {
@@ -2088,6 +2089,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
   installResilience(bot.api, role); // first = closest to the network: short deadlines + retries
   APIS[role] = bot.api; TOKENS[role] = token;
   installTracker(bot.api, role); // records every message the bot sends (clean chats)
+  installApiTiming(bot.api);
   // A tap that reaches us late ("query is too old" after a slow start/network) must still do its
   // job: only the little button spinner is lost, never the action itself.
   bot.api.config.use(async (prev, method, payload, signal) => {
@@ -3545,7 +3547,7 @@ export function telegramBackupAdapter(api0) {
     if (!force && last.has(key) && prior?.messageId === last.get(key) && prior.fingerprint === fingerprint) {
       return { uploaded: false, bytes: prior.bytes };
     }
-    const payload = await encodeBackupAsync(json);
+    const payload = await timedStage('backup.encode',()=>encodeBackupAsync(json));
     const accept = (messageId) => {
       confirmed.set(key, { fingerprint, bytes: payload.length, messageId });
       return { uploaded: true, payload };
@@ -3570,7 +3572,7 @@ export function telegramBackupAdapter(api0) {
     async save(json, { force = false } = {}) {
       const api = APIS.admin || api0;
       const owner = config.ownerIds[0];
-      const primary = await put(api, config.botToken, owner, json, { force });
+      const primary = await timedStage('backup.primary',()=>put(api, config.botToken, owner, json, { force }));
       if (primary.uploaded) recordBackupTransfer(json, primary.payload);
       else recordIdenticalBackupSkip(primary.bytes);
       // After an in-bot hand-over (owner changed, same publishing bot) and until the Render env vars are
@@ -3580,7 +3582,7 @@ export function telegramBackupAdapter(api0) {
         try {
           const st = JSON.parse(json);
           if (st?.settings?.project) { delete st.settings.project.botToken; delete st.settings.project.reportBotToken; }
-          await put(api, config.botToken, envOwner, JSON.stringify(st), { force });
+          await timedStage('backup.mirror',()=>put(api, config.botToken, envOwner, JSON.stringify(st), { force }));
         } catch (e) { console.error('[store] mirror backup failed', e.description || e.message); }
       }
     },

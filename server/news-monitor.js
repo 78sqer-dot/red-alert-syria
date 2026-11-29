@@ -1,3 +1,4 @@
+import {timedStage} from './operation-timing.js';
 import {recoverReviewedSessionOutcomes}from'./reviewed-session-publication.js';
 import {routeMonitoredSection}from'./monitored-section-routing.js';
 import {reconcileWeatherClaim} from './weather-claim-reconciliation.js';
@@ -1051,6 +1052,9 @@ async function holdAutoForEdit(d,ctx,action){if(d?.status!=='pending')return;d.m
 const recoveryReady = () => !store._backupWritesPaused && (!store.backup || !config.telegramBackup || store._sweepsStarted);
 // Restoration compatibility: publication claims must survive restart before any send.
 async function durablePublicationClaim(d) {
+ return timedStage('news.claim',()=>durablePublicationClaimMeasured(d));
+}
+async function durablePublicationClaimMeasured(d) {
   if (!d || d.status !== 'pending' || !recoveryReady() || d.alertId || d.postId || ['claimed','uncertain','published-backup-unverified'].includes(d.operatorReview?.result) || ['claimed','uncertain','published-backup-unverified'].includes(d.nativeReview?.result)) return false;
   d.status='publishing'; d.nativeReview={at:Date.now(),result:'claimed'}; save();
   if (store.backup && config.telegramBackup && !await store.flushBackup(true)) {d.editorialHold=true;d.editorialHoldReason='claim-not-durable';return false;}
@@ -1260,7 +1264,7 @@ async function nightPublish(d) {
   d.status = 'published'; d.nativeReview={at:Date.now(),result:'published'}; d.auto = true; d.autoMode = mode; d.autoAt = Date.now(); d.alertId = alert?.id; d.postId = alert?.channel_message_id || null;
   n.stats.published++; n.stats.auto = (n.stats.auto || 0) + 1;
   save();
-  if(store.backup && config.telegramBackup && !await store.flushBackup(true)){d.nativeReview.result='published-backup-unverified';d.editorialHold=true;save();return false;}
+  if(store.backup && config.telegramBackup && !await timedStage('news.finalBackup',()=>store.flushBackup(true))){d.nativeReview.result='published-backup-unverified';d.editorialHold=true;save();return false;}
   await closeCards(d, null, true); await unlinkCapturedMedia(d.sourceMedia); // a draft that was waiting (single local source, then confirmed) leaves the chat
   await cleanupPublishedNotices(d, a);
   save();
@@ -1953,7 +1957,7 @@ export function registerNewsTools(bot, h) {
     try { await ctx.deleteMessage(); } catch { try { await ctx.editMessageText('✔️'); } catch { /* ignore */ } }
   };
   const publishedNewsDraft = async (id) => {
-    const d = await findDraft(id);
+    const d = await timedStage('news.find',()=>findDraft(id));
     return d?.auto && d.status === 'published' && !d.undone && d.alertId && store.getAlert(d.alertId) ? d : null;
   };
   const refreshPublishedNotices = async (d) => {
@@ -2273,7 +2277,7 @@ export function registerNewsTools(bot, h) {
   bot.callbackQuery(/^nw:(p|x|t|b|e|l):(\w+)$/, async (ctx) => {
     if (!staff(ctx)) return toast(ctx, '');
     const [, act, id] = ctx.match;
-    const d = await findDraft(id);
+    const d = await timedStage('news.find',()=>findDraft(id));
     if (!d) return vanish(ctx, t(ctx, 'هذه المسودة لم تعد متاحة', 'This draft is no longer available'));
     if (d.test && (act === 'p' || act === 'e' || act === 'l')) {
       d.status = 'ignored'; await closeCards(d, cur(ctx), true); await unlinkCapturedMedia(d.sourceMedia); save();
@@ -2381,12 +2385,12 @@ export function registerNewsTools(bot, h) {
     d.approvedBy = { id: ctx.from.id, name: [ctx.from.first_name, ctx.from.last_name].filter(Boolean).join(' '), username: ctx.from.username || null };
     d.approvedAt = new Date().toISOString(); n.stats.published++;
     save();
-    if(store.backup && config.telegramBackup && !await store.flushBackup(true)){d.nativeReview.result='published-backup-unverified';d.editorialHold=true;save();return toast(ctx,t(ctx,'نُشر الخبر لكن تعذّر تأكيد حفظ القرار. لا تعِد النشر.','Published, but saving the final decision is unconfirmed. Do not retry.'),true);}
+    if(store.backup && config.telegramBackup && !await timedStage('news.finalBackup',()=>store.flushBackup(true))){d.nativeReview.result='published-backup-unverified';d.editorialHold=true;save();return toast(ctx,t(ctx,'نُشر الخبر لكن تعذّر تأكيد حفظ القرار. لا تعِد النشر.','Published, but saving the final decision is unconfirmed. Do not retry.'),true);}
     await closeCards(d, cur(ctx), true);
     await unlinkCapturedMedia(d.sourceMedia);
     if (await deletePrivatePublicationCard(ctx.api, ctx.chat.id, ctx.callbackQuery?.message?.message_id)) forgetCurrentCard(d, ctx);
     save();
-    await cleanupPublishedNotices(d, ctx.api);
+    await timedStage('news.cleanup',()=>cleanupPublishedNotices(d, ctx.api));
     } finally {
       clearTimeout(outcomeWatch);
       if(d.status!=='published'||d.nativeReview?.result==='published-backup-unverified')await refreshCards(d);
@@ -2402,7 +2406,7 @@ export function registerNewsTools(bot, h) {
   bot.callbackQuery(/^nw:ps:(\w+):(\w+)$/, async (ctx) => {
     if (!staff(ctx)) return toast(ctx, '');
     const [, id, category] = ctx.match;
-    const d = await findDraft(id);
+    const d = await timedStage('news.find',()=>findDraft(id));
     if (!d || d.type !== 'political' || d.status !== 'pending' || !POLITICAL_CATEGORIES[category]) return toast(ctx, '');
     await holdAutoForEdit(d,ctx,'change');
     d.politicalCategory = category;
@@ -2414,7 +2418,7 @@ export function registerNewsTools(bot, h) {
   bot.callbackQuery(/^nw:tg:(\w+):([a-z_]+)$/, async (ctx) => {
     if (!staff(ctx)) return toast(ctx, '');
     const [, id, group] = ctx.match;
-    const d = await findDraft(id);
+    const d = await timedStage('news.find',()=>findDraft(id));
     if (!d || !Object.hasOwn(EDIT_TYPE_GROUPS, group)) return toast(ctx, '');
     if (d.status !== 'pending') return vanish(ctx, t(ctx, 'تمت معالجة هذه المسودة مسبقاً ✔️', 'This draft has already been handled ✔️'));
     await toast(ctx, '');
@@ -2430,7 +2434,7 @@ export function registerNewsTools(bot, h) {
   bot.callbackQuery(/^nw:si:(\w+):(general|soldiers|vehicles|barrier)$/, async (ctx) => {
     if (!staff(ctx)) return toast(ctx, '');
     const [, id, kind] = ctx.match;
-    const d = await findDraft(id);
+    const d = await timedStage('news.find',()=>findDraft(id));
     if (!d || d.status !== 'pending') return vanish(ctx, t(ctx, 'تمت معالجة هذه المسودة مسبقاً ✔️', 'This draft has already been handled ✔️'));
     await holdAutoForEdit(d,ctx,'change');
     d.type = 'military_incursion';
@@ -2444,7 +2448,7 @@ export function registerNewsTools(bot, h) {
   bot.callbackQuery(/^nw:s:(\w+):(\w+)$/, async (ctx) => {
     if (!staff(ctx)) return toast(ctx, '');
     const [, id, type] = ctx.match;
-    const d = await findDraft(id);
+    const d = await timedStage('news.find',()=>findDraft(id));
     if (!d || !ALERT_TYPES[type]) return vanish(ctx, t(ctx, 'هذه المسودة لم تعد متاحة', 'This draft is no longer available'));
     if (d.status !== 'pending') return vanish(ctx, t(ctx, 'تمت معالجتها مسبقاً ✔️', 'already handled ✔️'));
     await holdAutoForEdit(d,ctx,'change');

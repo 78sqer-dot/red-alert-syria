@@ -1,3 +1,4 @@
+import {timedStage,recordStage} from './operation-timing.js';
 import {alertLocalityReference} from './reviewed-image-reference.js';
 import { reviewedAlertCopy } from './reviewed-news-copy.js';
 import { attributedAlertCopy } from './attributed-report.js';
@@ -255,6 +256,11 @@ class Store extends EventEmitter {
     }
   }
   async flushBackup(force = false) {
+    const t=Date.now(); const queued=!!this._backupFlight;let confirmed=false;
+    try { confirmed=await timedStage('backup.flush',()=>this._flushBackup(force));return confirmed; }
+    finally { const totalMs=Date.now()-t;if(totalMs>=1000)console.log('[backup-timing]',JSON.stringify({totalMs,queued,force:!!force,confirmed})); }
+  }
+  async _flushBackup(force = false) {
     clearTimeout(this._backupTimer);
     if (this._backupWritesPaused) return false;
     if (this._backupFlight) {
@@ -262,14 +268,17 @@ class Store extends EventEmitter {
       // and re-run with the latest state: saves must land in snapshot order, otherwise a
       // slow save can finish last and silently roll the pinned backup back.
       this._backupPending = true;
+      const queueAt=Date.now();
       try { await this._backupFlight; } catch { /* the in-flight pass logs its own failure */ }
+      recordStage('backup.queue',Date.now()-queueAt);
       if (!this._backupPending && !this._backupLazy) return true;
-      return this.flushBackup(force);
+      return this._flushBackup(force);
     }
     if (!this.backup || !(this._backupPending || (force && this._backupLazy && config.telegramBackup))) return false;
     this._backupPending = false; this._backupLazy = false;
     const flight = (async () => {
-      await this.backup.save(JSON.stringify(this.state), { force });
+      const serialAt=Date.now(); const json=JSON.stringify(this.state);recordStage('backup.serialize',Date.now()-serialAt);
+      await this.backup.save(json, { force });
       this.lastBackupAt = new Date().toISOString();
       return true;
     })();
