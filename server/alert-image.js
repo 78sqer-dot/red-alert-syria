@@ -1,3 +1,4 @@
+import {imageWork} from './image-work-queue.js';
 import { fetchTileWithinBudget } from './tile-budget.js';
 import { optimizePngLossless } from './png-lossless.js';
 // Per-alert map card for the Telegram channel (like redalert.com.lb's channel images):
@@ -251,6 +252,8 @@ export async function alertImageSvg(alert, opts = {}) {
   const jobs = [];
   for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) jobs.push(fetchTile(z, x, y, timeoutMs).then((href) => ({ x, y, href })));
   const tiles = await Promise.all(jobs);
+  // Retry only missing tiles once. Never substitute a different view or invented map.
+  if(tiles.filter(q=>q.href).length<tiles.length*0.6){await Promise.all(tiles.filter(q=>!q.href).map(async q=>{q.href=await fetchTile(z,q.x,q.y,timeoutMs);}));}
   const okTiles = tiles.filter((q) => q.href).length;
   if (okTiles < tiles.length * 0.6) throw new Error(`map tiles unavailable (${okTiles}/${tiles.length})`);
 
@@ -386,7 +389,8 @@ export function logoAt(x, y, h) {
   return { w: 0, svg: '' };
 }
 /** Render the alert card to PNG. Throws on failure (callers fall back to a text post). */
-export async function renderAlertPng(alert, opts = {}) {
+export function renderAlertPng(alert,opts={}){return imageWork(()=>renderAlertPngNow(alert,opts));}
+async function renderAlertPngNow(alert, opts = {}) {
   const start = Date.now();
   const svg = await alertImageSvg(alert, opts);
   const tilesAt = Date.now();
@@ -521,6 +525,8 @@ export async function borderImageSvg(crossing, status, opts = {}) {
   const jobs = [];
   for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) jobs.push(fetchTile(z, x, y, timeoutMs).then((href) => ({ x, y, href })));
   const tiles = await Promise.all(jobs);
+  // Retry only missing tiles once. Never substitute a different view or invented map.
+  if(tiles.filter(q=>q.href).length<tiles.length*0.6){await Promise.all(tiles.filter(q=>!q.href).map(async q=>{q.href=await fetchTile(z,q.x,q.y,timeoutMs);}));}
   const okTiles = tiles.filter((q) => q.href).length;
   if (okTiles < tiles.length * 0.6) throw new Error(`border map tiles unavailable (${okTiles}/${tiles.length})`);
 
@@ -577,6 +583,8 @@ export async function roadImageSvg(road, status, opts = {}) {
   const jobs = [];
   for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) jobs.push(fetchTile(z, tx, ty, timeoutMs).then((href) => ({ x: tx, y: ty, href })));
   const tiles = await Promise.all(jobs);
+  // Retry only missing tiles once. Never substitute a different view or invented map.
+  if(tiles.filter(q=>q.href).length<tiles.length*0.6){await Promise.all(tiles.filter(q=>!q.href).map(async q=>{q.href=await fetchTile(z,q.x,q.y,timeoutMs);}));}
   const okTiles = tiles.filter((q) => q.href).length;
   if (okTiles < tiles.length * 0.6) throw new Error(`road map tiles unavailable (${okTiles}/${tiles.length})`);
 

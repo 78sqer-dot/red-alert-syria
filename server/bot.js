@@ -1,3 +1,5 @@
+import {correct1694} from './correct-1694-investigation.js';
+import {recoverSnapshots} from './snapshot-recovery.js';
 import {correct1691} from './correct-1691-road-location.js';
 import {correct1690} from './correct-1690-administrative-zone.js';
 import {correct1689} from './correct-1689-treatment-location.js';
@@ -1614,7 +1616,9 @@ async function postAlertToChannel(api, alert, renderSnapshot = null) {
   if ((snapshotRenderer || config.alertImages) && visibleLen(text) <= CAPTION_MAX) {
     const t0 = Date.now();
     try {
-      const png = await withDeadline((snapshotRenderer || alertImage)(alert, 'ar'), IMAGE_DEADLINE_MS);
+      // The real renderer has bounded tile/optimizer stages and serial CPU admission.
+      // Do not abandon an uncancelled render while it continues competing with backups.
+      const png = snapshotRenderer ? await withDeadline(snapshotRenderer(alert,'ar'),IMAGE_DEADLINE_MS) : await alertImage(alert,'ar');
       snapshot = { status: 'generated', elapsedMs: Date.now() - t0 };
       try {
         m = await api.sendPhoto(config.channel, new InputFile(png, `red-alert-syria-${alert.id.slice(0, 8)}.png`), { caption: text, ...extra });
@@ -3661,3 +3665,7 @@ export const repair1689Once=api=>correct1689({store,api,channel:config.channel,r
 export const repair1690Once=api=>correct1690({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
 
 export const repair1691Once=api=>correct1691({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
+
+export const recoverMissingSnapshots=api=>recoverSnapshots({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
+
+export const repair1694Once=api=>correct1694({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});

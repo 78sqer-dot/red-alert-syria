@@ -1,4 +1,4 @@
-import {accidentReceptionDraft,RECEPTION_LOCATION_REASON,roadOnlyLocalityDraft,ROAD_ONLY_LOCATION_REASON} from './news-location-role.js';
+import {accidentReceptionDraft,RECEPTION_LOCATION_REASON,roadOnlyLocalityDraft,ROAD_ONLY_LOCATION_REASON,sourceSignatureOrFabricatedKidnapping} from './news-location-role.js';
 import {unsupportedFacilitySettlement} from './facility-decision-review.js';
 // Publish-path location guard (owner order 2026-11-24, restored + adapted
 // 2026-11-25 after the live جدوعة / رجم العجوز failure).
@@ -246,6 +246,7 @@ export function resolveDraftPlaceId(d) {
  * {action: 'exempt'|'present'|'bound'|'held', ...}; 'held' carries the
  * recorded reason and means: do not publish. */
 export function ensureDraftCardLocation(d) {
+  if(sourceSignatureOrFabricatedKidnapping(d))return {action:'held',reason:'source-signature-or-fabricated-kidnapping'};
   if(roadOnlyLocalityDraft(d))return {action:'held',reason:ROAD_ONLY_LOCATION_REASON};
   if(accidentReceptionDraft(d))return {action:'held',reason:RECEPTION_LOCATION_REASON};
   if (unsupportedFacilitySettlement(d)) return {action:'held',reason:'facility-settlement-conflict'};
@@ -324,6 +325,7 @@ export function ensureDraftCardLocation(d) {
  * (exemption flags + unresolved-place marking). */
 export function ensureBuiltAlertLocation(input, src = {}) {
   if (!input || typeof input !== 'object') return { action: 'exempt' };
+  if(sourceSignatureOrFabricatedKidnapping({...src,...input,sourceText:input.meta?.sourceText||src.sourceText}))return {action:'held',reason:'source-signature-or-fabricated-kidnapping'};
   if(roadOnlyLocalityDraft({...src,...input,sourceText:input.meta?.sourceText||src.sourceText}))return {action:'held',reason:ROAD_ONLY_LOCATION_REASON};
   if(accidentReceptionDraft({...src,...input,sourceText:input.meta?.sourceText||src.sourceText}))return {action:'held',reason:RECEPTION_LOCATION_REASON};
   const hasCoords = Number.isFinite(input.location?.latitude) && Number.isFinite(input.location?.longitude);

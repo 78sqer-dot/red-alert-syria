@@ -19,3 +19,11 @@ export function roadOnlyLocalityDraft(d){
  const rest=text.replace(road,' ');return rest!==text&&!rest.includes(name);
 }
 export const ROAD_ONLY_LOCATION_REASON='road-label-not-incident-point';
+
+export function sourceSignatureOrFabricatedKidnapping(d){
+ const text=String(d?.sourceText||d?.meta?.sourceText||d?.description||'');
+ const body=text.replace(/(?:^|\n)\s*مراسل الشرقية(?: الرسمي)?[^\n]*$/u,'');
+ const name=(d?.loc||d?.place||d?.location)?.name_ar;
+ if(name==='الشرقية'&&body!==text&&!N(body).includes(N(name)))return true;
+ return d?.type==='kidnapping'&&/(?:تلفيق|مفبرك)/u.test(text)&&/(?:بلاغ|اختطاف)/u.test(text);
+}
