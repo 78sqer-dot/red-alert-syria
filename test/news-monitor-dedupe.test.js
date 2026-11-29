@@ -16,7 +16,7 @@ process.env.NEWS_AI_MIN_GAP_MS = '0';
 
 const { store } = await import('../server/store.js');
 await store.init(null);
-const { newsState, nightEligible, daytimeAutoEligible, _test } = await import('../server/news-monitor.js');
+const { newsState, nightEligible, daytimeAutoEligible, routeAccidentReview, _test } = await import('../server/news-monitor.js');
 const originalFetch = globalThis.fetch;
 const originalGeminiKey = process.env.GEMINI_API_KEY;
 const originalModels = process.env.NEWS_AI_MODELS;
@@ -192,4 +192,15 @@ test('LIVE REGRESSION 2026-11-27 (post 1645): a named place the gazetteer cannot
 test('LIVE REGRESSION 2026-11-27: a governorate named as itself is not marked unresolved', () => {
   const locs = _test.buildLocations({ places: [{ name: 'درعا', gov: 'درعا' }] }, { text: 'بيان رسمي في درعا' });
   assert.equal(locs.unresolvedPlaceName, undefined);
+});
+
+test('cross-district rare collision signature requests review without merging generic or distinct accidents',()=>{
+ const a={type:'accident',ts:Date.now(),headline:'تصادم صهريجين بحافلة ركاب',geo:{pts:[{lat:34.67,lon:36.26}],dists:['تل كلخ'],govs:['حمص'],none:false}};
+ const b={...a,headline:'اصطدام صهريجين بحافلة نقل ركاب على طريق حمص طرطوس',geo:{pts:[{lat:34.72,lon:36.72}],dists:['حمص'],govs:['حمص'],none:false}};
+ assert.equal(routeAccidentReview(a,b),true);
+ assert.equal(_test.sameIncident(a,b),false); // ambiguity is held, never deleted by this signal
+ assert.equal(routeAccidentReview(a,{...b,headline:'تصادم سيارة وحافلة ركاب'}),false);
+ assert.equal(routeAccidentReview(a,{...b,ts:a.ts+46*60000}),false);
+ assert.equal(routeAccidentReview(a,{...b,geo:{...b.geo,govs:['دمشق']}}),false);
+ assert.equal(routeAccidentReview(a,{...b,type:'fire'}),false);
 });

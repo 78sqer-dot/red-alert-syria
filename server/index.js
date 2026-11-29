@@ -1,3 +1,4 @@
+import {removeDuplicate1683} from './remove-duplicate-1683.js';
 import {removeMistakenWorkshopJob} from './remove-mistaken-workshop-job.js';
 import {bindWeather1675Once}from'./bot.js';
 import {removeDuplicate1668} from './remove-duplicate-1668.js';
@@ -578,7 +579,7 @@ async function start() {
     // Isolated exact private-card recovery. Never joins/retries historical repairs.
     const runPrivateReviewRecovery = async () => {
       if (store._backupWritesPaused) { setTimeout(runPrivateReviewRecovery, 5000).unref(); return; }
-      try {console.log('[workshop-job-removal]',JSON.stringify(await removeMistakenWorkshopJob({store,backupEnabled:config.telegramBackup,api:bots.admin.api})));console.log('[weather-1675-binding]',JSON.stringify(await bindWeather1675Once(bots.admin.api))); console.log('[private-review-recovery]', JSON.stringify(await repairKnownPreSendReviewCards(bots.admin.api))); }
+      try {console.log('[duplicate-1683-removal]',JSON.stringify(await removeDuplicate1683({store,backupEnabled:config.telegramBackup,api:bots.admin.api,channel:config.channel})));console.log('[workshop-job-removal]',JSON.stringify(await removeMistakenWorkshopJob({store,backupEnabled:config.telegramBackup,api:bots.admin.api})));console.log('[weather-1675-binding]',JSON.stringify(await bindWeather1675Once(bots.admin.api))); console.log('[private-review-recovery]', JSON.stringify(await repairKnownPreSendReviewCards(bots.admin.api))); }
       catch (error) { console.error('[private-review-recovery] inspection required', error?.message || error); }
     };
     setTimeout(runPrivateReviewRecovery, 45000).unref();

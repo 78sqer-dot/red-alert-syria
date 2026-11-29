@@ -412,6 +412,7 @@ function editorialGate(d) {
   const fail = (reason) => ({ ok: false, reason });
   const rawSource = String(d?.sourceText || d?.body || '').trim();
   const rawHeadline = String(d?.headline || '').trim();
+  if (d?.possibleDuplicateOf || (d?.type==='accident' && knownEvents(12).some(k=>k.draftId!==d.id && routeAccidentReview({type:d.type,ts:d.ts||d.created,headline:d.headline,text:d.sourceText,geo:geoOf(locsOf(d.loc,d.extra))},k)))) return fail('cross-location-accident-review');
   if (publicDraftCopyIssue(d)) return fail('private-editorial-copy-not-public');
   const source = editorialNorm(rawSource.replace(/https?:\/\/\S+|www\.\S+|t\.me\/\S+/gi, ' '));
   const headline = editorialNorm(rawHeadline);
@@ -602,6 +603,13 @@ export function sameEventStrong(c, k) {
   return (sharedPlace >= 1 && sim >= 0.10) || (sharedDistinctive >= 2 && sim >= 0.12);
 }
 
+/** Cross-district route reports are review candidates, never automatic same-event claims. */
+export function routeAccidentReview(c,k){
+ if(c?.type!=='accident'||k?.type!=='accident'||Math.abs((c.ts||0)-(k.ts||0))>45*60_000)return false;
+ if(!c.geo?.govs?.some(g=>k.geo?.govs?.includes(g))||near(c.geo,k.geo))return false;
+ const signature=x=>{const t=N([x.headline,x.text].join(' '));return /صهريجين|صهريجان/.test(t)&&/حافل/.test(t)&&/تصادم|اصطدام/.test(t);};
+ return signature(c)&&signature(k);
+}
 /** is candidate `c` the same incident as known event `k`? */
 export function sameIncident(c, k) {
   const win = Math.max(WINDOW_MIN[c.type] || 360, WINDOW_MIN[k.type] || 360) * 60_000;
@@ -982,7 +990,8 @@ function noticeKb(d, lang = 'ar') {
 function channelPublishedDuplicateDraft(d) {
   const candidate = {
     type: d.type, politicalCategory: d.politicalCategory, ts: d.ts || d.created,
-    headline: d.headline, geo: geoOf(locsOf(d.loc, d.extra)),
+    headline: d.headline, text: [d.headline, d.sourceText || ''].join('\n'),
+    where: whereOf(locsOf(d.loc, d.extra)), geo: geoOf(locsOf(d.loc, d.extra)),
   };
   return knownEvents(12).find((known) => {
     if (known.draftId === d.id || !known.alertId || !sameIncident(candidate, known)) return false;
@@ -1021,7 +1030,8 @@ function channelCheckKeyboard(d, duplicate, lang = 'ar') {
 function knownDuplicateDraft(d) {
   const candidate = {
     type: d.type, politicalCategory: d.politicalCategory, ts: d.ts || d.created,
-    headline: d.headline, geo: geoOf(locsOf(d.loc, d.extra)),
+    headline: d.headline, text: [d.headline, d.sourceText || ''].join('\n'),
+    where: whereOf(locsOf(d.loc, d.extra)), geo: geoOf(locsOf(d.loc, d.extra)),
   };
   return knownEvents(12).find((known) => known.draftId !== d.id && sameIncident(candidate, known)) || null;
 }
@@ -1492,6 +1502,8 @@ async function handleResult(it, r, known, pmap) {
     ...(isPrimaryStatement(it.text) ? { editorialHold: true, editorialHoldReason: 'primary-statement-review' } : {}),
     sourceText: String(it.text || '').slice(0, 1200), ...(r.type === 'weather' ? { hazard: r.hazard || weatherWarningInfo(it.text)?.hazard } : {}),
   };
+  const possible=known.find(k=>routeAccidentReview(cand,k));
+  if(possible){d.possibleDuplicateOf=possible.draftId||possible.alertId;d.editorialHold=true;d.editorialHoldReason='cross-location-accident-review';}
   // Deadline is armed only after successful reviewer-card delivery.
   n.drafts[d.id] = d;
   n.stats.drafts++;
