@@ -1741,7 +1741,7 @@ html[dir=ltr] .map-tool-grid>#ddFilter{right:auto;left:2%;}html[dir=ltr] .map-to
 
 html.desktop-map #app{width:1100px;height:calc(100dvh / var(--desktop-map-scale));zoom:var(--desktop-map-scale);}
 
-.topbar .header-emoji{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',emoji;font-size:24px;line-height:1;display:inline-block;flex:none;filter:none;}
+.topbar .header-emoji{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',emoji;font-size:19px;line-height:1;display:inline-block;flex:none;filter:none;}
 .topbar .theme-btn .header-emoji.i-sun{display:none;}
 html.dark .topbar .theme-btn .header-emoji.i-sun{display:inline-block;}
 html.dark .topbar .theme-btn .header-emoji.i-moon{display:none;}
