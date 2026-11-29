@@ -1741,7 +1741,7 @@ html[dir=ltr] .map-tool-grid>#ddFilter{right:auto;left:2%;}html[dir=ltr] .map-to
 
 html.desktop-map #app{width:1100px;height:calc(100dvh / var(--desktop-map-scale));zoom:var(--desktop-map-scale);}
 
-.topbar .header-emoji{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',emoji;font-size:19px;line-height:1;display:inline-block;flex:none;filter:none;}
+.topbar .header-emoji{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',emoji;font-size:17px;line-height:1;display:inline-block;flex:none;filter:none;}
 .topbar .theme-btn .header-emoji.i-sun{display:none;}
 html.dark .topbar .theme-btn .header-emoji.i-sun{display:inline-block;}
 html.dark .topbar .theme-btn .header-emoji.i-moon{display:none;}
@@ -1750,4 +1750,24 @@ html.dark .topbar .theme-btn .header-emoji.i-moon{display:none;}
  .topbar .status{flex-wrap:wrap;column-gap:4px;row-gap:0;align-content:center;padding:3px 4px;}
  .topbar .status-age{display:block;flex-basis:100%;padding:0;border:0;min-width:0;font-size:10px;line-height:1.2;text-align:center;}
  .topbar .status-age:empty{display:none;}
+}
+/* Keep phone return control on the map, never over the desktop news column. */
+html.desktop-map .desktop-map-toggle{left:auto;right:12px;top:76px;min-height:36px;padding:8px 10px;font-size:10px;box-shadow:var(--shadow-sm);}
+html[dir=ltr].desktop-map .desktop-map-toggle{right:auto;left:12px;}
+
+/* Refined phone header proportions and a stable left-to-right time line. */
+@media(max-width:767px){
+ .topbar{grid-template-rows:36px 36px;min-height:90px;gap:4px;}
+ .topbar .status{height:36px;font-size:10px;}
+ .topbar .status-age{direction:ltr;unicode-bidi:isolate;font-size:9px;font-weight:500;line-height:1.35;letter-spacing:.1px;}
+ .topbar .icon-btn,.topbar .btn,.topbar .floating-nav{height:36px;min-height:36px;}
+ .topbar .brand img{max-height:30px;}
+ .desktop-map-toggle{min-height:36px;padding:8px 11px;font-size:10px;}
+}
+@media(max-width:767px){
+ .topbar .status{display:grid;grid-template-columns:8px auto;grid-template-rows:14px 12px;column-gap:8px;row-gap:1px;justify-content:center;align-content:center;align-items:center;}
+ .topbar .status .dot{grid-column:1;grid-row:1;width:6px;height:6px;justify-self:center;}
+ .topbar .status .dot::after{inset:-3px;border-width:1px;}
+ .topbar .status .lbl{grid-column:2;grid-row:1;}
+ .topbar .status-age{grid-column:1/-1;grid-row:2;}
 }
