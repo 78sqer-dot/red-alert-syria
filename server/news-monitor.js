@@ -1459,6 +1459,7 @@ export function toBotDraft(d) {
   const patrolForm = d.type === 'patrol' ? (/دوريات|دوريتين|patrols|multiple patrols/.test(patrolText) ? 'plural' : 'singular') : null;
   return {
     monitoredNewsPolicy: SOURCE_REPORT_POLICY, newsGeometryOmitted:d.newsGeometryOmitted,
+    ...(d.ownerSourceReportRelease ? { ownerSourceReportRelease: d.ownerSourceReportRelease } : {}),
     type: d.type, mode: 'publish', step: 'preview', ttlMin: typeOf(d.type).ttlMin,
     location: incident.location, extra: incident.extra, sourceText: d.sourceText || d.body || body,
     details: d.type === 'breaking' ? '' : (d.body || body), text: d.type === 'breaking' ? body : '',

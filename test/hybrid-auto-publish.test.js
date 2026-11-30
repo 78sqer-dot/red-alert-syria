@@ -103,7 +103,11 @@ test('a governorate-scope location is not a certain place', async () => {
   try {
     assert.equal(await _test.nightPublish(draft), false);
     assert.equal(calls.publish, 0);
-    assert.match(draft.editorialHoldReason, /place/);
+    // Since the guard restoration (defect 1707/1708/1711) the location
+    // guard itself is the first veto on this shape: the recorded reason
+    // is the guard's missing-location hold, reached before the hybrid
+    // eligibility evaluation.
+    assert.equal(draft.editorialHoldReason, 'missing-location');
   } finally {
     _test.R.H = prevH;
     delete state.drafts[draft.id];

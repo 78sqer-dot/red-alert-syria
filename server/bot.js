@@ -328,10 +328,12 @@ export function channelPost(alert, { ended = false } = {}) {
   if(alert.type==='weather'&&alert.extra?.length)sections.push(`📍<b>${esc('مناطق سورية متعددة، بحسب التفاصيل أدناه')}</b>`);
   else if (hasPlace) sections.push(`📍<b>${esc(locName(p, 'ar'))}</b>`);
   else if (alert.type === 'political') sections.push('📍 <b>الموقع:</b> غير محدد — دون دبوس');
-  if (desc || alert.type === 'breaking') sections.push(`<blockquote>${esc(desc || alert.title)}</blockquote>`);
-  // NO quote block: the owner cancelled it 2026-11-25 («بدي بس نص الخبر»)
-  // after a live post's quote proved to be a trimmed copy of its own
-  // headline. Posts carry the news text only — do not re-add a quote block.
+  // The news text is a plain section — NEVER a blockquote: the owner
+  // cancelled the quote block 2026-11-25 («بدي بس نص الخبر») after a live
+  // post's quote proved to be a trimmed copy of its own headline, and
+  // the blockquote wrapping of the body (removed 2026-11-30, defect
+  // 1707/1708/1711) made every post's text render as a quote again.
+  if (desc || alert.type === 'breaking') sections.push(esc(desc || alert.title));
   if (alert.type === 'political') {
     const meta = alert.meta?.political || {};
     const category = POLITICAL_CATEGORIES[meta.category];

@@ -394,8 +394,15 @@ export class MissingCardLocationError extends Error {
   }
 }
 
-// Owner policy 2026-11-30: missing precision is not a publication veto.
-// Only monitored news carries this marker; semantic/source hazards still hold.
+// Marker stamped on monitored-news drafts (intake bookkeeping only).
+// DEFECT 1707/1708/1711 (2026-11-30): commit e393146 turned this marker
+// into a blanket geometry waiver — every geometry hold on a monitored
+// draft was converted into an unlocated whole-Syria publish, which is
+// how three owner-approved posts shipped with location: null. RESTORED:
+// the guard's verdict is strict for every draft on every publish path.
+// The single remaining waiver is a genuine ownerSourceReportRelease —
+// a named, single draft the owner deliberately released (a recorded
+// human decision for that one report), never the blanket marker.
 export const SOURCE_REPORT_POLICY = 'source-report-v2';
 const geometryReasons = new Set([MISSING_CARD_LOCATION_REASON, LOCATION_TEXT_CONFLICT_REASON, 'facility-settlement-conflict', ROAD_ONLY_LOCATION_REASON]);
 export function clearUnprovenNewsGeometry(d, reason) {
@@ -404,19 +411,16 @@ export function clearUnprovenNewsGeometry(d, reason) {
   return {action:'unlocated',reason};
 }
 export function ensureDraftCardLocation(d) {
-  if (d?.monitoredNewsPolicy === SOURCE_REPORT_POLICY && d.newsGeometryOmitted) {
-    if(sourceSignatureOrFabricatedKidnapping(d)||accidentReceptionDraft(d))return strictDraftCardLocation(d);
-    return clearUnprovenNewsGeometry(d,d.newsGeometryOmitted);
+  if (d?.ownerSourceReportRelease && d.newsGeometryOmitted
+    && !sourceSignatureOrFabricatedKidnapping(d) && !accidentReceptionDraft(d)) {
+    return clearUnprovenNewsGeometry(d, d.newsGeometryOmitted);
   }
-  const r = strictDraftCardLocation(d);
-  return d?.monitoredNewsPolicy === SOURCE_REPORT_POLICY && r.action === 'held' && geometryReasons.has(r.reason)
-    ? clearUnprovenNewsGeometry(d,r.reason) : r;
+  return strictDraftCardLocation(d);
 }
 export function ensureBuiltAlertLocation(input, src = {}) {
   const r = strictBuiltAlertLocation(input,src);
-  if(src.monitoredNewsPolicy !== SOURCE_REPORT_POLICY || (r.action==='held'&&!geometryReasons.has(r.reason))) return r;
-  if(src.newsGeometryOmitted || (r.action === 'held' && geometryReasons.has(r.reason))) {
-    clearUnprovenNewsGeometry(input,src.newsGeometryOmitted || r.reason);
+  if (src.ownerSourceReportRelease && src.newsGeometryOmitted && r.action === 'held' && geometryReasons.has(r.reason)) {
+    clearUnprovenNewsGeometry(input, src.newsGeometryOmitted);
     input.place = null; input.areas = []; input.scope = 'country';
     if(input.description){input.title=String(input.description).slice(0,180);input.title_en=input.description_en||String(input.type); input.meta={...input.meta,channelTitle:input.title};}
     return {action:'unlocated',reason:input.newsGeometryOmitted};
