@@ -31,7 +31,7 @@ import { startNewsMonitor, stopNewsMonitor, newsDebug, sendTestDraft } from './n
 import { startJobsMonitor, stopJobsMonitor, publicJobs } from './jobs.js';
 import { startArmyMonitor, stopArmyMonitor, publicArmy } from './army.js';
 import { repairKnownPreSendReviewCards, applyOwnerStatsRewriteOnce } from './news-monitor.js';
-import { createBot, correctStatement1658Once, correctRojPhotoOnce, correctMineDiscoveryOnce, correctNewLocalityPostsOnce, correctSalihiyaRoundaboutOnce, correctRaqadWadiOnce, correctMaariya1708Once, correctEasternDaraa1711Once, deleteRoadAccident1707Once, imageTest, resyncChannelPosts, stripQuoteBlockOnce, stripQuoteBlockRetry, stripQuoteBlockFinal, retypeAlerts, startDailySummary, telegramBackupAdapter, BOT_COMMANDS, REPORT_COMMANDS, botInfo, runtimeHooks, fetchAlertMediaFile } from './bot.js';
+import { createBot, correctStatement1658Once, correctRojPhotoOnce, correctMineDiscoveryOnce, correctNewLocalityPostsOnce, correctSalihiyaRoundaboutOnce, correctRaqadWadiOnce, correctMaariya1708Once, correctEasternDaraa1711Once, deleteRoadAccident1707Once, deleteDuplicateSuwaydaPostsOnce, correctDamascus1722Once, imageTest, resyncChannelPosts, stripQuoteBlockOnce, stripQuoteBlockRetry, stripQuoteBlockFinal, retypeAlerts, startDailySummary, telegramBackupAdapter, BOT_COMMANDS, REPORT_COMMANDS, botInfo, runtimeHooks, fetchAlertMediaFile } from './bot.js';
 import { applyProject } from './config.js';
 import { governorates, searchFollowPlaces } from './places.js';
 import { mountSeo, homeJsonLd, verifyMetaTags, umamiScriptTag, notFoundPage } from './seo.js';
@@ -585,6 +585,10 @@ async function start() {
         console.log('[barq-correction] eastern-daraa-1711',JSON.stringify(easternDaraa));
         const road1707 = await deleteRoadAccident1707Once(bots.admin.api);
         console.log('[barq-correction] delete-road-1707',JSON.stringify(road1707));
+        const suwaydaDupes = await deleteDuplicateSuwaydaPostsOnce(bots.admin.api);
+        console.log('[barq-correction] delete-duplicate-suwayda-1720-1721',JSON.stringify(suwaydaDupes));
+        const damascus1722 = await correctDamascus1722Once(bots.admin.api);
+        console.log('[barq-correction] damascus-1722',JSON.stringify(damascus1722));
         const seed1500 = await seedFeatureText20261130Once(store);
         console.log('[schedule-seed] feature-2026-11-30',JSON.stringify(seed1500));
         const statsRewrite = await applyOwnerStatsRewriteOnce();

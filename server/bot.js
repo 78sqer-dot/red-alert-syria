@@ -1591,6 +1591,75 @@ export async function deleteRoadAccident1707Once(api) {
   if (store.backup) { store._backupPending = true; if (!await store.flushBackup(true)) throw Error('Road accident 1707 deletion backup not confirmed'); }
   return { ok: true, post: 1707, deleted: true };
 }
+export async function deleteDuplicateSuwaydaPostsOnce(api) {
+  // LIVE DELETION 2026-11-30 (برق, channel owner, by the owner's order
+  // via صادق 21:02; posts 1719–1721): ONE alert (c55e2553, the Suwayda
+  // governor's working-hours circular) was sent to the channel THREE
+  // times — a slow-429 retry in tg-net, fixed after the fact by c118301
+  // + f94ada0. Keep the first post (1719) and delete the two duplicates
+  // (1720, 1721) from the channel — «خبر واحد = منشور واحد». The alert
+  // record is untouched: its channel_message_id already points at 1719.
+  // Strict identity guards: only this exact record, only while it still
+  // points at 1719. A «not found» answer for a target means it is already
+  // gone and still counts as deleted.
+  const key = 'barq-delete-duplicate-suwayda-1720-1721-2026-11-30';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  const a = store.getAlert('c55e2553-9cdd-4963-b7eb-81686e005ffb');
+  if (!a || a.channel_message_id !== 1719 || a.type !== 'political') return { skipped: true, reason: 'identity/state guard' };
+  const deleted = [];
+  for (const post of [1720, 1721]) {
+    try {
+      await api.deleteMessage(config.channel, post);
+      deleted.push(post);
+    } catch (e) {
+      const msg = String(e?.description || e?.message || '');
+      if (/message to delete not found|message_id_invalid|MESSAGE_ID_INVALID/i.test(msg)) deleted.push(post);
+      else throw e;
+    }
+  }
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), kept: 1719, deleted } };
+  store.persist();
+  if (store.backup) { store._backupPending = true; if (!await store.flushBackup(true)) throw Error('Suwayda duplicate deletion backup not confirmed'); }
+  return { ok: true, kept: 1719, deleted };
+}
+export async function correctDamascus1722Once(api) {
+  // LIVE CORRECTION 2026-11-30 (برق, channel owner, by the owner's order
+  // via صادق 21:02; post 1722): the political post «مباحثات سورية
+  // إماراتية بدمشق» names Damascus in its text but shipped with
+  // «الموقع: غير محدد — دون دبوس» — political drafts are exempt from the
+  // location guard, so the named-place lane never ran on it. Damascus IS
+  // in the gazetteer (city id 170654, 33.5102, 36.29128, gov 13, rank 0):
+  // bind it, re-render the zoomed card with its pin and edit the SAME
+  // post in place — no delete, no repost. The place line renders as
+  // «📍دمشق» (locName dedupes the identical name/governorate). Strict
+  // identity guards: only this exact record, only while it still carries
+  // no location.
+  const key = 'barq-damascus-1722-2026-11-30';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  const a = store.getAlert('a8f50f4b-a472-4922-b9ed-4c16e2cd4aca');
+  if (!a || a.channel_message_id !== 1722 || a.type !== 'political' || a.location) return { skipped: true, reason: 'identity/state guard' };
+  const loc = locationFrom({ placeId: 170654 });
+  if (!loc || loc.scope !== 'place' || !Number.isFinite(loc.latitude)) return { skipped: true, reason: 'gazetteer anchor missing' };
+  const areas = ['دمشق'];
+  const b = { ...a, place: loc, scope: loc.scope, location: { latitude: loc.latitude, longitude: loc.longitude }, zones: null, areas };
+  let media = 'none';
+  if (a.channel_media === 'photo') {
+    const png = await withDeadline(alertImage(b, 'ar'), 30000);
+    await api.editMessageMedia(config.channel, 1722, InputMediaBuilder.photo(new InputFile(png, 'red-alert-syria-corrected-1722.png'), { caption: channelCaption(b, { ended: !b.is_active }), parse_mode: 'HTML' }), { reply_markup: channelKeyboard(b) });
+    media = 'photo';
+  } else {
+    await refreshChannelPost(api, b, !b.is_active);
+    media = a.channel_media || 'text';
+  }
+  store.updateAlert(a.id, { place: loc, scope: loc.scope, location: b.location, zones: null, areas });
+  store._logPatch(a.id, { g: loc.governorate, ga: loc.governorate_ar, ge: loc.governorate_en, p: loc.place_id, d: loc.district, pa: 'دمشق', pe: 'Damascus', xd: undefined });
+  const d = Object.values(store.state.news?.drafts || {}).find((x) => x?.alertId === a.id && x?.status === 'published');
+  if (d) d.loc = loc;
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), post: 1722, media } };
+  store.persist();
+  if (store.backup) { store._backupPending = true; if (!await store.flushBackup(true)) throw Error('Damascus 1722 correction backup not confirmed'); }
+  return { ok: true, post: 1722, media };
+}
 export async function correctRojPhotoOnce(api) {
   if (store.state.maint?.[ROJ_CORRECTION_KEY]?.done) return {skipped:true};
   const a = store.getAlert('3320c747-0028-45be-b13e-a3c81da25fbf');
