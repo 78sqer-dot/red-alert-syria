@@ -250,8 +250,17 @@ export function resolvePlace({ name, gov } = {}) {
     if (hits.length) {
       const govs = new Set(hits.map((p) => p.gov));
       if (!g && govs.size > 1) continue; // same name in several governorates and none given: don't guess
-      hits.sort((a, b) => a.rank - b.rank);
-      return { kind: 'place', placeId: hits[0].id };
+      // A place whose OWN name matches outranks one matched only by an
+      // alternate name, whatever their ranks (live finding 2026-11-30:
+      // «تشرين» in Hama resolved to رسم البغل — alt «تشرين», rank 5 —
+      // over the village actually named تشرين, rank 6).
+      const tN = N(t), tS = stripAl(tN);
+      const bareOf = (s) => N(String(s).replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim());
+      const isPrimary = (p) => { const n = N(p.ar); return n === tN || stripAl(n) === tS || bareOf(p.ar) === bareOf(t); };
+      const primary = hits.filter(isPrimary);
+      const pool = primary.length ? primary : hits;
+      pool.sort((a, b) => a.rank - b.rank);
+      return { kind: 'place', placeId: pool[0].id };
     }
     if (dist) return { kind: 'district', distCode: dist.code };
   }
@@ -290,12 +299,44 @@ export function scanTextPlaces(text, govCode, max = 3) {
       for (let n = 0; n < 2 && subjectIndex > 0 && nounForms(words[subjectIndex]).some((w) => NATIONALITY_MODIFIERS.has(w)); n++) subjectIndex--;
       const subjects = [...nounForms(previous), ...nounForms(words[subjectIndex] || '')];
       if (len === 1 && NATIONALITY_WORDS.has(adjective) && subjects.some((word) => NATIONALITY_SUBJECTS.has(word))) continue;
+      if (len === 1 && MONTH_TOKENS.has(stripAl(raw)) && monthFrameAt(words, i, len)) continue;
       if (!out.includes(hits[0].id)) out.push(hits[0].id);
       i += len - 1; break;
     }
   }
   return out;
 }
+// Month names double as place names in the gazetteer («تشرين» is a
+// village in eight governorates AND the Levantine month; «نيسان»,
+// «كانون» and others collide too). A bare month token framed as a
+// date («شهر تشرين الثاني», «17 تشرين») or as the newspaper («جريدة
+// تشرين») is not a place mention. Live defect 2026-11-30: a
+// country-wide traffic-statistics draft displayed «تشرين - دمشق» —
+// the Damascus village matched the month word in its text.
+const MONTH_TOKENS = new Set(['تشرين', 'كانون', 'شباط', 'اذار', 'نيسان', 'ايار', 'حزيران', 'تموز', 'اب', 'ايلول']);
+const monthFrameAt = (words, i, len) => {
+  const prev = words[i - 1] || '';
+  const next = words[i + len] || '';
+  return prev === 'شهر' || prev === 'جريده' || prev === 'صحيفه' || next === 'الاول' || next === 'الثاني' || /^\d+$/.test(prev) || /^[٠-٩]+$/.test(prev);
+};
+/** True when the named place is a month word whose every occurrence
+ * in the text is date/newspaper-framed and none is place-framed
+ * («قرية تشرين» is a real place mention and returns false). */
+export function isMonthNameFramed(text, name) {
+  const tok = stripAl(N(name || ''));
+  if (!MONTH_TOKENS.has(tok)) return false;
+  const PLACE_FRAMES = new Set(['قريه', 'بلده', 'مدينه', 'حي', 'منطقه', 'ناحيه', 'ضاحيه', 'قضاء']);
+  const words = N(text || '').split(' ');
+  let seen = false;
+  for (let i = 0; i < words.length; i++) {
+    if (stripAl(words[i]) !== tok) continue;
+    seen = true;
+    if (PLACE_FRAMES.has(words[i - 1])) return false;
+    if (!monthFrameAt(words, i, 1)) return false;
+  }
+  return seen;
+}
+
 /** a place name must really be in the post (no hallucinated places) */
 export function nameInText(name, text) {
   const n = N(String(name || '')).replace(PREFIX, '').trim();

@@ -33,7 +33,7 @@ import { FUEL_NEWS_RE } from './fuel.js';
 import { fuelRecheckSoon } from './prices.js';
 const FUEL_HOOK = { at: 0 };
 const normalizeFuelText = (t) => String(t || '').replace(/[ًٌٍَُِّْـ]/g, '').replace(/\s+/g, ' ');
-import { NEWS_TYPES, prefilter, buildPrompt, callGemini, classifyBatchAI, cutText, rewriteArabicNews, rewriteSourceReviewReason, privateEditorialOutputReviewReason, finalizeRewriteOutput, resolvePlace, nameInText, ruleClassify, scanTextPlaces, aiStats, govCodeOf, mentionsSyria, refineType, weatherWarningInfo, hasNonWeatherSignal, inferPoliticalCategory, isPrimaryStatement, hasExplicitDroneFlight, isCheckpointReport, isMineDiscoveryReport, truncateAtWordBoundary, truncatedPrefixCut, sharpToneReason, isAltOnlyMatch, hasPlaceIntroducer } from './news-ai.js';
+import { NEWS_TYPES, prefilter, buildPrompt, callGemini, classifyBatchAI, cutText, rewriteArabicNews, rewriteSourceReviewReason, privateEditorialOutputReviewReason, finalizeRewriteOutput, resolvePlace, nameInText, ruleClassify, scanTextPlaces, aiStats, govCodeOf, mentionsSyria, refineType, weatherWarningInfo, hasNonWeatherSignal, inferPoliticalCategory, isPrimaryStatement, hasExplicitDroneFlight, isCheckpointReport, isMineDiscoveryReport, truncateAtWordBoundary, truncatedPrefixCut, sharpToneReason, isAltOnlyMatch, hasPlaceIntroducer, isMonthNameFramed } from './news-ai.js';
 import { setKeep } from './ui-clean.js';
 import { setSourceNames, cleanAlertText, cleanAttributedNewsText, isPrivateEditorialCopy } from './clean-text.js';
 
@@ -1536,6 +1536,7 @@ function buildLocations(r, it) {
   for (const p of (r.places || []).slice(0, 4)) {
     if (!p?.name) continue;
     if (!nameInText(p.name, it.text) && !(p.gov && nameInText(p.gov, it.text))) continue; // invented by the AI
+    if (isMonthNameFramed(it.text, p.name)) continue; // a date/newspaper word, not a place (defect 2026-11-30: «تشرين» the month bound as the Damascus village)
     const x = resolvePlace(p);
     if (!x) {
       // A place the report itself names that the gazetteer cannot find AT
