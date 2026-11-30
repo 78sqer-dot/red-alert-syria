@@ -1,5 +1,10 @@
 import {normalizeArabic as N,getGov} from './places.js';
-const key=s=>N(s).replace(/(^| )ال/g,'$1');
+// Gazetteer names may carry a parenthetical disambiguator («معرية
+// (موزرة)») that running text never writes: strip it before keying, or
+// a bound location for the very place the text names fails the exact
+// match below and degrades to a coordinate-less label (live defect
+// 1708, 2026-11-30).
+const key=s=>N(String(s).replace(/\s*\([^)]*\)\s*/g,' ')).replace(/\s+/g,' ').trim().replace(/(^| )ال/g,'$1');
 const contains=(s,n)=>(' '+key(s)+' ').includes(' '+key(n)+' ');
 // Positive qualification only: unfamiliar clauses stay unresolved for review.
 const prose=s=>N(s).replace(/[،,:؛.\n]/gu,' ').replace(/\s+/gu,' ').trim();

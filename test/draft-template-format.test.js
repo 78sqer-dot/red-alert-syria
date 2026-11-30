@@ -64,7 +64,7 @@ test('publish retains the source text and the channel post quotes it verbatim wi
     meta: { sourceText: draft.sourceText, newsSources: [{ name: 'قناة رصد خاصة', u: 'private_watch' }] },
   };
   const post = channelPost(alert);
-  assert.doesNotMatch(post, /اقتباس من المصدر|💬/, 'the channel post carries the news text only — no quote block (owner cancellation 2026-11-25)');
+  assert.match(post, /💬 <b>اقتباس من المصدر:<\/b> «/, 'quote block restored for monitor posts (owner decision 2026-11-30, historical format)');
   assert.doesNotMatch(post, /قناة رصد خاصة|private_watch/);
 });
 

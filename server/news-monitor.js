@@ -9,7 +9,7 @@ import {choosePoliticalCategory,unsupportedDecision} from './facility-decision-r
 import { releasePreSendLocationClaim } from './pre-send-location-recovery.js';
 import { deletePrivatePublicationCard, retryPrivatePublicationCleanup } from './private-publication-cleanup.js';
 import {newsIncidentLocations,assertNewsLanguageCopy} from './news-incident-location.js';
-import { ensureDraftCardLocation, SOURCE_REPORT_POLICY, clearUnprovenNewsGeometry } from './publish-location-guard.js';
+import { ensureDraftCardLocation, SOURCE_REPORT_POLICY, clearUnprovenNewsGeometry, resolveDraftPlace, MISSING_CARD_LOCATION_REASON, LOCATION_TEXT_CONFLICT_REASON } from './publish-location-guard.js';
 // 📡 News monitor: the server (Render, 24/7) reads public Syrian news channels every minute, turns
 // each NEW incident into a ready-made alert draft and sends it to the owner + editors in the private
 // publishing bot with ✅ Publish / ❌ Ignore; only qualified AI news has an automatic fallback.
@@ -529,9 +529,48 @@ export function hybridMissingConditions(d) {
   const placeExempt = ['political', 'weather', 'air_movement', 'civil_plane'].includes(d.type);
   if (!placeExempt) {
     const loc = d.loc;
-    if (!loc || !Number.isFinite(loc.latitude) || !Number.isFinite(loc.longitude) || ['country', 'governorate'].includes(loc.scope)) missing.push('place');
+    // A lane-bound named AREA (owner decision 2026-11-30) is a certain
+    // place at its own granularity: the text named the area, the area
+    // is bound with its real coordinates — never an invented point.
+    const laneArea = d.namedPlaceLane?.kind === 'area';
+    if (!loc || !Number.isFinite(loc.latitude) || !Number.isFinite(loc.longitude) || loc.scope === 'country' || (loc.scope === 'governorate' && !laneArea)) missing.push('place');
   }
   return missing;
+}
+
+// Named-place resolution lane (owner decision 2026-11-30 10:49): a
+// monitored draft held ONLY by the location guard no longer waits for
+// manual approval. The system takes the place the draft's own text
+// names — an exact point when the text names one, the named AREA only
+// when it names no point, never an invented point — binds it, and the
+// draft continues through every remaining gate (corroboration,
+// classification, audit, snapshot pre-render, and publishDraft's
+// funnel, which keeps the last word). A story naming no place and no
+// area at all never enters the lane and stays held.
+const LANE_GEOMETRY_REASONS = new Set([MISSING_CARD_LOCATION_REASON, LOCATION_TEXT_CONFLICT_REASON]);
+export function resolveNamedPlaceForAutoPublish(d) {
+  const text = [d.headline, d.body, d.sourceText].filter(Boolean).join(' ');
+  if (!text.trim()) return null;
+  const bind = (loc, kind, extra = {}) => {
+    if (!loc || !Number.isFinite(loc.latitude) || !Number.isFinite(loc.longitude)) return null;
+    d.loc = loc; d.location = loc;
+    d.namedPlaceLane = { kind, at: Date.now(), ...extra };
+    return d.namedPlaceLane;
+  };
+  // The guard's own resolver first (a location-text conflict rebinds
+  // to the place the text names — the owner's «المكان المذكور بنص الخبر»).
+  const rp = resolveDraftPlace(d);
+  if (rp.placeId != null && bind(locationFrom({ placeId: rp.placeId }), getPlace(rp.placeId)?.region ? 'area' : 'point', { placeId: rp.placeId })) return d.namedPlaceLane;
+  const govs = mentionedGovernorates(text);
+  const ids = new Set();
+  for (const g of govs) for (const id of scanTextPlaces(text, g.code, 3)) ids.add(id);
+  const pointIds = [...ids].filter((id) => !getPlace(id)?.region);
+  if (pointIds.length === 1 && bind(locationFrom({ placeId: pointIds[0] }), 'point', { placeId: pointIds[0] })) return d.namedPlaceLane;
+  if (pointIds.length > 1) return null; // several named points, no unique one: stays held
+  const regionIds = [...ids].filter((id) => getPlace(id)?.region);
+  if (regionIds.length === 1 && bind(locationFrom({ placeId: regionIds[0] }), 'area', { placeId: regionIds[0] })) return d.namedPlaceLane;
+  if (govs.length === 1 && bind(locationFrom({ govCode: govs[0].code }), 'area', { govCode: govs[0].code })) return d.namedPlaceLane;
+  return null;
 }
 const langOfId = (id) => (store.userLang(id) === 'en' ? 'en' : 'ar');
 const tr = (lang, ar, en) => (lang === 'en' ? en : ar);
@@ -1235,16 +1274,27 @@ async function nightPublish(d) {
   d.monitoredNewsPolicy = SOURCE_REPORT_POLICY;
   const locGuard = ensureDraftCardLocation(d);
   if (locGuard.action === 'held') {
-    d.status = 'pending';
-    d.editorialHold = true;
-    d.editorialHoldReason = locGuard.reason;
-    d.editorialHoldAt = Date.now();
-    d.dayAutoAt = null;
-    delete d.autoMode;
-    save();
-    await refreshCards(d);
-    console.warn(`[news] automatic publication held: ${d.id} (${locGuard.reason})`);
-    return false;
+    // Named-place resolution lane (owner decision 2026-11-30 10:49):
+    // a purely geometric hold gets ONE resolution attempt from the
+    // draft's own text (named point, else named area). Success falls
+    // through to the hybrid evaluation below with the place bound;
+    // failure — or a semantic hold — keeps the draft held as before.
+    const lane = LANE_GEOMETRY_REASONS.has(locGuard.reason) ? resolveNamedPlaceForAutoPublish(d) : null;
+    const recheck = lane ? ensureDraftCardLocation(d) : null;
+    if (!lane || recheck.action === 'held') {
+      const reason = recheck?.action === 'held' ? recheck.reason : locGuard.reason;
+      d.status = 'pending';
+      d.editorialHold = true;
+      d.editorialHoldReason = reason;
+      d.editorialHoldAt = Date.now();
+      d.dayAutoAt = null;
+      delete d.autoMode;
+      save();
+      await refreshCards(d);
+      console.warn(`[news] automatic publication held: ${d.id} (${reason})`);
+      return false;
+    }
+    console.log(`[news] named-place lane bound ${d.namedPlaceLane.kind} for ${d.id} (was held: ${locGuard.reason})`);
   }
   // Hybrid model (owner order 2026-11-30): automatic publishing is for the
   // FULLY CONFIRMED only. Any unmet condition holds the draft for human /

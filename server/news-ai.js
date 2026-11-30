@@ -215,8 +215,15 @@ function exactHits(name, govCode) {
   const q = N(name);
   if (q.length < 2) return [];
   const qs = stripAl(q);
+  // Gazetteer names may carry a parenthetical disambiguator («معرية
+  // (موزرة)») that running text never writes: the bare name is the same
+  // place (live defect 1708, 2026-11-30 — the named village matched
+  // nothing and the post shipped unlocated). Compare against the
+  // stripped form too; callers that require a unique result still fail
+  // closed when two entries share a bare name.
+  const bare = (s) => s.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
   return searchPlaces(name, 40).filter((p) => !p.scope && (!govCode || p.gov === govCode)
-    && [p.ar, ...(p.alt || [])].some((x) => { const n = N(x); return n === q || stripAl(n) === qs || n.replace(/\s/g, '') === q.replace(/\s/g, ''); }));
+    && [p.ar, ...(p.alt || [])].some((x) => { const n = N(x); const b = N(bare(x)); return n === q || stripAl(n) === qs || n.replace(/\s/g, '') === q.replace(/\s/g, '') || b === q || stripAl(b) === qs; }));
 }
 /**
  * One AI place -> a location of the map: { kind: 'place'|'district'|'governorate', placeId|distCode|govCode }.
