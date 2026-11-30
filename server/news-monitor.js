@@ -158,7 +158,7 @@ const H_MS = 3600_000;
 // value is kept for stored-state compatibility; it no longer arms any
 // deadline, it only marks drafts delivered under the auto-publish policy.
 const TWO_MINUTE_POLICY = 1;
-const DAY_AUTO_DELAY_MS = 120_000; // restored day/night model (owner 2026-11-30): the daytime two-minute window, measured from the draft's newest source post
+const DAY_AUTO_DELAY_MS = 0; // owner order 2026-11-30 17:07 (WhatsApp): publish as soon as news is detected and every gate has passed; no daytime wait. Gates (audit, editorial, duplicate, location, snapshot) are unchanged.
 const WEATHER_NAME_AR = { rain: 'أمطار غزيرة', snow: 'ثلوج', wind: 'رياح قوية', storm: 'عواصف رعدية', heat: 'موجة حر', frost: 'صقيع', dust: 'غبار' };
 const weatherHeadline = (hazard, govs) => `تحذير جوي: ${WEATHER_NAME_AR[hazard] || 'أحوال جوية خطرة'} — ${govs.map((g) => g.ar).join('، ')}`;
 const dayKey = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: config.timezone }).format(new Date(t));
@@ -1384,14 +1384,21 @@ async function nightPublish(d) {
   let renderSnapshot = null;
   if (R.H.renderDraftSnapshot) {
     try {
-      const png = await R.H.renderDraftSnapshot(toBotDraft(d), { id: 0, name: 'رصد تلقائي' });
+      // A render can fail transiently (cold start, slow tiles): try up to three times before holding.
+      let png = null, lastErr = null;
+      for (let attempt = 1; attempt <= 3 && !png; attempt++) {
+        try { png = await R.H.renderDraftSnapshot(toBotDraft(d), { id: 0, name: 'رصد تلقائي' }); }
+        catch (err) { lastErr = err; if (err?.name === 'MissingCardLocationError' || attempt === 3) break; console.warn(`[news] snapshot attempt ${attempt} failed for ${d.id}: ${String(err?.message || err).slice(0, 120)}`); await sleep(1500 * attempt); }
+      }
+      if (!png) throw lastErr || new Error('snapshot empty');
       renderSnapshot = async () => png;
     } catch (e) {
       d.status = 'pending';
       d.editorialHold = true;
       d.editorialHoldReason = 'snapshot-failed';
       d.editorialHoldAt = Date.now();
-      d.snapshotHold = { at: Date.now(), reason: String(e?.message || e).slice(0, 160) };
+      d.snapshotHold = { at: Date.now(), reason: String(e?.message || e).slice(0, 160), tries: (d.snapshotHold?.tries || 0) + 1 };
+      console.warn(`[news] snapshot failed for ${d.id}: ${d.snapshotHold.reason}`);
       d.dayAutoAt = null;
       delete d.autoMode;
       save();
@@ -1462,8 +1469,20 @@ export async function releaseOwnerRaqqaReport(now = Date.now()) {
   if(store.backup && config.telegramBackup && !await store.flushBackup(true)) { d.editorialHold=true;d.editorialHoldReason='owner-release-backup-unverified';save();return false; }
   return true;
 }
+const heldWatchSeen = new Map();
+function heldWatch(n, now) {
+  // One log line per held fresh draft every 10 minutes once it has waited 10 minutes: "[held-watch] id reason ageMin type".
+  for (const d of Object.values(n.drafts || {})) {
+    if (!d || d.status !== 'pending' || !d.editorialHold || d.test || !isFreshSourceTs(draftSourceTs(d), now)) continue;
+    const age = Math.round((now - (d.editorialHoldAt || d.created || now)) / 60_000);
+    if (age < 10 || now - (heldWatchSeen.get(d.id) || 0) < 600_000) continue;
+    heldWatchSeen.set(d.id, now);
+    console.warn(`[held-watch] ${d.id} reason=${d.editorialHoldReason || 'unknown'} heldMin=${age} type=${d.type}`);
+  }
+}
 async function dayAutoTick(now = Date.now()) {
   if (!recoveryReady()) return;
+  try { heldWatch(newsState(), now); } catch {}
   const n = newsState();
   if (!n.on || !api() || !R.H?.publishDraft) return;
   await releaseOwnerRaqqaReport(now);
@@ -1476,6 +1495,15 @@ async function dayAutoTick(now = Date.now()) {
     // day nightPublish arms the two-minute window and this tick fires the
     // draft when its window is out (armed drafts are skipped until due).
     // A gate failure records its hold and the draft leaves the route.
+    // A draft held only because its map snapshot failed is retried every minute (up to 8 tries): such a hold is transient, not an editorial verdict.
+    if (d.status === 'pending' && d.editorialHold && d.editorialHoldReason === 'snapshot-failed' && !d.manualAutoHold && d.autoPolicy === TWO_MINUTE_POLICY
+      && isFreshSourceTs(draftSourceTs(d), now) && (d.snapshotHold?.tries || 0) < 8 && now - (d.snapshotHold?.at || 0) >= 60_000) {
+      const tries = d.snapshotHold?.tries || 0;
+      d.editorialHold = false; delete d.editorialHoldReason; delete d.editorialHoldAt; delete d.autoMode;
+      await nightPublish(d);
+      if (d.status === 'pending' && d.editorialHoldReason === 'snapshot-failed' && d.snapshotHold) d.snapshotHold.tries = Math.max(d.snapshotHold.tries || 0, tries + 1);
+      continue;
+    }
     if (!isFreshSourceTs(draftSourceTs(d),now)) continue;
     if (!autoRouteCandidate(d)) continue;
     if (!nightActive(now) && Number.isFinite(d.dayAutoAt) && d.dayAutoAt > now) continue;

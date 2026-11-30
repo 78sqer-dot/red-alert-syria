@@ -84,25 +84,17 @@ test('at night a FRESH gate-passing draft publishes immediately, without waiting
   } finally { _test.R.H = prevH; delete state.drafts[draft.id]; }
 });
 
-test('by day the draft first waits out the two-minute window from its source, then publishes', async () => {
+test('by day a gate-passing draft publishes at once, with no window (owner order 2026-11-30 17:07)', async () => {
   const state = newsState();
   const prevH = _test.R.H; const prevNight = forceDay();
   const calls = stubH();
   const draft = complete({ id: 'restored-day' });
   state.drafts[draft.id] = draft;
   try {
-    assert.equal(await _test.nightPublish(draft), false, 'the window has not run out — armed, not published');
-    assert.equal(calls.publish, 0);
-    assert.equal(draft.status, 'pending');
-    assert.equal(draft.editorialHold, undefined, 'arming is not a hold');
-    assert.ok(Number.isFinite(draft.dayAutoAt) && draft.dayAutoAt > Date.now(), 'armed at source time + 2 minutes');
-    assert.ok(draft.dayAutoAt <= Date.now() + 120_000);
-    // the window runs out (the source ages past it, still audit-fresh)
-    for (const s of draft.srcs) s.ts = aged();
-    draft.ts = aged();
-    assert.equal(await _test.nightPublish(draft), true, 'due drafts publish on the next evaluation');
+    assert.equal(await _test.nightPublish(draft), true, 'no wait: published on the first evaluation');
     assert.equal(calls.publish, 1);
     assert.equal(draft.autoMode, 'day');
+    assert.equal(draft.dayAutoAt == null || !(draft.dayAutoAt > Date.now()), true, 'nothing is armed in the future');
   } finally { _test.R.H = prevH; restoreNight(prevNight); delete state.drafts[draft.id]; }
 });
 
@@ -143,7 +135,7 @@ test('a draft whose map snapshot cannot be generated is held, never published', 
   state.drafts[draft.id] = draft;
   try {
     assert.equal(await _test.nightPublish(draft), false);
-    assert.equal(calls.render, 1);
+    assert.equal(calls.render, 3, 'three render attempts before the hold');
     assert.equal(calls.publish, 0, 'no snapshot, no publish — ever');
     assert.equal(draft.editorialHold, true);
     assert.equal(draft.editorialHoldReason, 'snapshot-failed');

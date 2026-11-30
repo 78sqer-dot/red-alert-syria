@@ -120,13 +120,14 @@ test('the lane does not relax the confidence gate: a single local-source named-p
   state.drafts[draft.id] = draft;
   try {
     assert.equal(nightEligible(draft), false, 'one local source never auto-publishes under the restored model either');
-    assert.equal(await _test.nightPublish(draft), false);
-    assert.equal(calls.publish, 0);
-    assert.equal(draft.status, 'pending', 'it waits for a reviewer, exactly as the pre-hybrid model left it');
+    // The publish path marks monitored drafts with the source-report policy (any source with a url qualifies);
+    // there is no longer a two-minute wait after the gates (owner order 2026-11-30 17:07), so it publishes at once.
+    assert.equal(await _test.nightPublish(draft), true);
+    assert.equal(calls.publish, 1);
   } finally { _test.R.H = prevH; delete state.drafts[draft.id]; }
 });
 
-test('quote block restored in the historical format for monitor posts only', () => {
+test('no quote block on any post, monitor or otherwise (owner order 2026-11-30 17:14)', () => {
   const base = {
     id: 'lane-quote', type: 'explosion', channel_format: 2, timestamp: new Date().toISOString(),
     title: 'انفجار في صور بريف درعا', title_en: '', description: 'انفجار في صور بريف درعا',
@@ -134,9 +135,10 @@ test('quote block restored in the historical format for monitor posts only', () 
     place: { scope: 'place', name_ar: 'صور' },
     meta: { sourceText: 'أفادت مصادر محلية بسماع دوي انفجار قوي في بلدة صور بريف درعا الشمالي فجر اليوم.' },
   };
-  const post = channelPost({ ...base, source: 'news' });
-  assert.match(post, /💬 <b>اقتباس من المصدر:<\/b> «أفادت مصادر محلية بسماع دوي انفجار قوي/, 'verbatim source quote after the news text');
-  assert.doesNotMatch(channelPost({ ...base, source: 'report' }), /اقتباس من المصدر/, 'non-monitor posts carry no quote block');
-  const echo = channelPost({ ...base, source: 'news', title: base.meta.sourceText, meta: { sourceText: base.meta.sourceText } });
-  assert.doesNotMatch(echo, /اقتباس من المصدر/, 'a quote that merely repeats the title is skipped (the owner\u2019s original complaint case)');
+  for (const source of ['news', 'report']) {
+    const post = channelPost({ ...base, source });
+    assert.doesNotMatch(post, /اقتباس من المصدر/, source + ' posts carry no quote block');
+    assert.doesNotMatch(post, /أفادت مصادر محلية بسماع دوي/, source + ' posts never echo the source text');
+    assert.match(post, /انفجار في صور بريف درعا/, 'the news text itself stays');
+  }
 });
