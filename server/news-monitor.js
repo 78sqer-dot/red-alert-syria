@@ -1560,7 +1560,7 @@ async function dayAutoTickRun(now = Date.now()) {
     }
     // Location-guard holds are re-tried (max 5 times, 2 minutes apart) so a rule or gazetteer fix reaches drafts that were already held; the guard keeps the last word.
     if (d.status === 'pending' && d.editorialHold && ['missing-location', 'location-text-conflict', 'number-or-time-omitted', 'date-or-time-omitted', 'place-missing-from-source'].includes(d.editorialHoldReason) && !d.manualAutoHold && d.autoPolicy === TWO_MINUTE_POLICY
-      && isFreshSourceTs(draftSourceTs(d), now) && (d.locRetry?.tries || 0) < 5 && now - (d.locRetry?.at || d.editorialHoldAt || 0) >= 120_000) {
+      && isFreshSourceTs(draftSourceTs(d), now) && ((d.locRetry?.tries || 0) < 5 || (['number-or-time-omitted', 'date-or-time-omitted'].includes(d.editorialHoldReason) && !d.headlineRewriteTried)) && now - (d.locRetry?.at || d.editorialHoldAt || 0) >= 120_000) {
       const tries = (d.locRetry?.tries || 0) + 1;
       d.locRetry = { tries, at: now };
       d.editorialHold = false; delete d.editorialHoldReason; delete d.editorialHoldAt; delete d.autoMode;
