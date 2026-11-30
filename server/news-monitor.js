@@ -458,7 +458,10 @@ function editorialGate(d) {
   const locs = locsOf(d.loc, d.extra);
   const placeNames = locs.flatMap((loc) => [loc?.name_ar, loc?.district_ar, loc?.governorate_ar]).filter(Boolean);
   const sourcePlaces = placeNames.filter((name) => nameInText(name, rawSource));
-  if (!d.newsGeometryOmitted) {
+  // A national political item (government, economy, diplomacy) has no incident place: its location is the country, which the source need not name.
+  const rawLocs = [d.loc, ...(d.extra || [])].filter(Boolean);
+  const nationalPolitical = d.type === 'political' && rawLocs.length > 0 && rawLocs.every((loc) => loc.scope === 'country' || (String(loc.name_ar || '').trim() === 'سوريا' && !Number.isFinite(loc.latitude)));
+  if (!d.newsGeometryOmitted && !nationalPolitical) {
     if (!sourcePlaces.length) return fail('place-missing-from-source');
     if (!sourcePlaces.some((name) => nameInText(name, rawHeadline))) return fail('place-missing-from-headline');
   }
@@ -1535,7 +1538,7 @@ async function dayAutoTickRun(now = Date.now()) {
       continue;
     }
     // Location-guard holds are re-tried (max 5 times, 2 minutes apart) so a rule or gazetteer fix reaches drafts that were already held; the guard keeps the last word.
-    if (d.status === 'pending' && d.editorialHold && ['missing-location', 'location-text-conflict', 'number-or-time-omitted', 'date-or-time-omitted'].includes(d.editorialHoldReason) && !d.manualAutoHold && d.autoPolicy === TWO_MINUTE_POLICY
+    if (d.status === 'pending' && d.editorialHold && ['missing-location', 'location-text-conflict', 'number-or-time-omitted', 'date-or-time-omitted', 'place-missing-from-source'].includes(d.editorialHoldReason) && !d.manualAutoHold && d.autoPolicy === TWO_MINUTE_POLICY
       && isFreshSourceTs(draftSourceTs(d), now) && (d.locRetry?.tries || 0) < 5 && now - (d.locRetry?.at || d.editorialHoldAt || 0) >= 120_000) {
       const tries = (d.locRetry?.tries || 0) + 1;
       d.locRetry = { tries, at: now };

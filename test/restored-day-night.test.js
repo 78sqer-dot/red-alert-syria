@@ -178,3 +178,11 @@ test('a headline that dropped the time or number is restored from the source wor
     assert.ok(draft.headlineRepair);
   } finally { _test.R.H = prevH; restoreNight(prevNight); delete state.drafts[draft.id]; }
 });
+
+test('a national political item (country location, no place in the source) passes the place check; a place-type item still needs its place', () => {
+  const src = 'مباحثات سورية مع مؤسسات ألمانية لتطوير قطاع البناء وتعزيز منظومة التقييس والجودة';
+  const national = complete({ type: 'political', politicalCategory: 'negotiation', sourceText: src, headline: 'مباحثات رسمية سورية مع مؤسسات ألمانية لبحث تطوير قطاع البناء وتعزيز منظومة التقييس والجودة.', loc: { scope: 'country', name_ar: 'سوريا' } });
+  assert.equal(_test.editorialGate(national).ok, true);
+  const placed = complete({ type: 'explosion', sourceText: src, headline: src + '.', loc: { scope: 'place', name_ar: 'درعا', governorate_ar: 'درعا', latitude: 32.6, longitude: 36.1 } });
+  assert.equal(_test.editorialGate(placed).reason, 'place-missing-from-source');
+});
