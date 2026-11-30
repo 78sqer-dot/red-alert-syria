@@ -1504,6 +1504,16 @@ async function dayAutoTick(now = Date.now()) {
       if (d.status === 'pending' && d.editorialHoldReason === 'snapshot-failed' && d.snapshotHold) d.snapshotHold.tries = Math.max(d.snapshotHold.tries || 0, tries + 1);
       continue;
     }
+    // Location-guard holds are re-tried (max 5 times, 2 minutes apart) so a rule or gazetteer fix reaches drafts that were already held; the guard keeps the last word.
+    if (d.status === 'pending' && d.editorialHold && ['missing-location', 'location-text-conflict'].includes(d.editorialHoldReason) && !d.manualAutoHold && d.autoPolicy === TWO_MINUTE_POLICY
+      && isFreshSourceTs(draftSourceTs(d), now) && (d.locRetry?.tries || 0) < 5 && now - (d.locRetry?.at || d.editorialHoldAt || 0) >= 120_000) {
+      const tries = (d.locRetry?.tries || 0) + 1;
+      d.locRetry = { tries, at: now };
+      d.editorialHold = false; delete d.editorialHoldReason; delete d.editorialHoldAt; delete d.autoMode;
+      await nightPublish(d);
+      if (d.status === 'pending' && d.editorialHold) d.locRetry = { tries, at: Date.now() };
+      continue;
+    }
     if (!isFreshSourceTs(draftSourceTs(d),now)) continue;
     if (!autoRouteCandidate(d)) continue;
     if (!nightActive(now) && Number.isFinite(d.dayAutoAt) && d.dayAutoAt > now) continue;
