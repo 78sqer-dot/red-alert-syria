@@ -167,7 +167,8 @@ const sName = (S, en) => (en ? S.en : S.ar);
 const suggKb = (sg, en) => new InlineKeyboard()
   .text(en ? '✅ Approve on the website' : '✅ اعتمد على الموقع', `bs:s:${sg.id}`).row()
   .text(en ? '📢 Website + channel' : '📢 الموقع + القناة', `bs:c:${sg.id}`).row()
-  .text(en ? '🔁 Change status' : '🔁 غيّر الحالة', `bs:e:${sg.id}`).text(en ? '❌ Ignore' : '❌ تجاهل', `bs:x:${sg.id}`);
+  .text(en ? '🔁 Change status' : '🔁 غيّر الحالة', `bs:e:${sg.id}`).text(en ? '❌ Ignore' : '❌ تجاهل', `bs:x:${sg.id}`).row()
+  .text(en ? '🏠 Main menu' : '🏠 القائمة الرئيسية', 'home');
 function suggText(sg, en) {
   const c = byId(sg.cid); const S = BORDER_STATUS[sg.st];
   if (en) return `🛂 <b>Crossing update from the monitor</b> — awaiting your decision\n\nCrossing: <b>${esc(cName(c, true))}</b> ${COUNTRIES[c.country].flag}\nSuggested status: ${S.emoji} <b>${esc(S.en)}</b>\n\n<blockquote>${esc(sg.text.slice(0, 500))}</blockquote>\n<i>Source (for review only): ${esc(sg.src)}</i>`;

@@ -187,7 +187,8 @@ function reviewText(ev) {
 function reviewKeyboard(ev) {
   const kb = new InlineKeyboard();
   if (ev.road && eventLocs(ev).length && !ev.conflict) kb.text('✅ نشر على الخريطة فقط', `rmon:p:${ev.id}`).row();
-  kb.text('❌ تجاهل', `rmon:i:${ev.id}`);
+  kb.text('❌ تجاهل', `rmon:i:${ev.id}`).row();
+  kb.text('🏠 القائمة الرئيسية', 'home');
   return kb;
 }
 const R = { H: null, retryTimer: null };
@@ -382,7 +383,7 @@ export function registerRoadMonitorTools(bot, h) {
     try {
       const url = `${(config.publicUrl || 'https://red-alert-syria.onrender.com').replace(/\/$/, '')}/ar/#roads`;
       await ctx.editMessageText(`✅ أُضيفت حالة الطريق إلى الخريطة فقط — ${esc(routeName(ev))}. لم يُنشر شيء في القناة.`,
-        { parse_mode: 'HTML', reply_markup: new InlineKeyboard().url('🗺 الخريطة', url) });
+        { parse_mode: 'HTML', reply_markup: new InlineKeyboard().url('🗺 الخريطة', url).row().text('🏠 القائمة الرئيسية', 'home') });
     } catch { /* message may have been removed */ }
   });
   if (!R.retryTimer) {

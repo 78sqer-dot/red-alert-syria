@@ -105,7 +105,7 @@ function reportGroupKeyboard(group, lang) {
     kb.row();
   });
   if (types.length === 0) kb.row();
-  return kb.text(lang === 'en' ? '↩️ Back to menu' : '↩️ العودة للقائمة', 'home');
+  return kb.text(lang === 'en' ? '🏠 Main menu' : '🏠 القائمة الرئيسية', 'home');
 }
 function safeHttpUrl(value) {
   const text = String(value || '').trim();
@@ -462,7 +462,8 @@ function reportReviewKeyboard(lang, rid) {
     .text(l.btnApprove, 'rap:' + rid).row()
     .text(en ? '🔎 Verify from sources' : '🔎 تحقق من المصادر', 'rv:' + rid).row()
     .text(l.btnEditPublish, 'red:' + rid).row()
-    .text(l.btnReject, 'rrj:' + rid).text(l.btnBan, 'rbn:' + rid);
+    .text(l.btnReject, 'rrj:' + rid).text(l.btnBan, 'rbn:' + rid).row()
+    .text(l.btnHome, 'home');
 }
 
 function reportVerificationBlock(v, lang) {
@@ -560,6 +561,17 @@ function reportCardText(rep, lang) {
 
 // ---------------------------------------------------------------- keyboards
 
+// The unified navigation row (BOT-BACK-STANDARD): always the LAST row of a
+// screen — [‹ رجوع] one step back (input preserved) + [🏠 القائمة الرئيسية]
+// straight to the main menu; with no back target it is the home button alone.
+function navRow(kb, ctx, back) {
+  const l = L(ctx);
+  kb.row();
+  if (back) kb.text(l.btnBack, back);
+  kb.text(l.btnHome, 'home');
+  return kb;
+}
+
 function mainKeyboard(ctx) {
   const l = L(ctx);
   const lang = langOf(ctx);
@@ -595,11 +607,13 @@ function mainKeyboard(ctx) {
     const site = (config.publicUrl || 'https://red-alert-syria-q6k8.onrender.com').replace(/\/$/, '');
     kb.url(lang === 'en' ? '🔎 Find a job' : '🔎 أبحث عن عمل', `${site}/${lang === 'en' ? 'en' : 'ar'}/#jobs`)
       .text(lang === 'en' ? '💼 Post a vacancy' : '💼 مطلوب موظف', 'j:new').row();
+    kb.text(lang === 'en' ? '📋 My reports' : '📋 بلاغاتي', 'myrep').row();
   }
   if (staff(ctx)) {
     const pendingCount = store.reportsList().length + heldNewsDrafts().length;
     kb.text(lang === 'en' ? `📥 Pending reports (${pendingCount})` : `📥 البلاغات المعلّقة (${pendingCount})`, 'rpend').row();
   }
+  if (getDraft(ctx)) kb.text(lang === 'en' ? '📝 Resume my current draft' : '📝 متابعة مسودتي الحالية', 'resume').row();
   if (staff(ctx)) kb.text(l.btnActive, 'active').text(l.btnClear, 'clr').row().text(l.btnLang, 'lang').row();
   else kb.text(l.btnLang, 'lang').row();
   if (owner(ctx)) {
@@ -609,6 +623,7 @@ function mainKeyboard(ctx) {
       .text(lang === 'en' ? '📡 News monitor' : '📡 الرصد الإخباري', 'nws').row()
       .text(lang === 'en' ? '💼 Job listings admin' : '💼 إدارة إعلانات الوظائف', 'j:admin').row()
       .text(lang === 'en' ? '📅 Scheduled channel posts' : '📅 منشورات القناة المجدولة', 'csch').row()
+      .text(lang === 'en' ? '🚫 Banned reporters' : '🚫 المحظورون', 'banned').row()
       .text(lang === 'en' ? '🏛 Syrian Army & salaries' : '🏛 الجيش السوري والرواتب', 'army:menu').row()
       .text(lang === 'en' ? '💱 Prices bulletin' : '💱 نشرة الأسعار', 'px').text(lang === 'en' ? '🔄 Refresh rates' : '🔄 تحديث الأسعار', 'px:refresh').row()
       .text(lang === 'en' ? '⚡ Electricity' : '⚡ الكهرباء', 'pwr').row()
@@ -630,12 +645,12 @@ function govKeyboard(ctx, d) {
     if (i % 3 === 2) kb.row();
   });
   kb.row();
-  if (d.adding) return kb.text(langOf(ctx) === 'en' ? '↩️ Back to preview' : '↩️ رجوع للمعاينة', 'addback');
+  if (d.adding) return kb.text(l.btnBack, 'addback');
   if (d.selectingFlightTarget && d.type === 'air_movement') kb.text(lang === 'en' ? '➡️ Keep direction only' : '➡️ اتجاه عام بلا منطقة', 'flightdest:none').row();
   if (d.type === 'breaking') kb.text(l.btnNoLocation, 'noloc').row();
   if (d.type === 'political') kb.text(lang === 'en' ? '📍 No verified location — no map pin' : '📍 موقع غير محدد — دون دبوس', 'pol:nopin').row();
   kb.text(l.btnCancel, 'cancel');
-  return kb;
+  return navRow(kb, ctx, d.stepBack ? 'back:step' : null);
 }
 
 function distKeyboard(ctx, gov) {
@@ -650,8 +665,8 @@ function distKeyboard(ctx, gov) {
     kb.text(lang === 'en' ? d.en : d.ar, 'd:' + d.code);
     if (i % 2 === 1) kb.row();
   });
-  kb.row().text(l.btnBack, 'back:gov').text(l.btnCancel, 'cancel');
-  return kb;
+  kb.row().text(l.btnCancel, 'cancel');
+  return navRow(kb, ctx, 'back:gov');
 }
 
 // sub-districts (نواحي) of a big district: keeps every village a couple of taps away instead of 20 pages
@@ -667,8 +682,8 @@ function subKeyboard(ctx, dist) {
     kb.text((lang === 'en' ? x.en : x.ar).slice(0, 30), `s:${dist}:${x.code}`);
     if (i % 2 === 1) kb.row();
   });
-  kb.row().text(l.btnBack, 'back:dist').text(l.btnCancel, 'cancel');
-  return kb;
+  kb.row().text(l.btnCancel, 'cancel');
+  return navRow(kb, ctx, 'back:dist');
 }
 // long lists (> 3 pages) start with an A-Z / ا-ي index: first letter of the name without "ال"
 const LETTER_MIN = PAGE * 3;
@@ -697,8 +712,8 @@ function letterKeyboard(ctx, dist, sub, all) {
     kb.text(`${c} (${n.get(c)})`, `lt:${dist}:${sub || 0}:${encodeURIComponent(c)}:0`);
     if (i % 5 === 4) kb.row();
   });
-  kb.row().text(l.btnBack, sub ? 'back:sub' : 'back:dist').text(l.btnCancel, 'cancel');
-  return kb;
+  kb.row().text(l.btnCancel, 'cancel');
+  return navRow(kb, ctx, sub ? 'back:sub' : 'back:dist');
 }
 function placeKeyboard(ctx, dist, page, sub = '', letter = '') {
   const l = L(ctx);
@@ -723,7 +738,8 @@ function placeKeyboard(ctx, dist, page, sub = '', letter = '') {
     if (page < pages - 1) kb.text(l.btnNext, pg(page + 1));
     kb.row();
   }
-  kb.text(l.btnBack, letter ? `lt:${dist}:${sub || 0}` : sub ? 'back:sub' : 'back:dist').text(l.btnCancel, 'cancel');
+  kb.text(l.btnCancel, 'cancel');
+  navRow(kb, ctx, letter ? `lt:${dist}:${sub || 0}` : sub ? 'back:sub' : 'back:dist');
   return { kb, page: page + 1, pages };
 }
 function previewKeyboard(ctx, d) {
@@ -753,7 +769,8 @@ function previewKeyboard(ctx, d) {
     kb.row();
   }
   kb.text(l.btnCancel, 'cancel');
-  return kb;
+  const navBack = (d.mode === 'report' || d.mode === 'publish') ? 'back:details' : null;
+  return navRow(kb, ctx, navBack);
 }
 
 // ---------------------------------------------------------------- helpers
@@ -820,13 +837,11 @@ function vehicleCountKeyboard(ctx) {
   }
   kb.text(en ? '✍️ Other number' : '✍️ عدد آخر', 'vehc:custom').row();
   kb.text(L(ctx).btnCancel, 'cancel');
-  return kb;
+  return navRow(kb, ctx, 'back:kind');
 }
 function vehicleCountInputKeyboard(ctx) {
-  const en = langOf(ctx) === 'en';
-  return new InlineKeyboard()
-    .text(en ? '↩️ Preset counts' : '↩️ الأعداد الجاهزة', 'vehc:back')
-    .text(L(ctx).btnCancel, 'cancel');
+  const kb = new InlineKeyboard().text(L(ctx).btnCancel, 'cancel');
+  return navRow(kb, ctx, 'vehc:back');
 }
 async function askVehicleCount(ctx, d) {
   d.incursionKind = 'vehicles';
@@ -842,6 +857,7 @@ async function askMilitaryIncursionKind(ctx, d) {
     .text(en ? '🚙 Military vehicles' : '🚙 آليات عسكرية', 'mi:vehicles').row()
     .text(en ? '🚧 Military checkpoint' : '🚧 حاجز', 'mi:barrier').row()
     .text(L(ctx).btnCancel, 'cancel');
+  navRow(kb, ctx, null);
   await show(ctx, en ? 'Choose what the military incursion consists of:' : 'اختر ما يتكوّن منه التوغل العسكري:', kb);
 }
 async function askPatrolForm(ctx, d) {
@@ -851,6 +867,7 @@ async function askPatrolForm(ctx, d) {
     .text(en ? 'Single patrol' : 'دورية واحدة', 'pt:singular')
     .text(en ? 'Multiple patrols' : 'عدة دوريات', 'pt:plural').row()
     .text(L(ctx).btnCancel, 'cancel');
+  navRow(kb, ctx, null);
   await show(ctx, en ? 'Choose the patrol count:' : 'اختر عدد الدوريات:', kb);
 }
 async function askSignalPlatform(ctx, d) {
@@ -860,6 +877,7 @@ async function askSignalPlatform(ctx, d) {
     .text(en ? '🛩️ Drone' : '🛩️ مسيّرة', 'ss:uav').row()
     .text(en ? 'No platform specified' : 'بدون تحديد وسيلة الرصد', 'ss:none').row()
     .text(L(ctx).btnCancel, 'cancel');
+  navRow(kb, ctx, null);
   await show(ctx, en ? '📡 Signal sweep: choose the reported platform, or leave it unspecified.' : '📡 رصد/مسح الإشارة: اختر الوسيلة المذكورة في البلاغ، أو اتركها بلا تحديد.', kb);
 }
 async function askVehicleCountInput(ctx, d) {
@@ -869,6 +887,9 @@ async function askVehicleCountInput(ctx, d) {
 }
 
 async function askLocation(ctx, d) {
+  // Remember which question screen led here so the governorate screen's
+  // standard back row returns to it (BOT-BACK-STANDARD: back preserves input).
+  if (d.step && d.step !== 'gov') d.stepBack = d.step;
   d.step = 'gov';
   const en = langOf(ctx) === 'en';
   const head = d.adding ? (en ? `➕ <b>Add another area</b> (${(d.extra?.length || 0) + 1} selected so far)\n\n` : `➕ <b>إضافة منطقة أخرى</b> (المحدد حتى الآن: ${(d.extra?.length || 0) + 1})\n\n`) : '';
@@ -893,6 +914,7 @@ async function askBorder(ctx, d) {
   const kb = new InlineKeyboard();
   for (const [key, name] of Object.entries(BORDER_REGIONS)) kb.text(`🛂 ${en ? name.en : name.ar}`, `bsel:${key}`).row();
   kb.text(L(ctx).btnCancel, 'cancel');
+  navRow(kb, ctx, null);
   await show(ctx, en ? 'Choose the border section for this report:' : 'اختر الحدود المقصودة لهذا البلاغ:', kb);
 }
 async function askAerialMode(ctx, d) {
@@ -903,6 +925,7 @@ async function askAerialMode(ctx, d) {
     .text(en ? `${aircraft} Hovering over the area` : `${aircraft} تحليق فوق المنطقة`, 'airmode:over').row()
     .text(en ? `${aircraft} Heading to a specific area` : `${aircraft} باتجاه منطقة معينة`, 'airmode:toward').row();
   kb.text(L(ctx).btnCancel, 'cancel');
+  navRow(kb, ctx, 'ag:aerial');
   const prompt = en ? 'Choose the reported aerial activity.' : 'اختر نوع النشاط الجوي المرصود.';
   await show(ctx, prompt, kb);
 }
@@ -913,6 +936,7 @@ async function askHelicopterIntensity(ctx, d) {
     .text(en ? '🚁 One helicopter' : '🚁 مروحية واحدة', 'heli:intensity:normal').row()
     .text(en ? '🚁🚁 Intensive — two helicopters' : '🚁🚁 تحليق مكثف — مروحيتان', 'heli:intensity:high').row()
     .text(L(ctx).btnCancel, 'cancel');
+  navRow(kb, ctx, 'ag:aerial');
   await show(ctx, en ? 'Choose the observed helicopter activity:' : 'حدّد عدد المروحيات المرصودة:', kb);
 }
 async function askAirstrikeForm(ctx, d) {
@@ -922,6 +946,7 @@ async function askAirstrikeForm(ctx, d) {
     .text(en ? '💥 Airstrike (one)' : '💥 غارة جوية', 'as:singular').row()
     .text(en ? '💥 Airstrikes (multiple)' : '💥 غارات جوية', 'as:plural').row()
     .text(L(ctx).btnCancel, 'cancel');
+  navRow(kb, ctx, 'ag:strikes');
   await show(ctx, en ? 'Choose the airstrike wording:' : 'اختر صيغة البلاغ:', kb);
 }
 async function askFlightDirection(ctx, d) {
@@ -964,6 +989,7 @@ async function askFlightAircraft(ctx, d) {
   const kb = new InlineKeyboard();
   for (const [key, name] of Object.entries(FLIGHT_AIRCRAFT)) kb.text(`✈️ ${en ? name.en : name.ar}`, `flightair:${key}`).row();
   kb.text(L(ctx).btnCancel, 'cancel');
+  navRow(kb, ctx, null);
   await show(ctx, en ? 'Choose the aircraft type for this movement:' : 'اختر نوع الطائرة في بلاغ الحركة الجوية:', kb);
 }
 async function askCivilEmoji(ctx, d) {
@@ -977,6 +1003,7 @@ async function askCivilEmoji(ctx, d) {
   }
   if (i % 2) kb.row();
   kb.text(L(ctx).btnCancel, 'cancel');
+  navRow(kb, ctx, 'cv');
   await show(ctx, en ? 'Choose the icon for this civil alert:' : 'اختر الرمز الذي سيظهر مع هذا البلاغ المدني:', kb);
 }
 async function askPoliticalCategory(ctx, d) {
@@ -985,6 +1012,7 @@ async function askPoliticalCategory(ctx, d) {
   const kb = new InlineKeyboard();
   for (const [key, label] of Object.entries(POLITICAL_CATEGORIES)) kb.text([label.emoji, en ? label.en : label.ar].filter(Boolean).join(' '), `pcat:${key}`).row();
   kb.text(L(ctx).btnCancel, 'cancel');
+  navRow(kb, ctx, null);
   await show(ctx, en
     ? '🏛 <b>Political development</b>\n\nChoose the category. Opinions and analysis are not news.'
     : '🏛 <b>تطور سياسي</b>\n\nاختر الفئة. الرأي والتحليل ليسا خبراً.', kb);
@@ -1050,14 +1078,22 @@ async function afterLocation(ctx, d) {
   if (d.locationOnlyEdit) { delete d.locationOnlyEdit; return showPreview(ctx, d); }
   if (d.mode === 'active_edit') return showActiveEditForm(ctx, d);
   if (d.type === 'breaking' || d.details) return showPreview(ctx, d);
+  return showDetailsPrompt(ctx, d);
+}
+
+// The details prompt, shared by afterLocation, the preview's standard back
+// row and the resume entry — re-rendering it never clears what was typed.
+async function showDetailsPrompt(ctx, d) {
   d.step = 'details';
   if (d.type === 'road') {
     const en = langOf(ctx) === 'en';
-    const kb0 = new InlineKeyboard().text(L(ctx).btnSkip, 'skip').row().text(L(ctx).btnBack, 'back:gov').text(L(ctx).btnCancel, 'cancel');
+    const kb0 = new InlineKeyboard().text(L(ctx).btnSkip, 'skip').text(L(ctx).btnCancel, 'cancel');
+    navRow(kb0, ctx, 'back:gov');
     return show(ctx, en ? `<b>${esc(roadLabel(d.road, 'en'))}</b> — ${esc(locName(d.location, 'en'))}\n\n📝 Write a short description, e.g. <i>closed at the bridge entrance because of …</i>, or skip.` : `<b>${esc(roadLabel(d.road, 'ar'))}</b> — ${esc(locName(d.location, 'ar'))}\n\n📝 اكتب وصف مختصر، مثلاً: <i>مسكّر عند مدخل الجسر بسبب …</i> أو <i>في حاجز تفتيش وازدحام</i>، أو اضغط «تخطي».`, kb0);
   }
   const backKey = d.type === 'border' ? 'back:border' : d.type === 'air_movement' ? 'back:flight' : 'back:gov';
-  const kb = new InlineKeyboard().text(L(ctx).btnSkip, 'skip').row().text(L(ctx).btnBack, backKey).text(L(ctx).btnCancel, 'cancel');
+  const kb = new InlineKeyboard().text(L(ctx).btnSkip, 'skip').text(L(ctx).btnCancel, 'cancel');
+  navRow(kb, ctx, backKey);
   const detailsLocation = d.type === 'air_movement' && d.location?.scope === 'country'
     ? (langOf(ctx) === 'en' ? 'general direction (no place or map pin)' : 'اتجاه عام — بلا تحديد منطقة أو دبوس خريطة')
     : locName(d.location, langOf(ctx));
@@ -2349,11 +2385,13 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
       });
     }
   };
-  const home = async (ctx) => {
+  const home = async (ctx, keepSession = false) => {
     if (ctx.message) ctx.ras.keepInput = true; // cleanMenuMessages tracks and deletes this command itself
     await clearConvo(ctx);
     await cleanMenuMessages(ctx.api, role, ctx.chat?.id, ctx.message || ctx.callbackQuery?.message);
-    sessions.delete(sk(ctx));
+    // Navigation home PRESERVES an in-progress draft (the main menu offers
+    // «متابعة مسودتي الحالية»); only an explicit cancel wipes the session.
+    if (!keepSession) sessions.delete(sk(ctx));
     const l = L(ctx);
     const name = esc(ctx.from.first_name || '');
     const text = staff(ctx) ? `${l.welcomeAdmin(name)}\n\n${l.mainMenu}` : `${l.welcomeReport(name)}\n\n${l.publicMenu}`;
@@ -2424,12 +2462,12 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
   }));
 
   // -------- callbacks
-  bot.callbackQuery('home', async (ctx) => { activeMediaSessions.delete(sk(ctx)); await ctx.answerCallbackQuery(); await home(ctx); });
+  bot.callbackQuery('home', async (ctx) => { activeMediaSessions.delete(sk(ctx)); await ctx.answerCallbackQuery(); await home(ctx, true); });
   bot.callbackQuery('cancel', async (ctx) => { activeMediaSessions.delete(sk(ctx)); await ctx.answerCallbackQuery(L(ctx).cancelled); await home(ctx); });
   bot.callbackQuery('lang', async (ctx) => {
     store.setUserLang(ctx.from.id, langOf(ctx) === 'ar' ? 'en' : 'ar');
     await ctx.answerCallbackQuery(L(ctx).langSet);
-    await home(ctx);
+    await home(ctx, true);
   });
   // ---- statistics as an image (owner only): 24h / 7 days / 30 days
   const statsKb = (ctx, kind) => {
@@ -2646,7 +2684,9 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
     }
     const d = newDraft(ctx, type);
     if (type === 'breaking') {
-      await show(ctx, L(ctx).askBreaking, new InlineKeyboard().text(L(ctx).btnCancel, 'cancel'));
+      const kb = new InlineKeyboard().text(L(ctx).btnCancel, 'cancel');
+      navRow(kb, ctx, null);
+      await show(ctx, L(ctx).askBreaking, kb);
     } else if (type === 'political') {
       await askPoliticalCategory(ctx, d);
     } else if (type === 'airstrike') {
@@ -2959,11 +2999,17 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
   bot.callbackQuery('editdetails', needDraft(async (ctx, d) => {
     if (d.type === 'breaking') {
       d.step = 'text';
-      return show(ctx, L(ctx).askBreaking, new InlineKeyboard().text(L(ctx).btnCancel, 'cancel'));
+      const kb = new InlineKeyboard().text(L(ctx).btnCancel, 'cancel');
+      navRow(kb, ctx, 'preview');
+      return show(ctx, L(ctx).askBreaking, kb);
     }
+    // Snapshot the current details BEFORE clearing: the standard's back row
+    // must never silently lose what the user typed (restored by back:details).
+    if (d.details) d.detailsBackup = d.details;
     d.details = '';
     d.step = 'details';
-    const kb = new InlineKeyboard().text(L(ctx).btnSkip, 'skip').row().text(L(ctx).btnCancel, 'cancel');
+    const kb = new InlineKeyboard().text(L(ctx).btnSkip, 'skip').text(L(ctx).btnCancel, 'cancel');
+    navRow(kb, ctx, 'preview');
     await show(ctx, L(ctx).askDetails(`<b>${esc(draftTypeLabel(d, langOf(ctx)))}</b>`, esc(locName(d.location, langOf(ctx))), detailsExample(ctx, d)), kb);
   }));
   bot.callbackQuery('intense', needDraft(async (ctx, d) => {
@@ -2987,7 +3033,60 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
     if ((d.type === 'road' ? ROAD_DURATIONS : DURATIONS).includes(m)) d.ttlMin = m;
     await showPreview(ctx, d);
   }));
-  bot.callbackQuery('preview', needDraft((ctx, d) => showPreview(ctx, d)));
+  bot.callbackQuery('preview', needDraft((ctx, d) => {
+    // Arriving via the standard back row from edit-details: if nothing new
+    // was typed, restore the details that edit entry had set aside.
+    if (!d.details && d.detailsBackup) { d.details = d.detailsBackup; delete d.detailsBackup; }
+    return showPreview(ctx, d);
+  }));
+  // Standard back rows (BOT-BACK-STANDARD): one step back, input preserved.
+  bot.callbackQuery('back:kind', needDraft((ctx, d) => askMilitaryIncursionKind(ctx, d)));
+  bot.callbackQuery('back:details', needDraft((ctx, d) => (d.location ? showDetailsPrompt(ctx, d) : askLocation(ctx, d))));
+  const STEP_BACK_RENDER = {
+    flightmode: askAerialMode, helicopter_intensity: askHelicopterIntensity, airstrike_form: askAirstrikeForm,
+    vehicle_count: askVehicleCount, vehicle_count_input: askVehicleCount, patrol_form: askPatrolForm,
+    signal_platform: askSignalPlatform, political_location_mode: askPoliticalLocationMode, political_category: askPoliticalCategory,
+    border: askBorder, civilEmoji: askCivilEmoji, incursion_kind: askMilitaryIncursionKind, aircraft: askFlightAircraft,
+    flight: askFlightDirection, flight_destination: askFlightDestination,
+  };
+  bot.callbackQuery('back:step', needDraft((ctx, d) => {
+    const fn = STEP_BACK_RENDER[d.stepBack];
+    return fn ? fn(ctx, d) : askLocation(ctx, d);
+  }));
+  // «متابعة مسودتي الحالية»: re-render the screen the live session is on.
+  bot.callbackQuery('resume', needDraft(async (ctx, d) => {
+    await ctx.answerCallbackQuery();
+    switch (d.step) {
+      case 'preview': return showPreview(ctx, d);
+      case 'details': return showDetailsPrompt(ctx, d);
+      case 'text': {
+        const kb = new InlineKeyboard().text(L(ctx).btnCancel, 'cancel');
+        navRow(kb, ctx, null);
+        return show(ctx, L(ctx).askBreaking, kb);
+      }
+      case 'media': {
+        const kb = new InlineKeyboard().text(L(ctx).btnCancel, 'cancel');
+        navRow(kb, ctx, 'preview');
+        return show(ctx, L(ctx).askMedia, kb);
+      }
+      case 'flightmode': return askAerialMode(ctx, d);
+      case 'helicopter_intensity': return askHelicopterIntensity(ctx, d);
+      case 'airstrike_form': return askAirstrikeForm(ctx, d);
+      case 'incursion_kind': return askMilitaryIncursionKind(ctx, d);
+      case 'vehicle_count': return askVehicleCount(ctx, d);
+      case 'vehicle_count_input': return askVehicleCountInput(ctx, d);
+      case 'patrol_form': return askPatrolForm(ctx, d);
+      case 'signal_platform': return askSignalPlatform(ctx, d);
+      case 'border': return askBorder(ctx, d);
+      case 'civilEmoji': return askCivilEmoji(ctx, d);
+      case 'political_category': return askPoliticalCategory(ctx, d);
+      case 'political_location_mode': return askPoliticalLocationMode(ctx, d);
+      case 'aircraft': return askFlightAircraft(ctx, d);
+      case 'flight': return askFlightDirection(ctx, d);
+      case 'flight_destination': return askFlightDestination(ctx, d);
+      default: return askLocation(ctx, d);
+    }
+  }));
 
   bot.callbackQuery('save_edit', needDraft(async (ctx, d) => {
     if (!staff(ctx) || d.mode !== 'edit_published' || !d.publishedAlertId || d.type === 'road') return;
@@ -3005,7 +3104,9 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
   bot.callbackQuery('attachmedia', needDraft(async (ctx, d) => {
     if (d.mode === 'active_edit') return;
     d.step = 'media';
-    await show(ctx, L(ctx).askMedia, new InlineKeyboard().text(L(ctx).btnCancel, 'cancel').row().text(L(ctx).btnBack, 'preview'));
+    const kb = new InlineKeyboard().text(L(ctx).btnCancel, 'cancel');
+    navRow(kb, ctx, 'preview');
+    await show(ctx, L(ctx).askMedia, kb);
   }));
   bot.callbackQuery('removemedia', needDraft(async (ctx, d) => {
     if (d.mode === 'active_edit') return;
@@ -3030,7 +3131,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
       return showPreview(ctx, d);
     }
     sessions.delete(sk(ctx));
-    if (d.fromReport) await sendTransient(APIS[d.notifyVia] || APIS.report || ctx.api, d.fromReport.id, T[store.userLang(d.fromReport.id)].reportApprovedUser);
+    if (d.fromReport) await notifyReportApproved(APIS[d.notifyVia] || APIS.report || ctx.api, { from: d.fromReport }, r);
     const kb = new InlineKeyboard();
     if (config.publicUrl) kb.url(en ? '🗺 Open the map' : '🗺 افتح الخريطة', `${config.publicUrl}/${en ? 'en' : 'ar'}/#roads`).row();
     kb.text(en ? '🏁 End this road status' : '🏁 إنهاء حالة الطريق', 'rdx:' + r.id).row().text(L(ctx).btnHome, 'home');
@@ -3060,7 +3161,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
     const alert=result.alert;
     if(!alert||result.state!=='published'){await renderOutcome(result);return;}
     sessions.delete(sk(ctx));
-    if (d.fromReport) await sendTransient(APIS[d.notifyVia] || APIS.report || ctx.api, d.fromReport.id, T[store.userLang(d.fromReport.id)].reportApprovedUser);
+    if (d.fromReport) await notifyReportApproved(APIS[d.notifyVia] || APIS.report || ctx.api, { from: d.fromReport }, alert);
     const outcome = alert.channel_delivery?.status;
     if (outcome === 'confirmed' && alert.channel_message_id) {
       const finalization = await finalizeConfirmedPrivatePublication(ctx.api, ctx.chat.id, ctx.callbackQuery?.message?.message_id, alert);
@@ -3087,7 +3188,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
     // below. The report is already stored, so nothing can be lost, and one
     // slow reviewer must never leave the reporter on a frozen screen.
     await home(ctx);
-    await sendTransient(ctx.api, ctx.chat.id, L(ctx).reportSent);
+    await sendTransient(ctx.api, ctx.chat.id, `${L(ctx).reportSent}\n\n${draftSummary(d, langOf(ctx))}`);
     const reviewers = [...new Set([...config.ownerIds, ...store.state.editors])];
     for (const uid of reviewers) {
       const lang = store.userLang(uid) === 'en' ? 'en' : 'ar';
@@ -3117,6 +3218,21 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
         store.relayPut(`a:${uid}:${m.message_id}`, ctx.from.id);
       } catch { /* reviewer has not started the bot */ }
     }
+    // Receipt-time duplicate notice (رشيد's inventory, lightest form): the
+    // source check runs AFTER the receipt and the fanout — it never delays
+    // either. A likely match is stored on the report (the review card shows
+    // it) and the reporter gets one short follow-up notice.
+    verifyReportSources(rep.draft).then(async (result) => {
+      if (!result?.matches?.length) return;
+      const cur = store.reportGet(rid);
+      if (!cur) return; // already decided or withdrawn meanwhile
+      cur.verification = { ...result, status: 'done', by: 0 };
+      store.reportPut(rid, cur);
+      const lang = store.userLang(rep.from.id);
+      await sendTransient(ctx.api, rep.from.id, lang === 'en'
+        ? 'ℹ️ Note: our enabled sources may already cover this event — the team will check before publishing, so it is not posted twice.'
+        : 'ℹ️ ملاحظة: قد تكون مصادرنا المفعّلة غطّت هذا الحدث مسبقاً — سيراجع الفريق قبل النشر كي لا يتكرر.');
+    }).catch(() => {});
   }));
 
   bot.callbackQuery(/^rv:(\w+)$/, async (ctx) => {
@@ -3187,6 +3303,17 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
     if (rid) store.reportPut(rid, rep);
     if (notify) await sendTransient(notify, rep.from.id, T[store.userLang(rep.from.id)].reportHeldUser);
   };
+  // Approval notice to the reporter, with the live channel-post link when the
+  // publish produced one (رشيد's inventory: the notice used to be text-only
+  // even though the link was already known to the publisher).
+  const notifyReportApproved = async (notify, rep, alert) => {
+    if (!notify || !rep) return;
+    const lang = store.userLang(rep.from.id);
+    let text = T[lang].reportApprovedUser;
+    const ch = String(config.channel || '').replace(/^@/, '');
+    if (alert?.channel_message_id && ch) text += `\n🔗 https://t.me/${ch}/${alert.channel_message_id}`;
+    await sendTransient(notify, rep.from.id, text);
+  };
   bot.callbackQuery(/^r(ap|rj|bn|ed):(\w+)$/, async (ctx) => {
     if (!staff(ctx)) return ctx.answerCallbackQuery();
     const [, action, rid] = ctx.match;
@@ -3198,13 +3325,14 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
       if (store.reportDone(rid)) return vanish(ctx, en ? 'This report was already handled ✔️' : 'تمت معالجة هذا البلاغ مسبقاً ✔️');
       // truly unknown (older than 48 h or lost): keep the card visible so its content can be published by hand
       try { await ctx.answerCallbackQuery({ text: en ? 'This report is no longer available — publish it from the menu.' : 'هذا البلاغ لم يعد متاحاً — انشره يدوياً من القائمة.', show_alert: true }); } catch { /* ignore */ }
-      try { await ctx.editMessageReplyMarkup({ reply_markup: new InlineKeyboard().text(en ? '🏠 Menu' : '🏠 القائمة', 'home') }); } catch { /* ignore */ }
+      try { await ctx.editMessageReplyMarkup({ reply_markup: new InlineKeyboard().text(en ? '🏠 Menu' : '🏠 القائمة الرئيسية', 'home') }); } catch { /* ignore */ }
       return;
     }
     const notify = APIS[rep.via] || APIS.report || ctx.api;
     if (action === 'ap') {
+      let publishedAlert = null;
       try {
-        await publishDraft(ctx.api, rep.draft, { id: rep.from.id, name: rep.from.first_name, approvedBy: ctx.from.id });
+        publishedAlert = await publishDraft(ctx.api, rep.draft, { id: rep.from.id, name: rep.from.first_name, approvedBy: ctx.from.id });
       } catch (e) {
         store.reportRestore(rid, rep); // nothing lost: the reviewer can tap again
         if (e?.name === 'MissingCardLocationError') await notifyReporterHeld(rep, rid, notify);
@@ -3214,7 +3342,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
       }
       await closeReport(ctx, rep, true);
       await vanish(ctx, L(ctx).reportApproved(ctx.from.first_name || ''));
-      await sendTransient(notify, rep.from.id, T[store.userLang(rep.from.id)].reportApprovedUser);
+      await notifyReportApproved(notify, rep, publishedAlert);
     } else if (action === 'ed') {
       // Load the report into this editor's publishing session so it can be adjusted first.
       await ctx.answerCallbackQuery();
@@ -3253,7 +3381,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
       ...held.map((d) => ({ kind: 'held', ts: d.editorialHoldAt || d.created || d.ts || 0, d })),
     ].sort((a, b) => a.ts - b.ts);
     if (!items.length) {
-      return show(ctx, en ? '📥 <b>Pending reports</b>\n\nNothing is waiting for a decision.' : '📥 <b>البلاغات المعلّقة</b>\n\nلا شيء ينتظر قراراً.', new InlineKeyboard().text(en ? '🏠 Menu' : '🏠 القائمة', 'home'));
+      return show(ctx, en ? '📥 <b>Pending reports</b>\n\nNothing is waiting for a decision.' : '📥 <b>البلاغات المعلّقة</b>\n\nلا شيء ينتظر قراراً.', new InlineKeyboard().text(en ? '🏠 Menu' : '🏠 القائمة الرئيسية', 'home'));
     }
     const kb = new InlineKeyboard();
     for (const item of items.slice(0, 12)) {
@@ -3267,7 +3395,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
         kb.text(`📰 ${headline} — ⛔ ${holdReasonLabel(item.d.editorialHoldReason, lang)} — ${waitingAge(item.ts, lang)}`, 'nhd:' + item.d.id).row();
       }
     }
-    kb.text(en ? '🏠 Menu' : '🏠 القائمة', 'home');
+    kb.text(en ? '🏠 Menu' : '🏠 القائمة الرئيسية', 'home');
     const lines = [
       en ? `📥 <b>Pending reports (${items.length})</b>` : `📥 <b>البلاغات المعلّقة (${items.length})</b>`,
       en ? `Public reports: ${reports.length} · Held monitor drafts: ${held.length}` : `بلاغات الجمهور: ${reports.length} · مسودات رصد محبوسة: ${held.length}`,
@@ -3280,6 +3408,64 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
     if (!staff(ctx)) return ctx.answerCallbackQuery();
     await ctx.answerCallbackQuery();
     return showPendingInbox(ctx);
+  });
+  // «بلاغاتي» (رشيد's inventory): the reporter's own pending reports with
+  // their waiting age and a withdraw button each. Decided reports leave this
+  // list — the store keeps no per-reporter outcome record, so nothing here
+  // claims an approve/reject the data cannot prove.
+  const showMyReports = async (ctx) => {
+    const lang = langOf(ctx);
+    const en = lang === 'en';
+    const mine = store.reportsList().filter(([, rep]) => rep.from?.id === ctx.from.id);
+    const kb = new InlineKeyboard();
+    if (!mine.length) {
+      kb.text(L(ctx).btnHome, 'home');
+      return show(ctx, en ? '📋 <b>My reports</b>\n\nNo reports are awaiting review right now. Decided reports leave this list.' : '📋 <b>بلاغاتي</b>\n\nلا بلاغات بانتظار المراجعة الآن. البلاغات المحسومة تخرج من هذه القائمة.', kb);
+    }
+    const lines = [en ? `📋 <b>My reports (${mine.length})</b>` : `📋 <b>بلاغاتي (${mine.length})</b>`, ''];
+    for (const [rid, rep] of mine.slice(0, 10)) {
+      lines.push(`• ${draftSummary(rep.draft, lang).split('\n')[0]} — ${en ? '⏳ awaiting review' : '⏳ قيد المراجعة'} (${waitingAge(rep.created, lang)})`);
+      kb.text(en ? '↩️ Withdraw this report' : '↩️ سحب هذا البلاغ', 'mywd:' + rid).row();
+    }
+    if (mine.length > 10) lines.push(en ? `<i>… and ${mine.length - 10} more.</i>` : `<i>… و${mine.length - 10} بلاغات أخرى.</i>`);
+    kb.text(L(ctx).btnHome, 'home');
+    return show(ctx, lines.join('\n'), kb);
+  };
+  bot.callbackQuery('myrep', async (ctx) => { await ctx.answerCallbackQuery(); return showMyReports(ctx); });
+  bot.callbackQuery(/^mywd:(\w+)$/, async (ctx) => {
+    const rid = ctx.match[1];
+    const rep = store.reportGet(rid);
+    if (!rep || rep.from?.id !== ctx.from.id) {
+      try { await ctx.answerCallbackQuery({ text: langOf(ctx) === 'en' ? 'This report is no longer pending.' : 'هذا البلاغ لم يعد معلّقاً.', show_alert: true }); } catch { /* ignore */ }
+      return showMyReports(ctx);
+    }
+    const withdrawn = store.reportWithdraw(rid);
+    if (withdrawn) await closeReport(ctx, withdrawn);
+    try { await ctx.answerCallbackQuery({ text: langOf(ctx) === 'en' ? '↩️ Report withdrawn' : '↩️ سُحب البلاغ' }); } catch { /* ignore */ }
+    return showMyReports(ctx);
+  });
+  // Banned reporters (owner): the store keeps bare numeric ids only, so the
+  // list shows ids; each row carries its unban button (no unban path existed).
+  const showBanned = async (ctx) => {
+    const en = langOf(ctx) === 'en';
+    const ids = store.state.banned || [];
+    const kb = new InlineKeyboard();
+    for (const id of ids.slice(0, 15)) kb.text(`🚫 ${id}`, 'noop').text(en ? 'Unban' : 'رفع الحظر', 'unban:' + id).row();
+    kb.text(L(ctx).btnHome, 'home');
+    return show(ctx, ids.length
+      ? (en ? `🚫 <b>Banned reporters (${ids.length})</b>\n\nIds only — no names are stored for banned accounts.` : `🚫 <b>المحظورون (${ids.length})</b>\n\nالمعرّفات الرقمية فقط — لا تُحفظ أسماء للمحظورين.`)
+      : (en ? '🚫 <b>Banned reporters</b>\n\nNobody is banned.' : '🚫 <b>المحظورون</b>\n\nلا أحد محظور.'), kb);
+  };
+  bot.callbackQuery('banned', async (ctx) => {
+    if (!owner(ctx)) return ctx.answerCallbackQuery();
+    await ctx.answerCallbackQuery();
+    return showBanned(ctx);
+  });
+  bot.callbackQuery(/^unban:(\d+)$/, async (ctx) => {
+    if (!owner(ctx)) return ctx.answerCallbackQuery();
+    store.unban(Number(ctx.match[1]));
+    try { await ctx.answerCallbackQuery({ text: langOf(ctx) === 'en' ? '✅ Unbanned' : '✅ رُفع الحظر' }); } catch { /* ignore */ }
+    return showBanned(ctx);
   });
   // One-tap decisions from the list itself (same claim/publish/close core as
   // the review card's rap:/rrj: buttons; the list then redraws in place).
@@ -3295,8 +3481,9 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
     }
     const notify = APIS[rep.via] || APIS.report || ctx.api;
     if (kind === 'a') {
+      let publishedAlert = null;
       try {
-        await publishDraft(ctx.api, rep.draft, { id: rep.from.id, name: rep.from.first_name, approvedBy: ctx.from.id });
+        publishedAlert = await publishDraft(ctx.api, rep.draft, { id: rep.from.id, name: rep.from.first_name, approvedBy: ctx.from.id });
       } catch (e) {
         store.reportRestore(rid, rep); // nothing lost: it stays in the list
         if (e?.name === 'MissingCardLocationError') await notifyReporterHeld(rep, rid, notify);
@@ -3305,7 +3492,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
         return showPendingInbox(ctx);
       }
       await closeReport(ctx, rep, true);
-      await sendTransient(notify, rep.from.id, T[store.userLang(rep.from.id)].reportApprovedUser);
+      await notifyReportApproved(notify, rep, publishedAlert);
       try { await ctx.answerCallbackQuery({ text: en ? '✅ Approved & published' : '✅ اعتُمد ونُشر' }); } catch { /* ignore */ }
     } else {
       await closeReport(ctx, rep, true);
@@ -3324,7 +3511,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
     await ctx.answerCallbackQuery();
     const lang = langOf(ctx);
     const kb = newsCardKb(d, lang, ctx.chat.id);
-    kb.row().text(lang === 'en' ? '↩️ All pending reports' : '↩️ كل البلاغات المعلّقة', 'rpend').text(lang === 'en' ? '🏠 Menu' : '🏠 القائمة', 'home');
+    kb.row().text(lang === 'en' ? '‹ Back' : '‹ رجوع', 'rpend').text(lang === 'en' ? '🏠 Menu' : '🏠 القائمة الرئيسية', 'home');
     await show(ctx, newsCardText(d, lang), kb);
   });
   bot.callbackQuery(/^rpo:(\w+)$/, async (ctx) => {
@@ -3339,7 +3526,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
     await ctx.answerCallbackQuery();
     const lang = langOf(ctx);
     const kb = reportReviewKeyboard(lang, rid);
-    kb.row().text(lang === 'en' ? '↩️ All pending reports' : '↩️ كل البلاغات المعلّقة', 'rpend').text(lang === 'en' ? '🏠 Menu' : '🏠 القائمة', 'home');
+    kb.row().text(lang === 'en' ? '‹ Back' : '‹ رجوع', 'rpend').text(lang === 'en' ? '🏠 Menu' : '🏠 القائمة الرئيسية', 'home');
     await show(ctx, reportCardText(rep, lang), kb);
   });
   const activeEditKeyboard = (ctx, d = null) => {
@@ -3597,7 +3784,27 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
       return show(ctx, L(ctx).mediaMapAdded, resultKeyboard(ctx, current).row().text(L(ctx).btnBack, 'active'));
     }
     const d = getDraft(ctx);
-    if (!d || d.step !== 'media' || d.mode === 'active_edit') return;
+    if (!d || d.mode === 'active_edit') {
+      // Media with no live draft used to drop SILENTLY (رشيد's inventory):
+      // answer with guidance instead of swallowing it.
+      if (ctx.chat?.type === 'private') {
+        try { await ctx.reply(langOf(ctx) === 'en' ? '📎 Start a report first, then attach the photo or video at the media step — media sent on its own is not kept.' : '📎 ابدأ بلاغاً أولاً، ثم أرفق الصورة أو الفيديو في خطوة الوسائط — الوسائط المرسلة وحدها لا تُحفظ.'); } catch { /* ignore */ }
+      }
+      return;
+    }
+    if (d.step !== 'media') {
+      // Media arriving at the details step is accepted onto the draft; at any
+      // other step the reporter is guided to the media step, never silence.
+      if (d.step === 'details' || d.step === 'preview') {
+        d.media_items = mergeAlertMediaItems(Array.isArray(d.media_items) && d.media_items.length ? d.media_items : d.media, media, { replaceSameType: true });
+        d.media = d.media_items[0];
+        if (d.step === 'preview') return showPreview(ctx, d);
+        try { await ctx.reply(L(ctx).mediaSaved); } catch { /* ignore */ }
+        return;
+      }
+      try { await ctx.reply(langOf(ctx) === 'en' ? '📎 Media is attached at the media step near the end of the report — keep it ready and attach it there.' : '📎 تُرفق الوسائط في خطوة الوسائط قرب نهاية البلاغ — جهّزها وأرفقها هناك.'); } catch { /* ignore */ }
+      return;
+    }
     d.media_items = mergeAlertMediaItems(Array.isArray(d.media_items) && d.media_items.length ? d.media_items : d.media, media, { replaceSameType: true });
     d.media = d.media_items[0];
     return showPreview(ctx, d);
@@ -3614,7 +3821,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
     const l = L(ctx);
     if (d.mode === 'active_edit' && ['edit_title', 'edit_details'].includes(d.step)) {
       if (d.step === 'edit_title') { if (!text || text.length > 120) return ctx.reply(langOf(ctx) === 'en' ? 'Please send a headline up to 120 characters.' : 'أرسل عنواناً لا يتجاوز 120 حرفاً.'); d.editTitle = text; }
-      else { d.details = text === '-' ? '' : text; }
+      else { d.details = text === '-' ? '' : text; delete d.detailsBackup; }
       d.step = 'edit_menu'; return showActiveEditForm(ctx, d);
     }
     if (d.step === 'vehicle_count_input') {
@@ -3633,6 +3840,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
     }
     if (d.step === 'details') {
       d.details = text;
+      delete d.detailsBackup;
       return showPreview(ctx, d);
     }
     if (d.step === 'label' && d.mode !== 'report') {

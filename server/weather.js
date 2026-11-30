@@ -191,8 +191,8 @@ async function publish(item, toChannel) {
 // ---------------------------------------------------------------- owner cards
 const isEnUid = (uid) => store.userLang?.(uid) === 'en';
 const cardKb = (it, en = false) => (it.pub
-  ? new InlineKeyboard().text(en ? '🗑 Delete the warning' : '🗑 حذف التحذير', `wx:d:${it.id}`)
-  : new InlineKeyboard().text(en ? '📢 Map + channel' : '📢 الخريطة + القناة', `wx:c:${it.id}`).row().text(en ? '🗺 Map only' : '🗺 الخريطة فقط', `wx:m:${it.id}`).text(en ? '❌ Ignore' : '❌ تجاهل', `wx:x:${it.id}`));
+  ? new InlineKeyboard().text(en ? '🗑 Delete the warning' : '🗑 حذف التحذير', `wx:d:${it.id}`).row().text(en ? '🏠 Main menu' : '🏠 القائمة الرئيسية', 'home')
+  : new InlineKeyboard().text(en ? '📢 Map + channel' : '📢 الخريطة + القناة', `wx:c:${it.id}`).row().text(en ? '🗺 Map only' : '🗺 الخريطة فقط', `wx:m:${it.id}`).text(en ? '❌ Ignore' : '❌ تجاهل', `wx:x:${it.id}`).row().text(en ? '🏠 Main menu' : '🏠 القائمة الرئيسية', 'home'));
 function cardText(it, en = false) {
   const alert = it.alertId ? store.getAlert(it.alertId) : null;
   const duration = it.pub ? actualDuration(alert, en) : durationLabel(store.autoDeleteHours, en);

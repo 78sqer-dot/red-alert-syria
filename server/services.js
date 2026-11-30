@@ -235,7 +235,8 @@ const powerCardKb = (p) => new InlineKeyboard()
   .text('✅ نشر على الموقع', `pw:s:${p.id}`).row()
   .text('📢 الموقع + القناة', `pw:c:${p.id}`).row()
   .text('✏️ تعديل النص', `pw:e:${p.id}`).text('🗺 المحافظة', `pw:g:${p.id}`).row()
-  .text('❌ تجاهل', `pw:x:${p.id}`);
+  .text('❌ تجاهل', `pw:x:${p.id}`).row()
+  .text('🏠 القائمة الرئيسية', 'home');
 async function sendPowerCard(p) {
   const api = R.H?.apis().admin;
   if (!api) return;

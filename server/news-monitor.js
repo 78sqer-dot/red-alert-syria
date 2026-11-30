@@ -776,7 +776,7 @@ export function cardText(d, lang = 'ar') {
   return lines.join('\n');
 }
 export function cardKb(d, lang = 'ar', chatId = null) {
-  if(d.status==='publishing'||d.nativeReview?.result==='published-backup-unverified')return new InlineKeyboard().text(tr(lang,'🔎 تحقق من سجل القناة','🔎 Check channel records'),'nw:c:'+d.id);
+  if(d.status==='publishing'||d.nativeReview?.result==='published-backup-unverified')return new InlineKeyboard().text(tr(lang,'🔎 تحقق من سجل القناة','🔎 Check channel records'),'nw:c:'+d.id).row().text(tr(lang,'🏠 القائمة الرئيسية','🏠 Main menu'),'home');
   const kb = new InlineKeyboard()
     .text(tr(lang, '✅ نشر', '✅ Publish'), 'nw:p:' + d.id).text(tr(lang, '❌ تجاهل', '❌ Ignore'), 'nw:x:' + d.id).row()
     .text(tr(lang, '🏷 تغيير نوع هذا الخبر', '🏷 Change this story’s type'), 'nw:t:' + d.id).text(tr(lang, '✏️ تعديل قبل النشر', '✏️ Edit first'), 'nw:e:' + d.id).row()
@@ -795,6 +795,9 @@ export function cardKb(d, lang = 'ar', chatId = null) {
   // Telegram refuses a whole message when one button has an empty text: the extra row only for drones
   if (d.type === 'uav') kb.row().text(intenseLabel(d, lang), 'nw:i:' + d.id);
   if (d.type === 'helicopter') kb.row().text(helicopterLabel(d, lang), 'nw:hi:' + d.id);
+  // Manual hold (non-destructive, unlike Ignore) + the standard home row last.
+  kb.row().text(tr(lang, '⏸ حجز للمراجعة', '⏸ Hold for review'), 'nw:h:' + d.id);
+  kb.row().text(tr(lang, '🏠 القائمة الرئيسية', '🏠 Main menu'), 'home');
   return kb;
 }
 function rewritePreviewText(d, lang = 'ar') {
@@ -1066,6 +1069,7 @@ function channelCheckKeyboard(d, duplicate, lang = 'ar') {
     kb.text(tr(lang, '✅ نشر الخبر', '✅ Publish this story'), 'nw:p:' + d.id);
     kb.text(tr(lang, '❌ تجاهل', '❌ Ignore'), 'nw:x:' + d.id);
   }
+  kb.row().text(tr(lang, '‹ رجوع', '‹ Back'), 'nw:b:' + d.id).text(tr(lang, '🏠 القائمة الرئيسية', '🏠 Main menu'), 'home');
   return kb;
 }
 function knownDuplicateDraft(d, { publishedOnly = false } = {}) {
@@ -2503,7 +2507,7 @@ export function registerNewsTools(bot, h) {
     await toast(ctx, '');
     return h.loadPublishedDraft(ctx, toBotDraft(latest), d.alertId);
   });
-  bot.callbackQuery(/^nw:(p|x|t|b|e|l):(\w+)$/, async (ctx) => {
+  bot.callbackQuery(/^nw:(p|x|t|b|e|l|h):(\w+)$/, async (ctx) => {
     if (!staff(ctx)) return toast(ctx, '');
     const [, act, id] = ctx.match;
     const d = await timedStage('news.find',()=>findDraft(id));
@@ -2515,6 +2519,20 @@ export function registerNewsTools(bot, h) {
       return;
     }
     if(['t','e','l'].includes(act))await holdAutoForEdit(d,ctx,act);
+    if (act === 'h') {
+      // Manual hold for review: the draft stays pending with its card alive —
+      // unlike Ignore, nothing is closed or deleted, and no sweep lifts a
+      // 'manual-hold' (the backlog sweep only lifts hybrid/snapshot holds).
+      if (d.status !== 'pending') return toast(ctx, '');
+      await holdAutoForEdit(d, ctx, 'hold');
+      d.editorialHold = true;
+      d.editorialHoldReason = 'manual-hold';
+      d.editorialHoldAt = Date.now();
+      save();
+      if (store.backup && config.telegramBackup) await store.flushBackup(true);
+      await refreshCards(d);
+      return toast(ctx, t(ctx, '⏸ حُجزت للمراجعة — بقيت معلّقة ولن تُنشر تلقائياً', '⏸ Held for review — it stays pending and will not auto-publish'));
+    }
     if (act === 't') { await toast(ctx, ''); try { await ctx.editMessageReplyMarkup({ reply_markup: typeKb(d, h.langOf(ctx)) }); } catch { /* ignore */ } return; }
     if (act === 'b') { await toast(ctx, ''); try { await ctx.editMessageReplyMarkup({ reply_markup: cardKb(d, h.langOf(ctx), ctx.from.id) }); } catch { /* ignore */ } return; }
     if (d.status === 'publishing' || d.nativeReview?.result === 'published-backup-unverified') { await refreshCards(d); return toast(ctx, publicationOutcome(d,h.langOf(ctx)),true); }
@@ -2752,6 +2770,7 @@ export function registerNewsTools(bot, h) {
       .text(`🌙 ${t(ctx, 'هدوء الليل والملخص', 'Quiet hours and summary')}: ${n.night.on ? `✅ ${n.night.from}–${n.night.to}` : '⏸'}`, 'nws:ng').row()
       .text(t(ctx, '🧪 إرسال مسودة تجريبية', '🧪 Send a test draft'), 'nws:test').row()
       .text(t(ctx, '📊 تشخيص الرصد', '📊 Monitor diagnostics'), 'nws:diag').row()
+      .text(`${t(ctx, '📥 مسودات الرصد المعلّقة', '📥 Pending monitor drafts')} (${Object.values(n.drafts).filter((d) => d.status === 'pending' && !d.test).length})`, 'nws:pend').row()
       .text(t(ctx, '🔄 تحديث', '🔄 Refresh'), 'nws').text(t(ctx, '🏠 القائمة', '🏠 Menu'), 'home');
   };
   const srcText = (ctx) => {
@@ -2853,6 +2872,23 @@ export function registerNewsTools(bot, h) {
   });
   bot.callbackQuery('nws', (ctx) => onlyOwner(ctx, async () => { await toast(ctx, ''); await showMain(ctx); }));
   bot.callbackQuery('nws:diag', (ctx) => onlyOwner(ctx, async () => { await toast(ctx, ''); await showDiag(ctx); }));
+  bot.callbackQuery('nws:pend', (ctx) => onlyOwner(ctx, async () => {
+    await toast(ctx, '');
+    const en = h.langOf(ctx) === 'en';
+    const pending = Object.values(newsState().drafts)
+      .filter((d) => d.status === 'pending' && !d.test)
+      .sort((a, b) => (a.ts || a.created) - (b.ts || b.created));
+    if (!pending.length) { await ctx.reply(en ? '📥 No pending monitor drafts.' : '📥 لا مسودات رصد معلّقة.'); return; }
+    const lines = [en ? '📥 <b>Pending monitor drafts</b> (oldest first)' : '📥 <b>مسودات الرصد المعلّقة</b> (الأقدم أولاً)', ''];
+    for (const d of pending.slice(0, 20)) {
+      lines.push(`• ${esc(String(d.headline || '').slice(0, 70))}${d.editorialHold ? (en ? ` — ⏸ held: ${esc(d.editorialHoldReason || '')}` : ` — ⏸ محجوزة: ${esc(d.editorialHoldReason || '')}`) : ''}`);
+    }
+    if (pending.length > 20) lines.push(en ? `… and ${pending.length - 20} more` : `… و${pending.length - 20} أخرى`);
+    const kb = new InlineKeyboard();
+    for (const d of pending.slice(0, 10)) kb.text(`📄 ${String(d.headline || '').slice(0, 34)}`, 'nhd:' + d.id).row();
+    kb.text(en ? '🏠 Main menu' : '🏠 القائمة الرئيسية', 'home');
+    await ctx.reply(lines.join('\n'), { parse_mode: 'HTML', reply_markup: kb });
+  }));
   bot.callbackQuery(/^nws:(on|off)$/, (ctx) => onlyOwner(ctx, async () => {
     const n = newsState(); n.on = ctx.match[1] === 'on';
     if (n.on) { n.last = {}; R.queue = []; } // resume from "now": nothing old floods in after a pause

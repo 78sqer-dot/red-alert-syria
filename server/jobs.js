@@ -778,6 +778,10 @@ function locGovKeyboard(en, prefix) {
     kb.text((en ? g.en : g.ar).slice(0, 54), `${prefix}:g:${g.code}`);
     if (i % 2 === 1 || i === governorates.length - 1) kb.row();
   });
+  // The public intake's first step previously had NO exit row at all
+  // (BOT-BACK-STANDARD): cancel + the home row close it. Admin prefixes get
+  // their own back rows from their callers and are untouched here.
+  if (prefix === 'j:loc') kb.text(en ? '✖️ Cancel' : '✖️ إلغاء', 'j:cancel').row().text(en ? '🏠 Main menu' : '🏠 القائمة الرئيسية', 'home');
   return kb;
 }
 function locDistrictKeyboard(en, prefix, govCode, withGovernorate = false) {
@@ -804,10 +808,12 @@ function locPlaceKeyboard(en, prefix, govCode, distCode, page = 0, admin = false
     if (p + 1 < pages) kb.text(en ? 'Next ›' : 'التالي ›', `${prefix}:p:${distCode}:${p + 1}`);
     kb.row();
   }
-  kb.text(en ? '↩️ Districts' : '↩️ الأقضية', `${prefix}:back:dist:${govCode}`).row();
-  return admin
-    ? kb.text(en ? '↩️ Review card' : '↩️ بطاقة المراجعة', `${prefix}:back:card`)
-    : kb.text(en ? 'Cancel' : 'إلغاء', 'j:cancel');
+  if (admin) {
+    kb.text(en ? '‹ Back' : '‹ رجوع', `${prefix}:back:dist:${govCode}`).row();
+    return kb.text(en ? '↩️ Review card' : '↩️ بطاقة المراجعة', `${prefix}:back:card`);
+  }
+  kb.text(en ? '✖️ Cancel' : '✖️ إلغاء', 'j:cancel').row();
+  return kb.text(en ? '‹ Back' : '‹ رجوع', `${prefix}:back:dist:${govCode}`).text(en ? '🏠 Main menu' : '🏠 القائمة الرئيسية', 'home');
 }
 function employerGovText(en) {
   return en ? '<b>Choose the Syrian governorate where the job is located</b>\n\nThe place is selected from the project’s verified Syrian geography list.' : '<b>اختر المحافظة السورية التي تقع فيها الوظيفة</b>\n\nسنحدد المكان من قائمة المدن والبلدات المعتمدة في بيانات المشروع.';
@@ -827,7 +833,9 @@ function promptText(en, location) {
     : `<b>طلب نشر وظيفة</b>\n📍 <b>الموقع المحدد:</b> ${esc(selected || '')}\n\nأرسل التفاصيل برسالة واحدة: المسمّى الوظيفي، جهة العمل (اختياري)، المهام والشروط، طريقة التقديم أو التواصل، والراتب أو آخر موعد إن وُجد. سيصل الطلب للمالك للموافقة قبل ظهوره على الموقع.`;
 }
 function promptKeyboard(en) {
-  return new InlineKeyboard().text(en ? '📍 Change location' : '📍 تغيير الموقع', 'j:loc:change').text(en ? 'Cancel' : 'إلغاء', 'j:cancel');
+  return new InlineKeyboard()
+    .text(en ? '📍 Change location' : '📍 تغيير الموقع', 'j:loc:change').text(en ? '✖️ Cancel' : '✖️ إلغاء', 'j:cancel').row()
+    .text(en ? '‹ Back' : '‹ رجوع', 'j:loc:back:place').text(en ? '🏠 Main menu' : '🏠 القائمة الرئيسية', 'home');
 }
 async function editIntakeScreen(ctx, intake, text, keyboard) {
   const opts = { parse_mode: 'HTML', reply_markup: keyboard, link_preview_options: { is_disabled: true } };
@@ -1041,14 +1049,14 @@ export function registerJobsTools(bot, h, role = 'admin') {
         const gov = getGov(a); if (!gov) return toast(ctx, en ? 'Governorate not found' : 'المحافظة غير موجودة');
         intake.pickerGov = gov.code; intake.step = 'district'; saveJobs();
         const kb = locDistrictKeyboard(en, 'j:loc', gov.code, true).row()
-          .text(en ? '↩️ Governorates' : '↩️ المحافظات', 'j:loc:back:gov').row()
-          .text(en ? 'Cancel' : 'إلغاء', 'j:cancel');
+          .text(en ? '✖️ Cancel' : '✖️ إلغاء', 'j:cancel').row()
+          .text(en ? '‹ Back' : '‹ رجوع', 'j:loc:back:gov').text(en ? '🏠 Main menu' : '🏠 القائمة الرئيسية', 'home');
         return editIntakeScreen(ctx, intake, employerDistrictText(en, gov.code), kb);
       }
       if (op === 'govonly') {
         if (String(a) !== String(intake.pickerGov)) return toast(ctx, en ? 'Choose a governorate first' : 'اختر المحافظة أولاً');
         const location = locationForGovernorate(a); if (!location) return toast(ctx, en ? 'Governorate not found' : 'المحافظة غير موجودة');
-        intake.location = location; intake.step = 'details'; delete intake.pickerGov; delete intake.pickerDist;
+        intake.location = location; intake.step = 'details';
         return editIntakeScreen(ctx, intake, promptText(en, location), promptKeyboard(en));
       }
       if (op === 'd') {
@@ -1065,8 +1073,22 @@ export function registerJobsTools(bot, h, role = 'admin') {
         const place = getPlace(Number(a));
         if (!place || String(place.gov) !== String(intake.pickerGov) || String(place.dist) !== String(intake.pickerDist)) return toast(ctx, en ? 'Place does not match the selection' : 'الموقع لا يطابق الاختيار');
         const location = locationForPlace(place.id, intake.pickerGov); if (!location) return toast(ctx, en ? 'Place not found' : 'الموقع غير موجود');
-        intake.location = location; intake.step = 'details'; delete intake.pickerGov; delete intake.pickerDist;
+        intake.location = location; intake.step = 'details';
         return editIntakeScreen(ctx, intake, promptText(en, location), promptKeyboard(en));
+      }
+      if (op === 'back' && a === 'place') {
+        // The details screen's standard back: return to the place step (or
+        // the district step for a governorate-wide vacancy). The picker state
+        // is kept when entering details precisely so this can re-render.
+        if (intake.pickerDist) {
+          intake.step = 'place';
+          return editIntakeScreen(ctx, intake, employerPlaceText(en, intake.pickerDist), locPlaceKeyboard(en, 'j:loc', intake.pickerGov, intake.pickerDist, 0));
+        }
+        intake.step = 'district';
+        const kb = locDistrictKeyboard(en, 'j:loc', intake.pickerGov, true).row()
+          .text(en ? '✖️ Cancel' : '✖️ إلغاء', 'j:cancel').row()
+          .text(en ? '‹ Back' : '‹ رجوع', 'j:loc:back:gov').text(en ? '🏠 Main menu' : '🏠 القائمة الرئيسية', 'home');
+        return editIntakeScreen(ctx, intake, employerDistrictText(en, intake.pickerGov), kb);
       }
       if (op === 'noop') return toast(ctx, '');
       if (op === 'back' && a === 'gov') {
@@ -1078,8 +1100,8 @@ export function registerJobsTools(bot, h, role = 'admin') {
         if (govCode !== String(intake.pickerGov)) return toast(ctx, en ? 'Choose a governorate first' : 'اختر المحافظة أولاً');
         intake.step = 'district';
         const kb = locDistrictKeyboard(en, 'j:loc', govCode, true).row()
-          .text(en ? '↩️ Governorates' : '↩️ المحافظات', 'j:loc:back:gov').row()
-          .text(en ? 'Cancel' : 'إلغاء', 'j:cancel');
+          .text(en ? '✖️ Cancel' : '✖️ إلغاء', 'j:cancel').row()
+          .text(en ? '‹ Back' : '‹ رجوع', 'j:loc:back:gov').text(en ? '🏠 Main menu' : '🏠 القائمة الرئيسية', 'home');
         return editIntakeScreen(ctx, intake, employerDistrictText(en, govCode), kb);
       }
       return toast(ctx, '');

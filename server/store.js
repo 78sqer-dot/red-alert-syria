@@ -448,6 +448,16 @@ class Store extends EventEmitter {
     this.persist();
     return rep;
   }
+  /** Withdrawn by its own reporter: the same claim-once removal as a decision, with an honest audit label. */
+  reportWithdraw(rid) {
+    const rep = this.state.reports?.[rid];
+    if (!rep || this.reportDone(rid) || rep.reviewOperation) return null;
+    delete this.state.reports[rid];
+    (this.state.reportsDone ||= {})[rid] = Date.now();
+    (this.state.reportsAudit ||= {})[rid] = { at: Date.now(), result: 'withdrawn-by-reporter', draft: rep.draft };
+    this.persist();
+    return rep;
+  }
   /** Undo a claim when publishing failed, so the reviewer can try again. */
   reportRestore(rid, rep) {
     delete this.state.reportsDone?.[rid];
@@ -793,6 +803,11 @@ class Store extends EventEmitter {
   ban(id) {
     id = Number(id);
     if (!this.state.banned.includes(id)) this.state.banned.push(id);
+    this.persist();
+  }
+
+  unban(id) {
+    this.state.banned = this.state.banned.filter((x) => x !== Number(id));
     this.persist();
   }
 }
