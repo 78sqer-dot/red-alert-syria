@@ -4,7 +4,7 @@ import { store } from './store.js';
 import { config } from './config.js';
 import { places, locationFrom } from './places.js';
 
-const UA = 'RedAlertSyria/1.0 (+https://red-alert-syria.onrender.com)';
+const UA = 'RedAlertSyria/1.0 (+https://red-alert-syria-3lls.onrender.com)';
 const BOX = { minlat: 28.5, maxlat: 40.5, minlon: 31, maxlon: 46 };
 const POLL_MS = 2 * 60_000;
 const MAX_AGE_MS = 90 * 60_000; // never post a quake older than this (first boot, outages)

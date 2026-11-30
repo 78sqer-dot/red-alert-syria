@@ -104,7 +104,7 @@ test('the owner-ordered seed places the verbatim 15:00 text once, and the slot c
   assert.equal(seeded.ok, true);
   assert.equal(state(f).pending.feature, FEATURE_TEXT_2026_11_30);
   assert.ok(FEATURE_TEXT_2026_11_30.startsWith('📍 جرّبت تكبس على أي دبوس بالخريطة؟'));
-  assert.ok(FEATURE_TEXT_2026_11_30.includes('https://red-alert-syria-q6k8.onrender.com/ar/'));
+  assert.ok(FEATURE_TEXT_2026_11_30.includes('https://red-alert-syria-3lls.onrender.com/ar/'));
   const again = await seedFeatureText20261130Once(f.store, { nowMs: Date.parse('2026-11-30T09:00:00Z') });
   assert.equal(again.skipped, true, 'the seed never overwrites or repeats');
   f.time = '2026-11-30T12:00:00Z'; // 15:00 Damascus

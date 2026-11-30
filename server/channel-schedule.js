@@ -6,6 +6,7 @@
 // a durable claim is persisted AND backup-confirmed BEFORE any send, an
 // ambiguous outcome is recorded 'uncertain' and never auto-resent, and a
 // slot with no content is skipped with a notice — content is never invented.
+import { DEFAULT_PUBLIC_URL } from './config.js';
 export const SCHEDULE_ZONE = 'Asia/Damascus';
 export const CATCH_UP_MIN = 60;
 
@@ -17,7 +18,7 @@ export const SCHEDULE_SLOTS = Object.freeze([
 ]);
 export const slotByKey = (key) => SCHEDULE_SLOTS.find((s) => s.key === key) || null;
 
-const SITE_AR = 'https://red-alert-syria-q6k8.onrender.com/ar';
+const SITE_AR = `${DEFAULT_PUBLIC_URL}/ar`;
 // Slot 3 templates (design §و). The "active" variant may only run when the
 // live count is real; the "empty" variant never promises vacancies. Both
 // texts stay DISABLED (slot default off) until صادق approves them verbatim.
@@ -49,7 +50,7 @@ const saveState = async (store) => { store.persist(); if (!await store.flushBack
 // Idempotent and date-pinned: it sets the pending text only on the
 // named Damascus date and only while the slot has no pending text; the
 // engine then consumes it at 15:00 exactly like a bot-entered text.
-export const FEATURE_TEXT_2026_11_30 = '📍 جرّبت تكبس على أي دبوس بالخريطة؟ كل دبوس هو خبر كامل: شو صار، وين، إيمتى، ومن أي مصدر موثّق — وبتقدر تتنقل بين المحافظات وتشوف بس أخبار منطقتك. جرّبها هلأ: https://red-alert-syria-q6k8.onrender.com/ar/ أي ميزة بالخريطة بتستعملها أكتر؟';
+export const FEATURE_TEXT_2026_11_30 = '📍 جرّبت تكبس على أي دبوس بالخريطة؟ كل دبوس هو خبر كامل: شو صار، وين، إيمتى، ومن أي مصدر موثّق — وبتقدر تتنقل بين المحافظات وتشوف بس أخبار منطقتك. جرّبها هلأ: ' + SITE_AR + '/ أي ميزة بالخريطة بتستعملها أكتر؟';
 export async function seedFeatureText20261130Once(store, { date = '2026-11-30', text = FEATURE_TEXT_2026_11_30, nowMs = Date.now() } = {}) {
   const key = 'seed-feature-text-2026-11-30';
   if (store.state.maint?.[key]?.done) return { skipped: true };

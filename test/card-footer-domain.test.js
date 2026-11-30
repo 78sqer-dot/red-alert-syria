@@ -17,5 +17,5 @@ test('price card footer prints the real site domain', () => {
   const svg = pricesSvg(st, Date.now());
   assert.ok(svg.includes(DOMAIN), `footer carries ${DOMAIN}`);
   assert.ok(!svg.includes('>red-alert-syria.onrender.com<'), 'the bare placeholder domain is gone from the card');
-  assert.equal(DOMAIN, 'red-alert-syria-q6k8.onrender.com');
+  assert.equal(DOMAIN, 'red-alert-syria-3lls.onrender.com');
 });

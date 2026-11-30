@@ -17,7 +17,8 @@ const derivedSecret = token
 const reportToken = process.env.REPORT_BOT_TOKEN || '';
 const reportSecret = reportToken ? crypto.createHash('sha256').update('ras-report-webhook:' + reportToken).digest('hex').slice(0, 48) : '';
 export const SHARED_OWNER_IDS = Object.freeze([8270709633, 8808894711]);
-export const DEFAULT_PUBLIC_URL = 'https://red-alert-syria-q6k8.onrender.com';
+// The one place the fallback site host lives. Move the map by changing this (or set DEFAULT_PUBLIC_URL in the environment).
+export const DEFAULT_PUBLIC_URL = (process.env.DEFAULT_PUBLIC_URL || 'https://red-alert-syria-3lls.onrender.com').replace(/\/+$/, '');
 const saneUrl = v => { const u=(v||'').replace(/\/+$/, '');return u&&!u.includes('red-alert-syria-eiqz')?u:''; };
 const primaryOwnerId = Number(process.env.PRIMARY_OWNER_ID);
 const hasPrimaryOwnerId = Number.isFinite(primaryOwnerId) && primaryOwnerId > 0;

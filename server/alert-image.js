@@ -6,6 +6,7 @@ import { optimizePngLossless } from './png-lossless.js';
 // zoomed on the affected place with category-coloured impact circles / marker, and a short note footer.
 // Pure SVG -> PNG with resvg; map = raster tiles (CARTO Voyager, OSM fallback), cached in memory.
 // Swap the logo by replacing public/img/logo-wordmark.svg (or set ALERT_IMAGE_LOGO to an .svg/.png).
+import { DEFAULT_PUBLIC_URL } from './config.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -152,7 +153,7 @@ const PROVIDERS = [
   (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`,
   (z, x, y) => `https://${'abc'[(x + y) % 3]}.tile.openstreetmap.fr/hot/${z}/${x}/${y}.png`,
 ];
-const UA = 'RedAlertSyria/1.0 (+https://red-alert-syria-q6k8.onrender.com)';
+const UA = 'RedAlertSyria/1.0 (+https://red-alert-syria-3lls.onrender.com)';
 const tileCache = new Map(); // key -> data URI (LRU, ~150 tiles)
 async function fetchTile(z, x, y, timeoutMs) {
   const key = `${z}/${x}/${y}`;
@@ -335,7 +336,7 @@ export async function alertImageSvg(alert, opts = {}) {
   const placeShort = placeDisplay.length > placeMax ? placeDisplay.slice(0, placeMax - 1) + '…' : placeDisplay;
   o.push(`<text x="${sx}" y="118" font-family="${FF}" font-size="30" font-weight="700" text-anchor="${anchor}"${en ? '' : ' direction="rtl"'}><tspan fill="${lvl.color}">${ttx(sub)}</tspan>${placeShort ? `<tspan fill="#cbd5e1" font-weight="500">${ttx(' · ' + placeShort)}</tspan>` : ''}</text>`);
   // logo + domain on the other side
-  const domain = (process.env.PUBLIC_URL || 'https://red-alert-syria-q6k8.onrender.com').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  const domain = (process.env.PUBLIC_URL || DEFAULT_PUBLIC_URL).replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   const lh = 50; const lw = LOGO ? Math.min(220, lh * (LOGO.ratio || 2.5)) : 0;
   const lx = en ? W - 36 - lw : 36;
   if (LOGO?.kind === 'svg') o.push(LOGO.body.replace('<svg', `<svg x="${lx}" y="28" width="${lw}" height="${lh}"`));

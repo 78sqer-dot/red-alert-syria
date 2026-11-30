@@ -8,7 +8,7 @@ import {capKey,reconcileCapMessages} from './cap-lifecycle.js';
 
 export const CAP_FEED_URL = 'https://climweb.med.gov.sy/api/cap/rss.xml';
 export const DAILY_BULLETIN_INDEX = 'https://climweb.med.gov.sy/منتجاتنا/النشرة-اليومية/';
-const UA = 'RedAlertSyria/1.0 (+https://red-alert-syria.onrender.com)';
+const UA = 'RedAlertSyria/1.0 (+https://red-alert-syria-3lls.onrender.com)';
 const TTL = 20 * 60_000;
 const ERROR_RETRY_TTL = 5 * 60_000;
 const cache = { attemptAt: 0, successAt: 0, failureAt: 0, at: 0, warnings: [], busy: null, errAt: 0, metaAt: Date.now(), feedItems: 0, candidates: 0, parsed: 0, settled: 0, itemErrors: 0, err: '' };
