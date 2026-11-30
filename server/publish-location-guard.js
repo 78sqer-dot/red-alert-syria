@@ -357,7 +357,22 @@ function strictBuiltAlertLocation(input, src = {}) {
     const texts = draftTexts(view);
     const urbanParent = parentGov && texts.some((text) => districtFramedNames(text).size > 0)
       && texts.some((text) => govMentionedAsCity(text, parentGov));
-    if (!urbanParent) return { action: 'held', reason: MISSING_CARD_LOCATION_REASON };
+    if (!urbanParent) {
+      // Approximate pin (owner rule): a rural/area label («ريف تل تمر») whose text resolves to exactly one gazetteer
+      // place of that name is pinned at that place, keeping the rural wording as the display name.
+      const bare = normalizeArabic(String(label).replace(/^\s*(ريف|منطقة|محيط|أطراف|بلدات|قرى)\s+/, '').trim());
+      const resolvedHere = resolveDraftPlace(view);
+      const placeHere = resolvedHere.placeId != null && !resolvedHere.conflict ? getPlace(resolvedHere.placeId) : null;
+      if (placeHere && bare && normalizeArabic(placeHere.ar) === bare) {
+        const pinned = { ...locationFrom({ placeId: resolvedHere.placeId }), name_ar: label, short_ar: undefined };
+        delete pinned.short_ar;
+        if (Number.isFinite(pinned.latitude) && Number.isFinite(pinned.longitude)) {
+          input.location = pinned; input.place = pinned;
+          return { action: 'bound', placeId: resolvedHere.placeId, approximate: true };
+        }
+      }
+      return { action: 'held', reason: MISSING_CARD_LOCATION_REASON };
+    }
   }
   const r = ensureDraftCardLocation(view);
   if (r.action === 'bound') { input.location = view.location; input.place = view.location; }
