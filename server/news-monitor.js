@@ -1386,9 +1386,9 @@ async function nightPublish(d) {
     try {
       // A render can fail transiently (cold start, slow tiles): try up to three times before holding.
       let png = null, lastErr = null;
-      for (let attempt = 1; attempt <= 3 && !png; attempt++) {
+      for (let attempt = 1; attempt <= 2 && !png; attempt++) {
         try { png = await R.H.renderDraftSnapshot(toBotDraft(d), { id: 0, name: 'رصد تلقائي' }); }
-        catch (err) { lastErr = err; if (err?.name === 'MissingCardLocationError' || attempt === 3) break; console.warn(`[news] snapshot attempt ${attempt} failed for ${d.id}: ${String(err?.message || err).slice(0, 120)}`); await sleep(1500 * attempt); }
+        catch (err) { lastErr = err; if (err?.name === 'MissingCardLocationError' || attempt === 2) break; console.warn(`[news] snapshot attempt ${attempt} failed for ${d.id}: ${String(err?.message || err).slice(0, 120)}`); await sleep(1500 * attempt); }
       }
       if (!png) throw lastErr || new Error('snapshot empty');
       renderSnapshot = async () => png;
@@ -1480,7 +1480,15 @@ function heldWatch(n, now) {
     console.warn(`[held-watch] ${d.id} reason=${d.editorialHoldReason || 'unknown'} heldMin=${age} type=${d.type}`);
   }
 }
+let dayAutoTickBusy = false;
 async function dayAutoTick(now = Date.now()) {
+  // The tick fires every 5 s but a publish can take a minute (map render): never run two ticks at once, or
+  // overlapping renders starve each other on the small free instance and all time out.
+  if (dayAutoTickBusy) return;
+  dayAutoTickBusy = true;
+  try { await dayAutoTickRun(now); } finally { dayAutoTickBusy = false; }
+}
+async function dayAutoTickRun(now = Date.now()) {
   if (!recoveryReady()) return;
   try { heldWatch(newsState(), now); } catch {}
   const n = newsState();

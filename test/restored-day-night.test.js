@@ -135,7 +135,7 @@ test('a draft whose map snapshot cannot be generated is held, never published', 
   state.drafts[draft.id] = draft;
   try {
     assert.equal(await _test.nightPublish(draft), false);
-    assert.equal(calls.render, 3, 'three render attempts before the hold');
+    assert.equal(calls.render, 2, 'two render attempts before the hold');
     assert.equal(calls.publish, 0, 'no snapshot, no publish — ever');
     assert.equal(draft.editorialHold, true);
     assert.equal(draft.editorialHoldReason, 'snapshot-failed');
