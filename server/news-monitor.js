@@ -1521,9 +1521,9 @@ const heldWatchSeen = new Map();
 function heldWatch(n, now) {
   // One log line per held fresh draft every 10 minutes once it has waited 10 minutes: "[held-watch] id reason ageMin type".
   for (const d of Object.values(n.drafts || {})) {
-    if (d?.id === 'a1d5969f14' && d.status === 'pending' && d.editorialHold && !heldWatchSeen.has('diagnostic:' + d.id)) {
-      heldWatchSeen.set('diagnostic:' + d.id, now);
-      console.warn(`[location-diagnostic] ${JSON.stringify({id:d.id,type:d.type,sourceText:d.sourceText,headline:d.headline,loc:d.loc,extra:d.extra,sourceTs:draftSourceTs(d),hold:d.editorialHoldReason})}`);
+    if (d?.id === 'a1d5969f14' && d.status === 'pending' && d.editorialHold && !heldWatchSeen.has('diagnostic-v2:' + d.id)) {
+      heldWatchSeen.set('diagnostic-v2:' + d.id, now);
+      console.warn(`[location-diagnostic] ${JSON.stringify({id:d.id,type:d.type,sourceText:d.sourceText,headline:d.headline,body:d.body,location:d.location,loc:d.loc,extra:d.extra,unresolvedPlaceName:d.unresolvedPlaceName,sourceTs:draftSourceTs(d),hold:d.editorialHoldReason})}`);
     }
     if (!d || d.status !== 'pending' || !d.editorialHold || d.test || !isFreshSourceTs(draftSourceTs(d), now)) continue;
     const age = Math.round((now - (d.editorialHoldAt || d.created || now)) / 60_000);
