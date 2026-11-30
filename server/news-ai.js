@@ -570,7 +570,7 @@ export function finalizeRewriteOutput(raw, mode = 'news', sourceName = '') {
   if (!output || output.length > 280) throw new Error('Rewrite exceeded the safe length limit');
   return output;
 }
-export async function rewriteArabicNews(source, { key, sourceName = '', mode = 'news', dataClass='real-news', providerTier='unknown', timeoutMs = 10_000, fetchImpl = fetch } = {}) {
+export async function rewriteArabicNews(source, { key, sourceName = '', mode = 'news', dataClass='real-news', providerTier='unknown', timeoutMs = 10_000, fetchImpl = fetch, extraRule = '' } = {}) {
   if (!key) throw new Error('NEWS_REWRITE_GEMINI_API_KEY is not configured');
   if (!['news', 'opinion', 'satire'].includes(mode)) throw new Error('Unsupported rewrite mode');
   assertRewritePrivacy({dataClass,providerTier});
@@ -597,7 +597,7 @@ export async function rewriteArabicNews(source, { key, sourceName = '', mode = '
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: `${sys}\n${styleGuide}` }] },
+      systemInstruction: { parts: [{ text: `${sys}\n${styleGuide}${extraRule ? `\n${String(extraRule).slice(0, 600)}` : ''}` }] },
       contents: [{ role: 'user', parts: [{ text: `PRIVATE_MONITORING_SOURCE_NAME (never publish): ${privateSource || '(not supplied)'}\n\nSOURCE:\n<<<\n${input}\n>>>` }] }],
       generationConfig: { temperature: 0.1, maxOutputTokens: 220 },
     }),

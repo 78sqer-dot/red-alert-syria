@@ -186,3 +186,21 @@ test('a national political item (country location, no place in the source) passe
   const placed = complete({ type: 'explosion', sourceText: src, headline: src + '.', loc: { scope: 'place', name_ar: 'درعا', governorate_ar: 'درعا', latitude: 32.6, longitude: 36.1 } });
   assert.equal(_test.editorialGate(placed).reason, 'place-missing-from-source');
 });
+
+test('a long source whose verbatim cut cannot keep every number is rewritten once with those numbers; a rewrite that drops one stays held', async () => {
+  const filler = 'وأفاد المصدر بتفاصيل إضافية عن الحادثة والإجراءات المتخذة في المنطقة '.repeat(5);
+  const src = `قال مصدر عسكري: وقع انفجار عبوة ناسفة قرب بلدة صور في ريف درعا الشمالي. ${filler} وأصيب 3 أشخاص بينهم 2 من الأطفال.`;
+  const good = 'قال مصدر عسكري: وقع انفجار عبوة ناسفة قرب بلدة صور في ريف درعا الشمالي وأصيب 3 أشخاص بينهم 2 من الأطفال.';
+  const bad = 'قال مصدر عسكري: وقع انفجار عبوة ناسفة قرب بلدة صور في ريف درعا الشمالي وأصيب 3 أشخاص.';
+  for (const [text, expectOk] of [[good, true], [bad, false]]) {
+    const state = newsState(); const prevH = _test.R.H; const prevNight = forceDay(); const prevRw = _test.R.rewriteImpl;
+    const calls = stubH(); _test.R.rewriteImpl = async () => text;
+    const draft = complete({ id: 'restored-rewrite', sourceText: src, headline: 'قال مصدر عسكري: وقع انفجار عبوة ناسفة قرب بلدة صور في ريف درعا الشمالي.' });
+    state.drafts[draft.id] = draft;
+    try {
+      assert.equal(await _test.nightPublish(draft), expectOk);
+      assert.equal(calls.publish, expectOk ? 1 : 0);
+      if (!expectOk) assert.equal(draft.headline, 'قال مصدر عسكري: وقع انفجار عبوة ناسفة قرب بلدة صور في ريف درعا الشمالي.');
+    } finally { _test.R.H = prevH; _test.R.rewriteImpl = prevRw; restoreNight(prevNight); delete state.drafts[draft.id]; }
+  }
+});

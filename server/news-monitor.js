@@ -431,6 +431,27 @@ function repairOmittedFacts(d, reason) {
   console.log(`[news] headline restore rejected for ${d.id}: ${again.reason} srcLen=${raw.length} cand=${candidate.length}`);
   return false;
 }
+/** Second repair step for a long source whose verbatim cut cannot hold every number: ask the rewriter again for one concise headline in
+ * our own wording that keeps every number, date and time of the source. The full editorial gate must still pass on the result, so a
+ * rewrite that adds, drops or changes a fact stays held. */
+async function repairOmittedFactsByRewrite(d, reason) {
+  if (!['number-or-time-omitted', 'date-or-time-omitted'].includes(reason) || d.headlineRepair || d.headlineRewriteTried) return false;
+  const src = String(d.sourceText || '').replace(/https?:\/\/\S+|www\.\S+|t\.me\/\S+|@[A-Za-z0-9_]{3,}|#\S+/gi, ' ').replace(/\s+/g, ' ').trim();
+  if (!src) return false;
+  d.headlineRewriteTried = true;
+  const required = [...new Set(editorialDigits(src).match(/\d+(?::\d+)?(?:[.,]\d+)?/g) || [])].slice(0, 12);
+  const extraRule = `اكتب عنواناً خبرياً واحداً موجزاً بصياغتك لا يتجاوز 250 حرفاً. يجب أن يتضمن حرفياً كل رقم وتاريخ ووقت يرد في المصدر${required.length ? ` (${required.join('، ')})` : ''} وكل كلمة وقت مثل اليوم أو مساء أو فجر إن وردت. لا تضف أي معلومة أو جهة أو مصدراً غير موجود في النص، ولا تحذف النسبة إلى من قال الخبر.`;
+  const before = { headline: d.headline, body: d.body };
+  try {
+    const text = String(R.rewriteImpl ? await R.rewriteImpl(src, { mode: 'news', extraRule }) : await rewriteArabicNews(src, { key: process.env.NEWS_REWRITE_GEMINI_API_KEY, sourceName: '', mode: 'news', dataClass: 'real-news', providerTier: 'unknown', extraRule }));
+    d.headline = finalizeRewriteOutput(text, 'news', '') ; d.body = '';
+    const again = editorialGate(d);
+    if (again.ok) { d.headlineRepair = { at: Date.now(), reason, before: before.headline, by: 'rewrite' }; save(); console.log(`[news] headline rewritten with the source numbers for ${d.id} (${reason})`); return true; }
+    console.log(`[news] headline rewrite rejected for ${d.id}: ${again.reason}`);
+  } catch (e) { console.log(`[news] headline rewrite failed for ${d.id}: ${String(e.message || e).slice(0, 120)}`); }
+  d.headline = before.headline; d.body = before.body;
+  return false;
+}
 /** A no-AI, fail-closed check: uncertain edits stay pending for the owner instead of reaching either public surface. */
 function editorialGate(d) {
   const fail = (reason) => ({ ok: false, reason });
@@ -1368,7 +1389,7 @@ async function nightPublish(d) {
     console.log(`[news] auto-publish audit corrected ${d.id}: ${audit.corrected.join(', ')}`);
   }
   let editorial = editorialGate(d);
-  if (!editorial.ok && repairOmittedFacts(d, editorial.reason)) editorial = editorialGate(d);
+  if (!editorial.ok && (repairOmittedFacts(d, editorial.reason) || await repairOmittedFactsByRewrite(d, editorial.reason))) editorial = editorialGate(d);
   if (!editorial.ok) {
     d.status = 'pending';
     d.editorialHold = true;
