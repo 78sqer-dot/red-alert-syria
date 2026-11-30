@@ -787,6 +787,7 @@ function renderAbout() {
     <div class="disclaimer" role="note">${esc(T.verificationPolicy)}</div>
     <div class="sec-label">${esc(T.sources)}</div>
     <p class="sources"><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · <a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre</a> · <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames (CC BY 4.0)</a> · <a href="https://www.geoboundaries.org" target="_blank" rel="noopener">geoBoundaries</a> · <a href="https://www.esri.com/en-us/legal/terms/data-attributions" target="_blank" rel="noopener">Powered by Esri · Imagery © Esri, Maxar, Earthstar Geographics</a> · <a href="https://www.mapzen.com/rights/" target="_blank" rel="noopener">Mapzen Terrain (AWS Open Data)</a> · Tabler Icons</p>
+    <p class="sources about-odbl">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">Open Database License (ODbL)</a>.</p>
     <div class="sec-label">${esc(T.legend)}</div>
     <div class="legend">${legend}</div>
     <div class="disclaimer">${esc(T.disclaimer)}</div>
