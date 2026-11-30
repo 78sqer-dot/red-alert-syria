@@ -41,6 +41,7 @@ import { registerSupportTools } from './support-tools.js';
 import { registerNewsTools, verifyReportSources, newsState, cardText as newsCardText, cardKb as newsCardKb } from './news-monitor.js';
 import { registerJobsTools } from './jobs.js';
 import { registerJobsAdminTools } from './jobs-admin-tools.js';
+import { registerChannelScheduleTools } from './channel-schedule-tools.js';
 import { registerArmyAdminTools } from './army-admin-tools.js';
 import { ROAD_DURATIONS, roadLabel, addRoad, activeRoads, endRoad, roadWhere, postRoadToChannel, registerPowerTools } from './services.js';
 import { registerPriceTools } from './prices.js';
@@ -592,6 +593,7 @@ function mainKeyboard(ctx) {
       .text(lang === 'en' ? '📞 Contact links' : '📞 روابط التواصل', 'ct').text(lang === 'en' ? '💝 Website support' : '💝 الدعم في الموقع', 'sp').row()
       .text(lang === 'en' ? '📡 News monitor' : '📡 الرصد الإخباري', 'nws').row()
       .text(lang === 'en' ? '💼 Job listings admin' : '💼 إدارة إعلانات الوظائف', 'j:admin').row()
+      .text(lang === 'en' ? '📅 Scheduled channel posts' : '📅 منشورات القناة المجدولة', 'csch').row()
       .text(lang === 'en' ? '🏛 Syrian Army & salaries' : '🏛 الجيش السوري والرواتب', 'army:menu').row()
       .text(lang === 'en' ? '💱 Prices bulletin' : '💱 نشرة الأسعار', 'px').text(lang === 'en' ? '🔄 Refresh rates' : '🔄 تحديث الأسعار', 'px:refresh').row()
       .text(lang === 'en' ? '⚡ Electricity' : '⚡ الكهرباء', 'pwr').row()
@@ -2161,7 +2163,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
     }
     await next();
   });
-  if (role === 'admin') { registerOwnerTools(bot, OH); registerContactTools(bot, OH); registerSupportTools(bot, OH); registerNewsTools(bot, OH); registerJobsTools(bot, OH, role); registerJobsAdminTools(bot, OH); registerArmyAdminTools(bot, OH); registerPriceTools(bot, OH); registerQuakeTools(bot, OH); registerWeatherTools(bot, OH); registerWxBulletinTools(bot, OH); registerBorderTools(bot, OH); registerPowerTools(bot, OH); registerRoadMonitorTools(bot, OH); } else { registerJobsTools(bot, OH, role); registerReportOwnerCommands(bot, OH); }
+  if (role === 'admin') { registerOwnerTools(bot, OH); registerContactTools(bot, OH); registerSupportTools(bot, OH); registerNewsTools(bot, OH); registerJobsTools(bot, OH, role); registerJobsAdminTools(bot, OH); registerChannelScheduleTools(bot, OH); registerArmyAdminTools(bot, OH); registerPriceTools(bot, OH); registerQuakeTools(bot, OH); registerWeatherTools(bot, OH); registerWxBulletinTools(bot, OH); registerBorderTools(bot, OH); registerPowerTools(bot, OH); registerRoadMonitorTools(bot, OH); } else { registerJobsTools(bot, OH, role); registerReportOwnerCommands(bot, OH); }
   // ---- relay: staff reply (publishing bot) -> reporter (report bot); no menus, no buttons
   if (role === 'admin') {
     bot.on('message', async (ctx, next) => {

@@ -1,0 +1,154 @@
+// Channel post scheduling (owner order 2026-11-30, design approved by صادق
+// the same night — CHANNEL-SCHEDULE-DESIGN.md). This module is the SOLE
+// publisher of the daily scheduled channel posts; it runs inside the one
+// server process, next to the Fajr reminder (slot 4, which stays in
+// fajr-reminder.js). Delivery doctrine matches the rest of the project:
+// a durable claim is persisted AND backup-confirmed BEFORE any send, an
+// ambiguous outcome is recorded 'uncertain' and never auto-resent, and a
+// slot with no content is skipped with a notice — content is never invented.
+export const SCHEDULE_ZONE = 'Asia/Damascus';
+export const CATCH_UP_MIN = 60;
+
+export const SCHEDULE_SLOTS = Object.freeze([
+  { key: 'map-intro', hour: 11, minute: 0, kind: 'intake', labelAr: 'تعريف بالخريطة ودعوة للمشاركة', labelEn: 'Map introduction & participation invite' },
+  { key: 'feature', hour: 15, minute: 0, kind: 'intake', labelAr: 'شرح ميزة في الخريطة', labelEn: 'Map feature explainer' },
+  { key: 'jobs', hour: 19, minute: 0, kind: 'jobs', labelAr: 'قسم الوظائف والخدمات', labelEn: 'Jobs & services section' },
+  { key: 'verse', hour: 21, minute: 30, kind: 'verse', labelAr: 'آية قرآنية', labelEn: 'Quranic verse' },
+]);
+export const slotByKey = (key) => SCHEDULE_SLOTS.find((s) => s.key === key) || null;
+
+const SITE_AR = 'https://red-alert-syria-q6k8.onrender.com/ar';
+// Slot 3 templates (design §و). The "active" variant may only run when the
+// live count is real; the "empty" variant never promises vacancies. Both
+// texts stay DISABLED (slot default off) until صادق approves them verbatim.
+export const jobsPostText = (activeCount) => activeCount > 0
+  ? `🗂️ قسم الوظائف والخدمات على موقع Red Alert Syria:\nتصفّح الإعلانات النشطة الآن (${activeCount})، أو أضف إعلانك — شاغر، طلب عمل، أو خدمة محلية — ليصل إلى أهل منطقتك.\n${SITE_AR}/#jobs`
+  : `🗂️ تعرّف على قسم الوظائف والخدمات في موقعنا:\nمساحة لأهل سوريا لنشر الشواغر وطلبات العمل والخدمات المحلية وتصفّحها.\nعندك شاغر أو خدمة؟ أضف إعلانك من القسم مباشرة.\n${SITE_AR}/#jobs`;
+
+export function damascusClock(now = Date.now()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: SCHEDULE_ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(now)).map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, minutes: Number(p.hour) * 60 + Number(p.minute) };
+}
+
+export function scheduleState(store) {
+  const svc = (store.state.svc ||= {});
+  const s = (svc.channelSchedule ||= { v: 1, enabled: {}, pending: {}, days: {}, verseIndex: 0, versesApproved: false, inputs: {} });
+  s.enabled ||= {}; s.pending ||= {}; s.days ||= {}; s.inputs ||= {};
+  // Slots 3 (jobs) and 5 (verse) start OFF: they activate only on صادق's
+  // approval of the exact texts / the verse list. Slots 1–2 start ON.
+  for (const slot of SCHEDULE_SLOTS) if (s.enabled[slot.key] === undefined) s.enabled[slot.key] = slot.kind === 'intake';
+  return s;
+}
+
+const saveState = async (store) => { store.persist(); if (!await store.flushBackup(true)) throw Error('schedule durable backup not confirmed'); };
+
+// Claim-before-send, shared by the engine and the bot section's test send:
+// the claim is persisted AND backup-confirmed before the request; an
+// ambiguous outcome is 'uncertain' and never auto-resent.
+export async function claimAndSend({ store, api, channel, now = Date.now, log = console }, date, recordKey, text, extra = {}) {
+  const s = scheduleState(store);
+  const claim = { status: 'claimed', at: new Date(now()).toISOString(), slot: recordKey, ...extra };
+  (s.days[date] ||= {})[recordKey] = claim;
+  for (const key of Object.keys(s.days).sort().slice(0, -32)) delete s.days[key];
+  try { await saveState(store); } catch { delete s.days[date][recordKey]; store.persist(); log.error('[schedule] not sent: claim backup failed', recordKey, date); return false; }
+  try {
+    const result = await api.sendMessage(channel, text, { link_preview_options: { is_disabled: true } });
+    if (!result?.message_id) throw Error('Telegram did not confirm message ID');
+    Object.assign(claim, { status: 'sent', messageId: result.message_id, sentAt: new Date(now()).toISOString() });
+    log.log('[schedule] sent', recordKey, date, result.message_id);
+  } catch (e) {
+    claim.status = 'uncertain'; claim.error = String(e.description || e.message);
+    log.error('[schedule] delivery needs review', recordKey, date, claim.error);
+  }
+  await saveState(store).catch(() => {});
+  return claim.status === 'sent';
+}
+
+export function buildScheduleStatus(store, verses = [], nowMs = Date.now()) {
+  const s = scheduleState(store);
+  const c = damascusClock(nowMs);
+  return {
+    date: c.date, timezone: SCHEDULE_ZONE, catchUpMin: CATCH_UP_MIN, versesApproved: !!s.versesApproved,
+    verseIndex: s.verseIndex, verseCount: verses.length,
+    slots: SCHEDULE_SLOTS.map((slot) => ({
+      key: slot.key, labelAr: slot.labelAr, labelEn: slot.labelEn, kind: slot.kind,
+      time: `${String(slot.hour).padStart(2, '0')}:${String(slot.minute).padStart(2, '0')}`,
+      enabled: !!s.enabled[slot.key],
+      pending: slot.kind === 'intake' ? String(s.pending[slot.key] || '') : null,
+      today: s.days[c.date]?.[slot.key] || null,
+    })),
+    recentDays: s.days,
+  };
+}
+
+export function createChannelSchedule({ store, getApi, channel, now = Date.now, log = console, verses = [], jobsCount = () => 0, notify = async () => {} }) {
+  let busy = false;
+  const save = async () => saveState(store);
+  const fire = (slot, date, text, extra = {}) => claimAndSend({ store, api: getApi(), channel, now, log }, date, slot.key, text, extra);
+
+  function slotText(slot, s) {
+    if (slot.kind === 'intake') return String(s.pending[slot.key] || '').trim() || null;
+    if (slot.kind === 'jobs') return jobsPostText(Math.max(0, Number(jobsCount()) || 0));
+    if (slot.kind === 'verse') {
+      if (!s.versesApproved || !verses.length) return null;
+      const v = verses[s.verseIndex % verses.length];
+      return v ? `﴿${v.text}﴾` : null;
+    }
+    return null;
+  }
+
+  async function tick() {
+    if (busy || store._backupWritesPaused || !getApi()) return;
+    busy = true;
+    try {
+      const s = scheduleState(store);
+      const c = damascusClock(now());
+      for (const slot of SCHEDULE_SLOTS) {
+        if (!s.enabled[slot.key]) continue;
+        const due = slot.hour * 60 + slot.minute;
+        if (c.minutes < due || c.minutes >= due + CATCH_UP_MIN) continue;
+        if (s.days[c.date]?.[slot.key]) continue;
+        const text = slotText(slot, s);
+        if (!text) {
+          (s.days[c.date] ||= {})[slot.key] = { status: 'skipped-no-text', at: new Date(now()).toISOString(), slot: slot.key };
+          await save().catch(() => {});
+          if (slot.kind === 'intake') await notify(`📅 خانة «${slot.labelAr}» (${slot.hour}:${String(slot.minute).padStart(2, '0')}) تُخطّيت اليوم: لا نص مضبوط.`).catch(() => {});
+          log.warn('[schedule] skipped, no text', slot.key, c.date);
+          continue;
+        }
+        // Consume at claim time: the pending intake text and the verse
+        // rotation advance with the claim, so nothing ever repeats —
+        // not even after an uncertain delivery. If the claim itself
+        // could not be durably saved (no day record landed), restore
+        // the consumption: nothing was published, nothing is lost.
+        const prevPending = s.pending[slot.key];
+        const prevVerseIndex = s.verseIndex;
+        if (slot.kind === 'intake') delete s.pending[slot.key];
+        if (slot.kind === 'verse') s.verseIndex = (s.verseIndex + 1) % Math.max(1, verses.length);
+        await fire(slot, c.date, text);
+        if (!s.days[c.date]?.[slot.key]) {
+          if (slot.kind === 'intake' && prevPending !== undefined) s.pending[slot.key] = prevPending;
+          if (slot.kind === 'verse') s.verseIndex = prevVerseIndex;
+          await save().catch(() => {});
+        }
+      }
+    } finally { busy = false; }
+  }
+
+  // One-off monitored test send from the bot section: recorded under a
+  // separate ':test' key so it never blocks or consumes the real slot.
+  async function sendTest(slotKey, text) {
+    const slot = slotByKey(slotKey);
+    if (!slot || !String(text || '').trim()) return { ok: false, reason: 'bad-request' };
+    const c = damascusClock(now());
+    const s = scheduleState(store);
+    const key = `${slotKey}:test`;
+    if (s.days[c.date]?.[key]) return { ok: false, reason: 'already-tested-today' };
+    const sent = await fire({ key }, c.date, String(text).trim(), { test: true });
+    return { ok: sent, record: s.days[c.date]?.[key] || null };
+  }
+
+  function status() { return buildScheduleStatus(store, verses, now()); }
+
+  return { tick, status, sendTest, state: () => scheduleState(store) };
+}

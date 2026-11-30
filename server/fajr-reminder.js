@@ -28,7 +28,11 @@ export function createFajrReminder({ store, getApi, channel, text, initialCalend
         try {const rows=validateFajrCalendar(await fetchCalendar());s.calendar=rows;s.calendarVerifiedAt=new Date(now()).toISOString();s.refreshError=null;refreshAfter=now()+86400000;await save();}catch(e){s.refreshError=String(e.message);log.warn('[fajr] calendar refresh failed',e.message);}
       }
       const [h,m]=(s.calendar[c.index]?.Fajr||'').split(':').map(Number);
-      if(c.date<FAJR_START||c.hour!==h||c.minute!==m||s.days[c.date])return;
+      // Fire at the Fajr minute, with a bounded 60-minute catch-up
+      // (owner order 2026-11-30): a restart across the exact minute no
+      // longer loses the whole day; after the window the day is skipped.
+      const nowMin=c.hour*60+c.minute, fajrMin=h*60+m;
+      if(c.date<FAJR_START||!Number.isFinite(fajrMin)||nowMin<fajrMin||nowMin>=fajrMin+60||s.days[c.date])return;
       // Persist a single claim before the request. Ambiguous sends never auto-resend after restart.
       const claim={status:'claimed',at:new Date(now()).toISOString(),time:`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`,source:FAJR_SOURCE};
       s.days[c.date]=claim;

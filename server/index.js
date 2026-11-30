@@ -13,6 +13,7 @@ import {wireMaintenanceUpdates} from './maintenance-update.js';
 import {runContext1660Correction} from './context-1660-correction.js';
 import { createFajrReminder } from './fajr-reminder.js';
 import { FAJR_REMINDER_TEXT } from './fajr-reminder-text.js';
+import { createChannelSchedule } from './channel-schedule.js';
 import { transferCounters } from './transfer-counters.js';
 import { startTranslations } from './translate.js';
 import express from 'express';
@@ -47,6 +48,7 @@ const PUBLIC = path.join(ROOT, 'public');
 const SHARED = path.join(ROOT, 'shared');
 const startupMaintenanceEnabled = process.env.RUN_STARTUP_MAINTENANCE === 'true';
 let fajrReminder = null;
+let channelSchedule = null;
 const officialEnergyMonitor=createEnergyMonitor({store});
 
 const ADMIN_DESC = '🔒 بوت النشر الخاص بإدارة Red Alert Syria (للمشرفين فقط).';
@@ -658,6 +660,18 @@ async function start() {
       fajrReminder = createFajrReminder({store,getApi:()=>bots.admin?.api,channel:config.channel,text:FAJR_REMINDER_TEXT,initialCalendar:JSON.parse(fs.readFileSync(path.join(ROOT,'data','damascus-fajr-ministry.json'),'utf8'))});
       // Respect deployment handoff before enabling the one in-process timer.
       setTimeout(()=>{fajrReminder.tick().catch(e=>console.error('[fajr]',e.message));setInterval(()=>fajrReminder.tick().catch(e=>console.error('[fajr]',e.message)),1000).unref();},100000).unref();
+    }
+    if (!channelSchedule) {
+      // 📅 Scheduled channel posts (owner order 2026-11-30) — the sole
+      // publisher of the 11:00 / 15:00 / 19:00 / 21:30 daily slots.
+      let scheduleVerses = [];
+      try { scheduleVerses = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'verses.json'), 'utf8')); } catch (e) { console.error('[schedule] verses list unreadable', e.message); }
+      channelSchedule = createChannelSchedule({
+        store, getApi: () => bots.admin?.api, channel: config.channel, verses: scheduleVerses,
+        jobsCount: () => publicJobs().length,
+        notify: async (text) => { for (const id of config.ownerIds) { try { await bots.admin?.api.sendMessage(id, text); } catch { /* owner notice is best-effort */ } } },
+      });
+      setTimeout(() => { channelSchedule.tick().catch((e) => console.error('[schedule]', e.message)); setInterval(() => channelSchedule.tick().catch((e) => console.error('[schedule]', e.message)), 30_000).unref(); }, 110_000).unref();
     }
     startDailySummary(bots.admin.api);
     startWxBulletin(() => bots.admin?.api); // 🌤 morning weather bulletin (separate post, default 08:00)

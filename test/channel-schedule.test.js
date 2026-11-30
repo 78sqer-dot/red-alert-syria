@@ -1,0 +1,112 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createChannelSchedule, scheduleState, jobsPostText, damascusClock } from '../server/channel-schedule.js';
+
+// Damascus is UTC+3: 11:00 local = 08:00Z, 15:00 = 12:00Z, 19:00 = 16:00Z,
+// 21:30 = 18:30Z.
+const VERSES = [{ ref: '94:5', text: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا' }, { ref: '94:6', text: 'إِنَّ مَعَ الْعُسْرِ يُسْرًا' }];
+function fixture(iso = '2026-11-30T08:00:00Z', opts = {}) {
+  let t = Date.parse(iso), sends = [], saves = 0, backup = true, notices = [];
+  const store = { state: { svc: {} }, persist() {}, async flushBackup() { saves++; return backup; } };
+  const api = { async sendMessage(channel, text) { assert.equal(channel, '@Red_Alert_Syria'); assert.ok(saves > 0, 'durable claim saved before send'); sends.push(text); return { message_id: 500 + sends.length }; } };
+  const sched = createChannelSchedule({ store, getApi: () => api, channel: '@Red_Alert_Syria', now: () => t, log: { log() {}, warn() {}, error() {} }, verses: VERSES, jobsCount: opts.jobsCount || (() => 0), notify: async (m) => { notices.push(m); } });
+  return { sched, store, api, sends, notices, set time(v) { t = Date.parse(v); }, set backup(v) { backup = v; }, get saves() { return saves; } };
+}
+const state = (f) => scheduleState(f.store);
+
+test('Damascus clock maps UTC instants to local date and minutes', () => {
+  assert.deepEqual(damascusClock(Date.parse('2026-11-30T08:00:00Z')), { date: '2026-11-30', minutes: 660 });
+  assert.deepEqual(damascusClock(Date.parse('2026-11-30T21:30:00Z')), { date: '2026-12-01', minutes: 30 });
+});
+
+test('an intake slot fires on time, consumes its pending text, and never repeats', async () => {
+  const f = fixture();
+  state(f).pending['map-intro'] = 'نص تعريفي بالخريطة';
+  await f.sched.tick(); await f.sched.tick();
+  assert.deepEqual(f.sends, ['نص تعريفي بالخريطة']);
+  assert.equal(state(f).pending['map-intro'], undefined, 'the text is consumed by publishing');
+  assert.equal(f.sched.status().slots.find((s) => s.key === 'map-intro').today.status, 'sent');
+});
+
+test('an intake slot with no text is skipped with a notice, never invented', async () => {
+  const f = fixture();
+  await f.sched.tick();
+  assert.equal(f.sends.length, 0);
+  assert.equal(f.notices.length, 1);
+  assert.equal(state(f).days['2026-11-30']['map-intro'].status, 'skipped-no-text');
+});
+
+test('catch-up window: fires at +59 minutes, not at +60', async () => {
+  const inside = fixture('2026-11-30T08:59:00Z');
+  state(inside).pending['map-intro'] = 'نص';
+  await inside.sched.tick();
+  assert.equal(inside.sends.length, 1);
+  const outside = fixture('2026-11-30T09:00:00Z');
+  state(outside).pending['map-intro'] = 'نص';
+  await outside.sched.tick();
+  assert.equal(outside.sends.length, 0);
+  assert.equal(state(outside).pending['map-intro'], 'نص', 'an out-of-window text stays pending for the next day');
+});
+
+test('jobs slot is off by default; when enabled it uses the live-count template', async () => {
+  const off = fixture('2026-11-30T16:00:00Z', { jobsCount: () => 3 });
+  await off.sched.tick();
+  assert.equal(off.sends.length, 0, 'slot 3 stays off until its texts are approved and it is enabled');
+  const on = fixture('2026-11-30T16:00:00Z', { jobsCount: () => 3 });
+  state(on).enabled.jobs = true;
+  await on.sched.tick();
+  assert.deepEqual(on.sends, [jobsPostText(3)]);
+  assert.match(on.sends[0], /\(3\)/);
+  const empty = fixture('2026-11-30T16:00:00Z', { jobsCount: () => 0 });
+  state(empty).enabled.jobs = true;
+  await empty.sched.tick();
+  assert.deepEqual(empty.sends, [jobsPostText(0)]);
+  assert.ok(!/نشطة/.test(empty.sends[0]), 'the empty variant never implies active listings');
+});
+
+test('verse slot never fires before the list is approved; after approval it rotates without repeats', async () => {
+  const f = fixture('2026-11-30T18:30:00Z');
+  state(f).enabled.verse = true; // enabled but NOT approved
+  await f.sched.tick();
+  assert.equal(f.sends.length, 0);
+  const g = fixture('2026-11-30T18:30:00Z');
+  state(g).enabled.verse = true; state(g).versesApproved = true;
+  await g.sched.tick();
+  assert.deepEqual(g.sends, ['﴿فَإِنَّ مَعَ الْعُسْرِ يُسْرًا﴾']);
+  assert.equal(state(g).verseIndex, 1);
+  g.time = '2026-12-01T18:30:00Z';
+  await g.sched.tick();
+  assert.deepEqual(g.sends[1], '﴿إِنَّ مَعَ الْعُسْرِ يُسْرًا﴾');
+  assert.equal(state(g).verseIndex, 0, 'the rotation wraps after the list completes');
+});
+
+test('a failed durable claim cannot publish; an ambiguous send is held and never resent', async () => {
+  const f = fixture();
+  state(f).pending['map-intro'] = 'نص';
+  f.backup = false;
+  await f.sched.tick();
+  assert.equal(f.sends.length, 0);
+  assert.equal(state(f).pending['map-intro'], 'نص', 'the text is not consumed when the claim could not be saved');
+  const g = fixture();
+  state(g).pending['feature'] = 'نص ميزة';
+  g.time = '2026-11-30T12:00:00Z';
+  g.api.sendMessage = async () => { throw Error('timeout'); };
+  await g.sched.tick();
+  assert.equal(state(g).days['2026-11-30'].feature.status, 'uncertain');
+  g.api.sendMessage = async () => ({ message_id: 1 });
+  await g.sched.tick();
+  assert.equal(state(g).days['2026-11-30'].feature.status, 'uncertain', 'an uncertain delivery is never auto-resent');
+});
+
+test('test send fires immediately under its own key and leaves the slot and pending text untouched', async () => {
+  const f = fixture('2026-11-30T03:00:00Z');
+  state(f).pending['map-intro'] = 'نص اليوم';
+  const res = await f.sched.sendTest('map-intro', 'منشور تجريبي مراقب');
+  assert.equal(res.ok, true);
+  assert.deepEqual(f.sends, ['منشور تجريبي مراقب']);
+  assert.equal(state(f).pending['map-intro'], 'نص اليوم');
+  assert.equal(state(f).days['2026-11-30']['map-intro'], undefined, 'the real slot is not consumed by a test');
+  assert.equal(state(f).days['2026-11-30']['map-intro:test'].test, true);
+  const again = await f.sched.sendTest('map-intro', 'تجربة ثانية');
+  assert.equal(again.ok, false, 'one test post per slot per day');
+});
