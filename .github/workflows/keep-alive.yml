@@ -17,7 +17,7 @@ jobs:
     steps:
       - name: Ping Red Alert Syria
         run: |
-          URL="https://red-alert-syria.onrender.com"
+          URL="https://red-alert-syria-3lls.onrender.com"
           for i in 1 2 3 4 5 6; do
             if out=$(curl -fsS -m 60 "$URL/api/health?src=gh&t=$(date +%s)"); then
               echo "ok: $out"
