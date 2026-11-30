@@ -2091,6 +2091,57 @@ export function newsDebug() {
     recent: R.log.slice(-80),
   };
 }
+/**
+ * Owner diagnostics (the «📊 تشخيص الرصد» screen): the internal held list that
+ * until now was only readable through the token-guarded /api/newsdebug route.
+ * Returns an array of HTML message chunks (each safely under Telegram's limit):
+ * monitor/AI health first, then every held draft with its hold reason, then the
+ * unclassified queue. Pure read — it never mutates state.
+ */
+export function monitorDiagnosticsText(nowMs = Date.now()) {
+  const n = newsState();
+  const drafts = Object.values(n.drafts).filter((d) => !d.test);
+  const pending = drafts.filter((d) => d.status === 'pending');
+  const held = pending.filter((d) => d.editorialHold)
+    .sort((a, b) => draftSourceTs(b) - draftSourceTs(a));
+  const waiting = pending.filter((d) => !d.editorialHold)
+    .sort((a, b) => draftSourceTs(b) - draftSourceTs(a));
+  const aiHeldItems = Object.values(n.aiHeld || {});
+  const agoMin = (ts) => (Number.isFinite(ts) && ts > 0 ? Math.max(0, Math.round((nowMs - ts) / 60000)) : null);
+  const head = [
+    '📊 <b>تشخيص الرصد</b>',
+    `الحالة: ${n.on ? '✅ يعمل' : '⏸ متوقف'} · آخر فحص مصادر: ${R.lastPollAt ? new Date(R.lastPollAt).toISOString().slice(11, 16) + 'Z' : '—'} · بالطابور: ${R.queue.length}`,
+    `التصنيف: ${!NEWS_CFG.aiKey() && !NEWS_CFG.backupKey() ? '⛔ لا مزوّد مهيأ' : R.aiOk === false ? '⚠️ كل المزوّدين متعذّرون' : `✅ ${R.aiProvider === 'backup' ? 'المزوّد الاحتياطي' : 'Gemini'}`} · بانتظار التصنيف: ${aiHeldItems.length}`,
+    `مسودات معلّقة: ${pending.length} (محجوزة: ${held.length} · بلا حجز: ${waiting.length}) · اليوم: نُشر ${n.stats.published} · تكرار مُنع ${n.stats.merged + n.stats.dupes}`,
+  ];
+  const lines = [...head, '', `⏸ <b>المحجوزات (${held.length}):</b>`];
+  if (!held.length) lines.push('— لا محجوزات الآن —');
+  for (const d of held.slice(0, 30)) {
+    const age = agoMin(draftSourceTs(d));
+    lines.push(`• ${esc(String(d.headline || '').slice(0, 70))}\n  السبب: ${esc(d.editorialHoldReason || '—')} · المصادر: ${d.srcs?.length || 0}${age != null ? ` · عمر أحدث مصدر: ${age} د` : ''}`);
+  }
+  if (held.length > 30) lines.push(`… و${held.length - 30} محجوزة أخرى`);
+  lines.push('', `🕓 <b>معلّقة بلا حجز (${waiting.length}):</b>`);
+  if (!waiting.length) lines.push('— لا شيء —');
+  for (const d of waiting.slice(0, 15)) {
+    const age = agoMin(draftSourceTs(d));
+    lines.push(`• ${esc(String(d.headline || '').slice(0, 70))}${age != null ? ` · ${age} د` : ''}`);
+  }
+  if (waiting.length > 15) lines.push(`… و${waiting.length - 15} أخرى`);
+  if (aiHeldItems.length) {
+    lines.push('', `🧠 <b>بانتظار التصنيف (${aiHeldItems.length}):</b>`);
+    for (const it of aiHeldItems.slice(0, 10)) lines.push(`• ${esc(String(it.headline || it.text || it.title || '').slice(0, 70))}`);
+  }
+  // Chunk on line boundaries at ~3 500 chars so no message is ever rejected.
+  const chunks = [];
+  let cur = '';
+  for (const line of lines) {
+    if (cur && cur.length + line.length + 1 > 3500) { chunks.push(cur); cur = ''; }
+    cur = cur ? `${cur}\n${line}` : line;
+  }
+  if (cur) chunks.push(cur);
+  return chunks;
+}
 /** a clearly marked test draft (nothing can be published from it), removed after 10 minutes */
 export async function sendTestDraft(chatId) {
   const n = newsState();
@@ -2700,6 +2751,7 @@ export function registerNewsTools(bot, h) {
       .text(t(ctx, '➕ إضافة مصدر', '➕ Add a source'), 'nws:sa:main').row()
       .text(`🌙 ${t(ctx, 'هدوء الليل والملخص', 'Quiet hours and summary')}: ${n.night.on ? `✅ ${n.night.from}–${n.night.to}` : '⏸'}`, 'nws:ng').row()
       .text(t(ctx, '🧪 إرسال مسودة تجريبية', '🧪 Send a test draft'), 'nws:test').row()
+      .text(t(ctx, '📊 تشخيص الرصد', '📊 Monitor diagnostics'), 'nws:diag').row()
       .text(t(ctx, '🔄 تحديث', '🔄 Refresh'), 'nws').text(t(ctx, '🏠 القائمة', '🏠 Menu'), 'home');
   };
   const srcText = (ctx) => {
@@ -2780,6 +2832,10 @@ export function registerNewsTools(bot, h) {
   };
   const showNg = (ctx) => h.show(ctx, ngText(ctx), ngKb(ctx));
   const showMain = (ctx) => h.show(ctx, mainText(ctx), mainKb(ctx));
+  const showDiag = async (ctx) => {
+    const chunks = monitorDiagnosticsText(Date.now());
+    for (const chunk of chunks) await ctx.reply(chunk, { parse_mode: 'HTML' });
+  };
   const onlyOwner = async (ctx, fn) => { if (!h.owner(ctx)) { await toast(ctx, t(ctx, 'للمالك فقط', 'Owner only')); return; } return fn(); };
 
   bot.on('callback_query:data', async (ctx, next) => { if (!['nws:sa', 'nws:sa:main'].includes(ctx.callbackQuery.data)) pend.delete(ctx.from.id); return next(); });
@@ -2796,6 +2852,7 @@ export function registerNewsTools(bot, h) {
     await ctx.reply(`<b>سجل اعتماد المنشورات — للمشرفين فقط</b>\n\n${text}`, { parse_mode: 'HTML' });
   });
   bot.callbackQuery('nws', (ctx) => onlyOwner(ctx, async () => { await toast(ctx, ''); await showMain(ctx); }));
+  bot.callbackQuery('nws:diag', (ctx) => onlyOwner(ctx, async () => { await toast(ctx, ''); await showDiag(ctx); }));
   bot.callbackQuery(/^nws:(on|off)$/, (ctx) => onlyOwner(ctx, async () => {
     const n = newsState(); n.on = ctx.match[1] === 'on';
     if (n.on) { n.last = {}; R.queue = []; } // resume from "now": nothing old floods in after a pause
