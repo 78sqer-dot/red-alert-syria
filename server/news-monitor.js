@@ -1437,8 +1437,12 @@ async function nightPublish(d) {
     return false;
   }
   if (!alert?.id) {await uncertainPublication(d);return false;}
-  if (!alert.channel_message_id) { await holdUnconfirmedChannelDelivery(d, alert); return false; }
-  d.status = 'published'; d.nativeReview={at:Date.now(),result:'published'}; d.auto = true; d.autoMode = mode; d.autoAt = Date.now(); d.alertId = alert?.id; d.postId = alert?.channel_message_id || null;
+  // Owner order 2026-11-30 (relayed): an unconfirmed delivery is never sent to the owner to check. An uncertain send (it may already be in
+  // the channel) is treated as published and never re-sent; only a definitive refusal is held.
+  const uncertainSend = !alert.channel_message_id && alert.channel_delivery?.status === 'uncertain';
+  if (!alert.channel_message_id && !uncertainSend) { await holdUnconfirmedChannelDelivery(d, alert); return false; }
+  if (uncertainSend) console.warn(`[news] channel delivery of ${d.id} is uncertain: treated as published, not re-sent`);
+  d.status = 'published'; d.nativeReview={at:Date.now(),result:uncertainSend?'published-delivery-unconfirmed':'published'}; d.auto = true; d.autoMode = mode; d.autoAt = Date.now(); d.alertId = alert?.id; d.postId = alert?.channel_message_id || null;
   n.stats.published++; n.stats.auto = (n.stats.auto || 0) + 1;
   save();
   if(store.backup && config.telegramBackup && !await timedStage('news.finalBackup',()=>store.flushBackup(true))){d.nativeReview.result='published-backup-unverified';d.editorialHold=true;save();return false;}
