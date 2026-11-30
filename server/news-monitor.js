@@ -414,6 +414,21 @@ function privateEditorialModeApplicable(d) {
   if (!d || !NEWS_TYPES.includes(d.type) || !ALERT_TYPES[d.type]) return false;
   return rewriteSourceReviewReason(String(d.sourceText || d.headline || d.body || '')) === null;
 }
+/** Owner standing grant 2026-11-30: a draft whose public headline dropped a number, date or time that its source states is not left held.
+ * The headline is replaced by the source's own wording (links, handles and hashtags removed): nothing is added, nothing is invented,
+ * and the full editorial gate must still pass on the result. Anything else keeps the draft held. */
+function repairOmittedFacts(d, reason) {
+  if (!['number-or-time-omitted', 'date-or-time-omitted'].includes(reason) || d.headlineRepair) return false;
+  const raw = String(d.sourceText || '').replace(/https?:\/\/\S+|www\.\S+|t\.me\/\S+|@[A-Za-z0-9_]{3,}|#\S+/gi, ' ').replace(/\s+/g, ' ').trim();
+  if (!raw) return false;
+  const candidate = raw.length <= 240 ? raw : truncateAtWordBoundary(raw, 240);
+  if (!candidate || candidate === String(d.headline || '').trim()) return false;
+  const before = { headline: d.headline, body: d.body };
+  d.headline = candidate; d.body = '';
+  if (editorialGate(d).ok) { d.headlineRepair = { at: Date.now(), reason, before: before.headline }; save(); console.log(`[news] headline restored from the source wording for ${d.id} (${reason})`); return true; }
+  d.headline = before.headline; d.body = before.body;
+  return false;
+}
 /** A no-AI, fail-closed check: uncertain edits stay pending for the owner instead of reaching either public surface. */
 function editorialGate(d) {
   const fail = (reason) => ({ ok: false, reason });
@@ -1347,7 +1362,8 @@ async function nightPublish(d) {
     save();
     console.log(`[news] auto-publish audit corrected ${d.id}: ${audit.corrected.join(', ')}`);
   }
-  const editorial = editorialGate(d);
+  let editorial = editorialGate(d);
+  if (!editorial.ok && repairOmittedFacts(d, editorial.reason)) editorial = editorialGate(d);
   if (!editorial.ok) {
     d.status = 'pending';
     d.editorialHold = true;
@@ -1513,7 +1529,7 @@ async function dayAutoTickRun(now = Date.now()) {
       continue;
     }
     // Location-guard holds are re-tried (max 5 times, 2 minutes apart) so a rule or gazetteer fix reaches drafts that were already held; the guard keeps the last word.
-    if (d.status === 'pending' && d.editorialHold && ['missing-location', 'location-text-conflict'].includes(d.editorialHoldReason) && !d.manualAutoHold && d.autoPolicy === TWO_MINUTE_POLICY
+    if (d.status === 'pending' && d.editorialHold && ['missing-location', 'location-text-conflict', 'number-or-time-omitted', 'date-or-time-omitted'].includes(d.editorialHoldReason) && !d.manualAutoHold && d.autoPolicy === TWO_MINUTE_POLICY
       && isFreshSourceTs(draftSourceTs(d), now) && (d.locRetry?.tries || 0) < 5 && now - (d.locRetry?.at || d.editorialHoldAt || 0) >= 120_000) {
       const tries = (d.locRetry?.tries || 0) + 1;
       d.locRetry = { tries, at: now };

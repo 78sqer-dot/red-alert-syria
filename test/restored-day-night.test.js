@@ -162,3 +162,19 @@ test('the hybrid backlog is re-evaluated under the restored model; the gates dec
     assert.equal(guardHeld.editorialHoldReason, 'missing-location');
   } finally { _test.R.H = prevH; for (const d of [eligible, stale, guardHeld]) delete state.drafts[d.id]; }
 });
+
+test('a headline that dropped the time or number is restored from the source wording and publishes (owner grant 2026-11-30); nothing is added', async () => {
+  const state = newsState();
+  const prevH = _test.R.H; const prevNight = forceDay();
+  const calls = stubH();
+  const src = 'قال مصدر عسكري: وقع انفجار عبوة ناسفة قرب بلدة صور في ريف درعا الشمالي الساعة 5:30 فجر اليوم.';
+  const draft = complete({ id: 'restored-omitted', sourceText: src, headline: 'قال مصدر عسكري: وقع انفجار عبوة ناسفة قرب بلدة صور في ريف درعا الشمالي.' });
+  state.drafts[draft.id] = draft;
+  try {
+    assert.equal(_test.editorialGate(draft).ok, false, 'the gate rejects the shortened headline');
+    assert.equal(await _test.nightPublish(draft), true);
+    assert.equal(calls.publish, 1);
+    assert.equal(draft.headline, src, 'the headline is exactly the source wording');
+    assert.ok(draft.headlineRepair);
+  } finally { _test.R.H = prevH; restoreNight(prevNight); delete state.drafts[draft.id]; }
+});

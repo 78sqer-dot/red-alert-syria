@@ -301,7 +301,7 @@ test('failed editorial gate keeps an eligible draft pending, clears its timer, a
   const draft = qualified({
     id,
     type: 'explosion',
-    headline: 'قال الدفاع المدني السوري: وقع انفجار في قرية كودنة مساء اليوم وأصيب 4 أشخاص.',
+    headline: 'وقع انفجار في قرية كودنة مساء اليوم وأصيب 3 أشخاص.',
     sourceText: 'قال الدفاع المدني السوري: وقع انفجار في قرية كودنة مساء اليوم وأصيب 3 أشخاص.',
     loc: { scope: 'place', name_ar: 'كودنة', governorate_ar: 'القنيطرة', latitude: 33.2, longitude: 35.9 },
     srcs: [{ u: 'trusted-feed', name: 'قناة الرصد الخاصة', local: false }, { u: 'second-feed', name: 'مصدر ثانٍ', local: false }],
