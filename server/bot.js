@@ -1459,6 +1459,101 @@ export async function correctRaqadWadiOnce() {
   if (store.backup) { store._backupPending = true; if (!await store.flushBackup(true)) throw Error('Raqad wadi correction backup not confirmed'); }
   return { ok: true, post: 1645 };
 }
+export async function correctMaariya1708Once(api) {
+  // LIVE CORRECTION 2026-11-30 (برق, channel owner, by the owner's order
+  // via صادق; post 1708): the incursion text names قرية معرية in the
+  // Yarmouk Basin, western Daraa countryside, but the record shipped
+  // unlocated (defect 1707/1708/1711 — the e393146 geometry waiver).
+  // معرية IS in the gazetteer (id 1730 «معرية (موزرة)» / Maariya, gov 06,
+  // 32.76883, 35.79176): bind it, re-render the zoomed card with its pin
+  // and edit the SAME post in place — no delete, no repost. The display
+  // name drops the gazetteer's parenthetical disambiguator, per برق's
+  // specified place line «معرية - درعا». Strict identity guards: only
+  // this exact record, only while it still carries no location.
+  const key = 'barq-maariya-1708-2026-11-30';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  const a = store.getAlert('4870b05f-5e3f-48c5-99cd-678a3f5bac81');
+  if (!a || a.channel_message_id !== 1708 || a.type !== 'military_incursion' || a.location) return { skipped: true, reason: 'identity/state guard' };
+  const loc = { ...locationFrom({ placeId: 1730 }), name_ar: 'معرية', name_en: 'Maariya' };
+  if (!loc || loc.scope !== 'place' || !Number.isFinite(loc.latitude)) return { skipped: true, reason: 'gazetteer anchor missing' };
+  const areas = ['معرية', 'درعا'];
+  const b = { ...a, place: loc, scope: loc.scope, location: { latitude: loc.latitude, longitude: loc.longitude }, zones: null, areas };
+  let media = 'none';
+  if (a.channel_media === 'photo') {
+    const png = await withDeadline(alertImage(b, 'ar'), 30000);
+    await api.editMessageMedia(config.channel, 1708, InputMediaBuilder.photo(new InputFile(png, 'red-alert-syria-corrected-1708.png'), { caption: channelCaption(b, { ended: !b.is_active }), parse_mode: 'HTML' }), { reply_markup: channelKeyboard(b) });
+    media = 'photo';
+  }
+  store.updateAlert(a.id, { place: loc, scope: loc.scope, location: b.location, zones: null, areas });
+  store._logPatch(a.id, { g: loc.governorate, ga: loc.governorate_ar, ge: loc.governorate_en, p: loc.place_id, d: loc.district, pa: 'معرية', pe: 'Maariya', xd: undefined });
+  const d = Object.values(store.state.news?.drafts || {}).find((x) => x?.alertId === a.id && x?.status === 'published');
+  if (d) d.loc = loc;
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), post: 1708, media } };
+  store.persist();
+  if (store.backup) { store._backupPending = true; if (!await store.flushBackup(true)) throw Error('Maariya 1708 correction backup not confirmed'); }
+  return { ok: true, post: 1708, media };
+}
+export async function correctEasternDaraa1711Once(api) {
+  // LIVE CORRECTION 2026-11-30 (برق, channel owner, by the owner's order
+  // via صادق; post 1711): the warplane text names a REGION — «الريف
+  // الشرقي لمحافظة درعا» — not a point, and the record shipped
+  // unlocated (defect 1707/1708/1711). Bind the region as the hover
+  // AREA it is: the district-scope location of ازرع (Izra), the eastern
+  // district of Daraa, whose centre (32.86709, 36.25072) and district
+  // identity come from the project's own districts table — an area
+  // anchor, never an invented pin (the served zones derive one area
+  // circle at the district centre by the designed zonePoints rule).
+  // The display label is برق's specified «ريف درعا الشرقي - درعا».
+  // Re-render and edit the SAME post in place. Strict identity guards.
+  const key = 'barq-eastern-daraa-1711-2026-11-30';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  const a = store.getAlert('ea1c5e92-53b7-4068-95da-eb7d80986af6');
+  if (!a || a.channel_message_id !== 1711 || a.type !== 'warplane' || a.location) return { skipped: true, reason: 'identity/state guard' };
+  const loc = { ...locationFrom({ distCode: '169339' }), name_ar: 'ريف درعا الشرقي', name_en: 'Eastern Daraa Countryside' };
+  if (!loc || loc.scope !== 'district' || !Number.isFinite(loc.latitude)) return { skipped: true, reason: 'district anchor missing' };
+  const areas = ['ريف درعا الشرقي', 'درعا'];
+  const b = { ...a, place: loc, scope: loc.scope, location: { latitude: loc.latitude, longitude: loc.longitude }, zones: null, areas };
+  let media = 'none';
+  if (a.channel_media === 'photo') {
+    const png = await withDeadline(alertImage(b, 'ar'), 30000);
+    await api.editMessageMedia(config.channel, 1711, InputMediaBuilder.photo(new InputFile(png, 'red-alert-syria-corrected-1711.png'), { caption: channelCaption(b, { ended: !b.is_active }), parse_mode: 'HTML' }), { reply_markup: channelKeyboard(b) });
+    media = 'photo';
+  }
+  store.updateAlert(a.id, { place: loc, scope: loc.scope, location: b.location, zones: null, areas });
+  store._logPatch(a.id, { g: loc.governorate, ga: loc.governorate_ar, ge: loc.governorate_en, p: undefined, d: loc.district, pa: 'ريف درعا الشرقي', pe: 'Eastern Daraa Countryside', xd: undefined });
+  const d = Object.values(store.state.news?.drafts || {}).find((x) => x?.alertId === a.id && x?.status === 'published');
+  if (d) d.loc = loc;
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), post: 1711, media } };
+  store.persist();
+  if (store.backup) { store._backupPending = true; if (!await store.flushBackup(true)) throw Error('Eastern Daraa 1711 correction backup not confirmed'); }
+  return { ok: true, post: 1711, media };
+}
+export async function deleteRoadAccident1707Once(api) {
+  // LIVE DELETION 2026-11-30 (برق, channel owner, by the owner's order
+  // via صادق; post 1707): the accident text names only the Raqqa–
+  // Salamiyah road CORRIDOR — no bindable place exists and the card is
+  // a bare whole-Syria card; correction is impossible without inventing
+  // a location, so برق ordered the post deleted from the channel. The
+  // alert record is kept (history) with its channel link cleared so no
+  // refresh/retry path ever touches the deleted post. Strict identity
+  // guards: only this exact record, only while it still points at 1707
+  // and still carries no location.
+  const key = 'barq-delete-road-1707-2026-11-30';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  const a = store.getAlert('c55313be-09f6-445f-be06-a771f86b4027');
+  if (!a || a.channel_message_id !== 1707 || a.type !== 'accident' || a.location) return { skipped: true, reason: 'identity/state guard' };
+  try {
+    await api.deleteMessage(config.channel, 1707);
+  } catch (e) {
+    const msg = String(e?.description || e?.message || '');
+    if (!/message to delete not found|message_id_invalid|MESSAGE_ID_INVALID/i.test(msg)) throw e;
+  }
+  store.updateAlert(a.id, { channel_message_id: null, channel_media: null });
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), post: 1707, deleted: true } };
+  store.persist();
+  if (store.backup) { store._backupPending = true; if (!await store.flushBackup(true)) throw Error('Road accident 1707 deletion backup not confirmed'); }
+  return { ok: true, post: 1707, deleted: true };
+}
 export async function correctRojPhotoOnce(api) {
   if (store.state.maint?.[ROJ_CORRECTION_KEY]?.done) return {skipped:true};
   const a = store.getAlert('3320c747-0028-45be-b13e-a3c81da25fbf');
