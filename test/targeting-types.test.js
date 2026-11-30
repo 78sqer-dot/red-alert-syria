@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { ALERT_GROUPS, ALERT_TYPES, POLITICAL_CATEGORIES, TYPE_KEYS, alertButtonLabel, alertEmoji, assassinationWeaponGlyph, shootingWeaponGlyph, eventVisual } from '../shared/types.js';
 import { NEWS_TYPES, keywordTypes, nameInText, refineType, ruleClassify, inferPoliticalCategory } from '../server/news-ai.js';
 import { TITLES } from '../server/bot-texts.js';
-import { autoRouteCandidate, hybridMissingConditions, nightEligible, sameIncident, _test as newsTest } from '../server/news-monitor.js';
+import { autoRouteCandidate, nightEligible, sameIncident, _test as newsTest } from '../server/news-monitor.js';
 import { EXTRA_SVG } from '../public/js/target-svgs.js';
 import { SVG } from '../public/js/marker-svgs.js';
 import { ICONS } from '../public/js/icons.js';
@@ -309,7 +309,6 @@ test('armed-clash news remains in human review when source or classifier evidenc
   const loc = { scope: 'place', latitude: 36.2, longitude: 37.1 };
   const oneLocalSource = { type: 'clashes', status: 'pending', loc, srcs: [{ u: 'local-example', local: true }] };
   assert.equal(nightEligible(oneLocalSource), false, 'one local source does not qualify for overnight auto-publish');
-  assert.deepEqual(hybridMissingConditions({ ...oneLocalSource, dayAutoAt: Date.now() - 1 }), ['sources'], 'the hybrid gate keeps the same source check');
   assert.equal(nightEligible({ ...oneLocalSource, rule: true, srcs: [{ u: 'national-a' }, { u: 'national-b' }] }), false, 'rules-only classification stays for a reviewer');
 });
 
@@ -348,8 +347,7 @@ test('civil incident types are nested under the civil group and enabled for news
     assert.ok(ALERT_GROUPS.civil.types.includes(key));
     assert.equal(ALERT_TYPES[key].parent, 'civil');
     assert.equal(NEWS_TYPES.includes(key), true, `${key} should be watched by the automatic news monitor`);
-    assert.equal(nightEligible({ type: key, status: 'pending', loc: { scope: 'place', latitude: 32.6, longitude: 36.1 }, srcs: [{ u: 'ajasyr' }] }), true, `${key} remains human-reviewed`);
-    assert.deepEqual(hybridMissingConditions({ type: key, status: 'pending', dayAutoAt: 0, loc: { scope: 'place', latitude: 32.6, longitude: 36.1 }, srcs: [{ u: 'ajasyr' }] }), ['sources'], `${key} is held for review under the hybrid model`);
+    assert.equal(nightEligible({ type: key, status: 'pending', loc: { scope: 'place', latitude: 32.6, longitude: 36.1 }, srcs: [{ u: 'ajasyr' }] }), true, `${key} is auto-eligible under the restored model (a main source backs it)`);
   }
 });
 
@@ -358,8 +356,7 @@ test('helicopter and airstrike are watched automatically but require human publi
     assert.ok(TYPE_KEYS.includes(key));
     assert.equal(NEWS_TYPES.includes(key), true, `${key} is enabled in automatic news classification`);
     const draft = { type: key, status: 'pending', dayAutoAt: 0, loc: { scope: 'place', latitude: 32.6, longitude: 36.1 }, srcs: [{ u: 'ajasyr' }] };
-    assert.equal(nightEligible(draft), true, `${key} remains human-reviewed overnight`);
-    assert.deepEqual(hybridMissingConditions(draft), ['sources'], `${key} is held for review under the hybrid model`);
+    assert.equal(nightEligible(draft), true, `${key} is auto-eligible under the restored model (a main source backs it)`);
   }
 });
 

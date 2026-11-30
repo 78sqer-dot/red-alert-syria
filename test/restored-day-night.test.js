@@ -1,0 +1,172 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+// Restored day/night model (owner decision 2026-11-30 12:45, superseding
+// the same morning's hybrid full-confirmation model): a draft that
+// passes the gates — confidence (real AI classification backed by a
+// main source or 2+ sources), the location guard + named-place lane,
+// the full pre-publish audit, the editorial gate, dedup, and a
+// generated map snapshot — publishes IMMEDIATELY at night
+// (22:00–08:00 Damascus) and by day after the two-minute window
+// measured from its newest source post. The hybrid-era backlog is
+// re-evaluated under this model; the gates decide each fate.
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ras-restored-'));
+process.env.DATA_DIR = dataDir;
+process.env.TELEGRAM_BACKUP = 'false';
+process.env.BOT_TOKEN = '123456:LOCAL_TEST_TOKEN';
+process.env.OWNER_IDS = '8270709633';
+process.env.CHANNEL_ID = '@mock_news_channel';
+
+const { store } = await import('../server/store.js');
+await store.init(null);
+const { newsState, nightEligible, _test } = await import('../server/news-monitor.js');
+
+test.after(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 350));
+  await fs.promises.rm(dataDir, { recursive: true, force: true });
+});
+
+const fresh = () => Date.now() - 30_000;
+const aged = () => Date.now() - 180_000; // past the 2-minute window, well inside the 45-minute audit freshness
+const complete = (overrides = {}) => ({
+  id: 'restored-draft', type: 'explosion', status: 'pending', created: Date.now(), test: false, rule: false,
+  headline: 'قال مصدر عسكري: وقع انفجار عبوة ناسفة قرب بلدة صور في ريف درعا الشمالي.',
+  sourceText: 'قال مصدر عسكري: وقع انفجار عبوة ناسفة قرب بلدة صور في ريف درعا الشمالي.',
+  loc: { scope: 'place', place_id: 163916, name_ar: 'صور (صور اللجا)', governorate_ar: 'درعا', latitude: 32.958, longitude: 36.302 },
+  srcs: [{ u: 'feed-a', name: 'وكالة', local: false, ts: fresh() }, { u: 'feed-b', name: 'مراسل', local: false, ts: fresh() }],
+  ts: fresh(), cards: [], autoPolicy: 1,
+  ...overrides,
+});
+
+function stubH({ snapshotFails = false } = {}) {
+  const calls = { publish: 0, render: 0, publishOpts: null };
+  _test.R.H = {
+    apis: () => ({ admin: { sendMessage: async () => ({ message_id: 91 }), deleteMessage: async () => true, getChat: async () => ({}) } }),
+    renderDraftSnapshot: async () => { calls.render++; if (snapshotFails) throw new Error('synthetic render failure'); return Buffer.from('synthetic-png'); },
+    publishDraft: async (api, d, author, opts) => { calls.publish++; calls.publishOpts = opts; return { id: 'restored-alert', channel_message_id: 700 }; },
+  };
+  return calls;
+}
+const forceDay = () => { const s = newsState(); const prev = s.night; s.night = { on: false, from: '22:00', to: '08:00', summary: false }; return prev; };
+const restoreNight = (prev) => { newsState().night = prev; };
+
+test('a gate-passing draft publishes with the verified snapshot handed to the send', async () => {
+  const state = newsState();
+  const prevH = _test.R.H;
+  const calls = stubH();
+  const draft = complete({ id: 'restored-publish', ts: aged(), srcs: [{ u: 'feed-a', name: 'وكالة', local: false, ts: aged() }, { u: 'feed-b', name: 'مراسل', local: false, ts: aged() }] });
+  state.drafts[draft.id] = draft;
+  try {
+    assert.equal(await _test.nightPublish(draft), true, 'past its window, eligibility publishes on evaluation');
+    assert.equal(calls.render, 1, 'the snapshot is generated BEFORE publishing');
+    assert.equal(calls.publish, 1);
+    assert.equal(typeof calls.publishOpts?.renderSnapshot, 'function', 'the verified bytes are what the channel send uses');
+    assert.deepEqual(await calls.publishOpts.renderSnapshot(), Buffer.from('synthetic-png'));
+    assert.equal(draft.status, 'published');
+  } finally { _test.R.H = prevH; delete state.drafts[draft.id]; }
+});
+
+test('at night a FRESH gate-passing draft publishes immediately, without waiting out the window', async () => {
+  const { nightActive } = await import('../server/news-monitor.js');
+  if (!nightActive()) return; // the night window (22:00–08:00 Damascus) is a wall-clock fact; the day side is pinned by the arm test below
+  const state = newsState();
+  const prevH = _test.R.H;
+  const calls = stubH();
+  const draft = complete({ id: 'restored-night-fresh' });
+  state.drafts[draft.id] = draft;
+  try {
+    assert.equal(await _test.nightPublish(draft), true, 'no window at night');
+    assert.equal(calls.publish, 1);
+    assert.equal(draft.autoMode, 'night');
+  } finally { _test.R.H = prevH; delete state.drafts[draft.id]; }
+});
+
+test('by day the draft first waits out the two-minute window from its source, then publishes', async () => {
+  const state = newsState();
+  const prevH = _test.R.H; const prevNight = forceDay();
+  const calls = stubH();
+  const draft = complete({ id: 'restored-day' });
+  state.drafts[draft.id] = draft;
+  try {
+    assert.equal(await _test.nightPublish(draft), false, 'the window has not run out — armed, not published');
+    assert.equal(calls.publish, 0);
+    assert.equal(draft.status, 'pending');
+    assert.equal(draft.editorialHold, undefined, 'arming is not a hold');
+    assert.ok(Number.isFinite(draft.dayAutoAt) && draft.dayAutoAt > Date.now(), 'armed at source time + 2 minutes');
+    assert.ok(draft.dayAutoAt <= Date.now() + 120_000);
+    // the window runs out (the source ages past it, still audit-fresh)
+    for (const s of draft.srcs) s.ts = aged();
+    draft.ts = aged();
+    assert.equal(await _test.nightPublish(draft), true, 'due drafts publish on the next evaluation');
+    assert.equal(calls.publish, 1);
+    assert.equal(draft.autoMode, 'day');
+  } finally { _test.R.H = prevH; restoreNight(prevNight); delete state.drafts[draft.id]; }
+});
+
+test('the confidence gate: a single local source is not eligible on its own, and a rules-only draft never auto-publishes', async () => {
+  const state = newsState();
+  const prevH = _test.R.H;
+  const calls = stubH();
+  const local = complete({ id: 'restored-local', srcs: [{ u: 'local-feed', name: 'محلي', local: true, ts: aged() }], ts: aged() });
+  const ruled = complete({ id: 'restored-ruled', rule: true, ts: aged(), srcs: [{ u: 'feed-a', ts: aged() }, { u: 'feed-b', ts: aged() }] });
+  state.drafts[local.id] = local; state.drafts[ruled.id] = ruled;
+  try {
+    assert.equal(nightEligible(local), false, 'one local source alone never qualifies a draft for the automatic route');
+    assert.equal(nightEligible(ruled), false, 'a rules-only classification is not a confident classification');
+    assert.equal(await _test.nightPublish(ruled), false, 'the publish path itself refuses it, whatever route calls it');
+    assert.equal(calls.publish, 0);
+    assert.equal(ruled.status, 'pending', 'it waits for a reviewer');
+  } finally { _test.R.H = prevH; delete state.drafts[local.id]; delete state.drafts[ruled.id]; }
+});
+
+test('a governorate-scope draft is held by the location guard, as before', async () => {
+  const state = newsState();
+  const prevH = _test.R.H;
+  const calls = stubH();
+  const draft = complete({ id: 'restored-gov', loc: { scope: 'governorate', name_ar: 'درعا', governorate_ar: 'درعا', latitude: 32.6, longitude: 36.1 } });
+  state.drafts[draft.id] = draft;
+  try {
+    assert.equal(await _test.nightPublish(draft), false);
+    assert.equal(calls.publish, 0);
+    assert.equal(draft.editorialHoldReason, 'missing-location');
+  } finally { _test.R.H = prevH; delete state.drafts[draft.id]; }
+});
+
+test('a draft whose map snapshot cannot be generated is held, never published', async () => {
+  const state = newsState();
+  const prevH = _test.R.H;
+  const calls = stubH({ snapshotFails: true });
+  const draft = complete({ id: 'restored-no-snapshot', ts: aged(), srcs: [{ u: 'feed-a', ts: aged() }, { u: 'feed-b', ts: aged() }] });
+  state.drafts[draft.id] = draft;
+  try {
+    assert.equal(await _test.nightPublish(draft), false);
+    assert.equal(calls.render, 1);
+    assert.equal(calls.publish, 0, 'no snapshot, no publish — ever');
+    assert.equal(draft.editorialHold, true);
+    assert.equal(draft.editorialHoldReason, 'snapshot-failed');
+  } finally { _test.R.H = prevH; delete state.drafts[draft.id]; }
+});
+
+test('the hybrid backlog is re-evaluated under the restored model; the gates decide each fate', async () => {
+  const state = newsState();
+  const prevH = _test.R.H;
+  const calls = stubH();
+  const eligible = complete({ id: 'backlog-eligible', editorialHold: true, editorialHoldReason: 'hybrid-incomplete: sources', srcs: [{ u: 'feed-a', name: 'وكالة', local: false, ts: aged() }], ts: aged() });
+  const stale = complete({ id: 'backlog-stale', type: 'artillery', editorialHold: true, editorialHoldReason: 'hybrid-incomplete: place, sources', headline: 'قصف مدفعي على أطراف مدينة تلبيسة في ريف حمص الشمالي.', sourceText: 'قصف مدفعي على أطراف مدينة تلبيسة في ريف حمص الشمالي.', loc: { scope: 'place', name_ar: 'تلبيسة', governorate_ar: 'حمص', latitude: 34.83, longitude: 36.73 }, srcs: [{ u: 'feed-a', ts: Date.now() - 7_200_000 }, { u: 'feed-b', ts: Date.now() - 7_200_000 }], ts: Date.now() - 7_200_000 });
+  const guardHeld = complete({ id: 'backlog-guard', editorialHold: true, editorialHoldReason: 'missing-location', headline: 'اشتباكات عنيفة في مدينة جاسم بريف درعا.', sourceText: 'اشتباكات عنيفة في مدينة جاسم بريف درعا.', loc: { scope: 'place', place_id: 163900, name_ar: 'جاسم', governorate_ar: 'درعا', latitude: 32.98, longitude: 36.32 } });
+  for (const d of [eligible, stale, guardHeld]) state.drafts[d.id] = d;
+  try {
+    const r = await _test.reevaluateHybridBacklog();
+    assert.equal(r.evaluated, 2, 'only hybrid-era holds are re-evaluated');
+    assert.equal(r.published, 1);
+    assert.equal(eligible.status, 'published', 'a draft the hybrid held only for corroboration now publishes (single main source, window long past)');
+    assert.equal(stale.status, 'pending');
+    assert.equal(stale.editorialHold, true, 'a stale source fails the audit and stays held');
+    assert.equal(stale.editorialHoldReason, _test.AUTO_AUDIT_HOLD_REASON);
+    assert.equal(guardHeld.editorialHold, true, 'a guard hold is not the sweep\u2019s business');
+    assert.equal(guardHeld.editorialHoldReason, 'missing-location');
+  } finally { _test.R.H = prevH; for (const d of [eligible, stale, guardHeld]) delete state.drafts[d.id]; }
+});

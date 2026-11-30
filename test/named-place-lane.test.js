@@ -21,7 +21,7 @@ process.env.CHANNEL_ID = '@mock_news_channel';
 
 const { store } = await import('../server/store.js');
 await store.init(null);
-const { newsState, hybridMissingConditions, resolveNamedPlaceForAutoPublish, toBotDraft, _test } = await import('../server/news-monitor.js');
+const { newsState, nightEligible, resolveNamedPlaceForAutoPublish, toBotDraft, _test } = await import('../server/news-monitor.js');
 const { ensureDraftCardLocation, ensureBuiltAlertLocation } = await import('../server/publish-location-guard.js');
 const { buildAlertInput, channelPost } = await import('../server/bot.js');
 
@@ -64,14 +64,14 @@ test('1708 shape: the lane binds the named village (parenthetical gazetteer name
   const built = buildAlertInput(bd, { id: 0 });
   assert.notEqual(ensureBuiltAlertLocation(built, bd).action, 'held', 'the publish funnel accepts the lane-bound place');
   assert.equal(built.location.place_id, 1730);
-  assert.deepEqual(hybridMissingConditions(d), []);
+  assert.equal(nightEligible(d), true);
 });
 
 test('1708 shape end-to-end: nightPublish publishes it automatically through the lane', async () => {
   const state = newsState();
   const prevH = _test.R.H;
   const calls = stubH();
-  const draft = draft1708({ id: 'lane-1708-e2e' });
+  const draft = draft1708({ id: 'lane-1708-e2e', ts: Date.now() - 180_000, srcs: [{ u: 'feed-a', name: 'وكالة', local: false, ts: Date.now() - 180_000 }, { u: 'feed-b', name: 'مراسل', local: false, ts: Date.now() - 180_000 }] });
   state.drafts[draft.id] = draft;
   try {
     assert.equal(await _test.nightPublish(draft), true, 'held-at-the-guard yesterday, auto-published today');
@@ -91,7 +91,7 @@ test('1711 shape: a countryside framing binds the named AREA (governorate), neve
   assert.equal(lane?.govCode, '06');
   assert.equal(d.loc.scope, 'governorate');
   assert.ok(Number.isFinite(d.loc.latitude), 'the area binding carries the governorate reference point');
-  assert.deepEqual(hybridMissingConditions(d), [], 'a lane-bound named area satisfies the place condition');
+  assert.equal(nightEligible(d), true, 'a lane-bound named area passes the confidence gate (the guard already bound it)');
 });
 
 test('a story naming no place and no area never enters the lane and stays held', async () => {
@@ -112,16 +112,17 @@ test('a story naming no place and no area never enters the lane and stays held',
   } finally { _test.R.H = prevH; delete state.drafts[d.id]; }
 });
 
-test('the lane does not relax the other gates: a single-source named-place draft still holds for sources', async () => {
+test('the lane does not relax the confidence gate: a single local-source named-place draft is not auto-eligible', async () => {
   const state = newsState();
   const prevH = _test.R.H;
   const calls = stubH();
-  const draft = draft1708({ id: 'lane-1708-1src', srcs: [{ u: 'feed-a', name: 'وكالة', local: false, ts: fresh() }] });
+  const draft = draft1708({ id: 'lane-1708-1src', srcs: [{ u: 'local-feed', name: 'محلي', local: true, ts: fresh() }] });
   state.drafts[draft.id] = draft;
   try {
+    assert.equal(nightEligible(draft), false, 'one local source never auto-publishes under the restored model either');
     assert.equal(await _test.nightPublish(draft), false);
     assert.equal(calls.publish, 0);
-    assert.match(draft.editorialHoldReason || '', /sources/);
+    assert.equal(draft.status, 'pending', 'it waits for a reviewer, exactly as the pre-hybrid model left it');
   } finally { _test.R.H = prevH; delete state.drafts[draft.id]; }
 });
 

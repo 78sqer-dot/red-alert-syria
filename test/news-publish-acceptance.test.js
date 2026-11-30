@@ -20,7 +20,7 @@ const { buildAlertInput, createBot, channelKeyboard, channelPost, publishInput, 
 const { BORDER_MARKERS, ALERT_TYPES, ALERT_GROUPS, POLITICAL_CATEGORIES } = await import('../shared/types.js');
 const { NEWS_TYPES } = await import('../server/news-ai.js');
 const { governorates } = await import('../server/places.js');
-const { newsState, sendTestDraft, toBotDraft, nightEligible, autoRouteCandidate, hybridMissingConditions, _test: newsMonitorTest } = await import('../server/news-monitor.js');
+const { newsState, sendTestDraft, toBotDraft, nightEligible, autoRouteCandidate, _test: newsMonitorTest } = await import('../server/news-monitor.js');
 const syriaBorder = JSON.parse(fs.readFileSync(new URL('../public/data/syria-border.geojson', import.meta.url), 'utf8'));
 
 test('Syrian–Palestinian border alert pin lies on the actual Syria border geometry', () => {
@@ -551,7 +551,6 @@ test('news-monitor type editor covers every bot alert type while settings stay m
   assert.equal(kidnappingDraft.type, 'kidnapping', 'the editor stores the dedicated automatic-news category');
   assert.equal(kidnappingDraft.status, 'pending', 'reclassifying a kidnapping story keeps it for human review');
   assert.equal(nightEligible(kidnappingDraft), false, 'rules-only kidnapping cannot be auto-published at night');
-  assert.ok(hybridMissingConditions({ ...kidnappingDraft, dayAutoAt: Date.now() - 1 }).includes('classification'), 'a rules-only kidnapping draft is never fully confirmed under the hybrid model');
   assert.equal(calls.slice(start).some(({ method, chatId }) => method === 'sendMessage' && chatId === '@mock_news_channel'), false, 'reclassifying a kidnapping draft does not post it');
 
   await tap(`nw:tg:${id}:aerial`);
