@@ -14,6 +14,7 @@ import {runContext1660Correction} from './context-1660-correction.js';
 import { createFajrReminder } from './fajr-reminder.js';
 import { FAJR_REMINDER_TEXT } from './fajr-reminder-text.js';
 import { createChannelSchedule, seedFeatureText20261130Once } from './channel-schedule.js';
+import { migrateSiteHostOnce } from './migrate-site-host.js';
 import { transferCounters } from './transfer-counters.js';
 import { startTranslations } from './translate.js';
 import express from 'express';
@@ -24,7 +25,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { webhookCallback } from 'grammy';
-import { config } from './config.js';
+import { config, DEFAULT_PUBLIC_URL } from './config.js';
 import { store, publicAlert } from './store.js';
 import { startNewsMonitor, stopNewsMonitor, newsDebug, sendTestDraft } from './news-monitor.js';
 import { startJobsMonitor, stopJobsMonitor, publicJobs } from './jobs.js';
@@ -738,6 +739,13 @@ async function start() {
     startJobsMonitor(); // 💼 separate Syria jobs source -> owner approval -> website Jobs only
     startArmyMonitor(() => bots.admin?.api); // 🏛 official ministries -> owner approval -> website/map section only
     startTranslations(); // 🌐 English descriptions for /en/
+    setTimeout(() => {
+      const host = (config.publicUrl || DEFAULT_PUBLIC_URL).replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+      if (host === 'red-alert-syria-q6k8.onrender.com') return;
+      migrateSiteHostOnce(bots.admin.api, store, { channel: config.channel, newHost: host })
+        .then((r) => console.log('[site-host] migration', JSON.stringify(r)))
+        .catch((e) => console.warn('[site-host] migration failed (will retry next boot)', e.description || e.message));
+    }, 45_000).unref();
   };
   const upAdmin = async (attempt = 1) => {
     try {
