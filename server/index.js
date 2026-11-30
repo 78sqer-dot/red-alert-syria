@@ -29,7 +29,7 @@ import { store, publicAlert } from './store.js';
 import { startNewsMonitor, stopNewsMonitor, newsDebug, sendTestDraft } from './news-monitor.js';
 import { startJobsMonitor, stopJobsMonitor, publicJobs } from './jobs.js';
 import { startArmyMonitor, stopArmyMonitor, publicArmy } from './army.js';
-import { repairKnownPreSendReviewCards } from './news-monitor.js';
+import { repairKnownPreSendReviewCards, applyOwnerStatsRewriteOnce } from './news-monitor.js';
 import { createBot, correctStatement1658Once, correctRojPhotoOnce, correctMineDiscoveryOnce, correctNewLocalityPostsOnce, correctSalihiyaRoundaboutOnce, correctRaqadWadiOnce, correctMaariya1708Once, correctEasternDaraa1711Once, deleteRoadAccident1707Once, imageTest, resyncChannelPosts, stripQuoteBlockOnce, stripQuoteBlockRetry, stripQuoteBlockFinal, retypeAlerts, startDailySummary, telegramBackupAdapter, BOT_COMMANDS, REPORT_COMMANDS, botInfo, runtimeHooks, fetchAlertMediaFile } from './bot.js';
 import { applyProject } from './config.js';
 import { governorates, searchFollowPlaces } from './places.js';
@@ -586,6 +586,8 @@ async function start() {
         console.log('[barq-correction] delete-road-1707',JSON.stringify(road1707));
         const seed1500 = await seedFeatureText20261130Once(store);
         console.log('[schedule-seed] feature-2026-11-30',JSON.stringify(seed1500));
+        const statsRewrite = await applyOwnerStatsRewriteOnce();
+        console.log('[owner-rewrite] stats-draft-2026-11-30',JSON.stringify(statsRewrite));
         console.log('[owner-post-corrections]', JSON.stringify({roj,mine}));
       } catch(e) {
         console.error('[owner-post-corrections]', e.description || e.message);

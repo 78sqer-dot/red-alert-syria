@@ -2051,6 +2051,7 @@ export function startNewsMonitor() {
   };
   setInterval(() => { nightSummaryTick().catch((e) => console.warn('[news] night summary', e.message)); }, 60_000).unref?.();
   setInterval(() => { aiHealthTick().catch((e) => console.warn('[news] ai health', e.message)); }, 60_000).unref?.();
+  setInterval(() => { rewriteHeldDraftsTick().catch((e) => console.warn('[news] held-draft rewrite', e.message)); }, 300_000).unref?.();
   R.dayAutoTimer = setInterval(() => { dayAutoTick().catch((e) => console.warn('[news] daytime auto-publish', e.message)); }, 5_000);
   R.dayAutoTimer.unref?.();
   const t = setTimeout(first, NEWS_CFG.startDelaySec * 1000);
@@ -2962,4 +2963,74 @@ export function registerNewsTools(bot, h) {
     return h.sendTransient(ctx.api, ctx.chat.id, t(ctx, `✅ أُضيف «${esc(r.title || u)}» — يبدأ رصده من الآن${general ? ' (قناة عامة: أخبار سوريا فقط)' : ''}.`, `✅ Added “${esc(r.title || u)}” — monitored from now on.`), { parse_mode: 'HTML' });
   });
 }
-export const _test = { closeCards, retainDuplicateProvenance, dayAutoTick, hybridMissingConditions, autoRouteCandidate, auditDraftForAutoPublish, AUTO_AUDIT_HOLD_REASON, isFreshSourceTs, draftSourceTs, durablePublicationClaim, uncertainPublication, nightPublish, editorialGate, privateEditorialModeApplicable, applyPrivateOpinionReplacements, knownDuplicateDraft, channelPublishedDuplicateDraft, channelCheckText, helicopterAuto, helicopterOn, helicopterLabel, channelCheckKeyboard, suppressDuplicateDraft, nightSummaryTick, noticeText, noticeKb, rescanIfFilterChanged, refreshPendingCardKeyboards, R, knownEvents, handleResult, processQueue, pollOnce, sweep, buildLocations, sameIncident, rememberAlert, cardText, cardKb, typeKb, typeGroupKb, editableTypeGroups: EDIT_TYPE_GROUPS, editableTypeDirectTypes: EDIT_TYPE_DIRECT_TYPES, editTypeMenu: EDIT_TYPE_MENU, incursionTypeChoices: INCURSION_TYPE_CHOICES, govCodeOf, explicitWeatherResult, holdAiDownItems, recoverAiHeldItems, aiHealthTick };
+// ------------------------------------------------------------------
+// Journalistic rewrite of draft text (owner rule 2026-11-30): raw
+// monitored text must not stay raw. Until today the professional
+// formulation reached a draft only (a) inside the auto-publish audit
+// — a draft held at the editorial gate never arrived there — or
+// (b) through the manual 🪄 preview button. Held drafts now get the
+// same formulation automatically, so the supervisor reviews clean
+// text. The hold itself is never touched: the editorial decision
+// stays with the supervisor.
+function applyNewsRewriteToDraft(d, text, appliedBy) {
+  const sourceText = String(d.sourceText || d.headline || '').trim();
+  d.originalHeadline ||= d.headline;
+  d.aiRewritePreview = { text, mode: 'news', sourceText, baseHeadline: d.headline, baseType: d.type, originalHeadline: d.originalHeadline, createdAt: Date.now(), applied: true, appliedAt: Date.now(), appliedBy };
+  d.headline = text;
+}
+
+const HELD_REWRITE_RETRY_MS = 6 * 3_600_000;
+export async function rewriteHeldDraftsTick({ now = Date.now() } = {}) {
+  if (!R.rewriteImpl && !rewritePrivacyDecision({ dataClass: 'real-news', providerTier: 'unknown' }).allowed) return { skipped: 'privacy' };
+  if (!R.rewriteImpl && !process.env.NEWS_REWRITE_GEMINI_API_KEY) return { skipped: 'no-key' };
+  const n = newsState();
+  const candidates = Object.values(n.drafts || {}).filter((d) => d && d.status === 'pending' && d.editorialHold && !publicDraftCopyIssue(d) && !d.aiRewritePreview?.applied && !d.aiRewriteBusy
+    && String(d.sourceText || d.headline || '').trim() && (!d.autoRewriteTriedAt || now - d.autoRewriteTriedAt > HELD_REWRITE_RETRY_MS)).slice(0, 2);
+  let done = 0;
+  for (const d of candidates) {
+    d.aiRewriteBusy = true; d.autoRewriteTriedAt = now;
+    try {
+      const sourceText = String(d.sourceText || d.headline || '').trim();
+      let text = String(R.rewriteImpl
+        ? await R.rewriteImpl(sourceText, { mode: 'news' })
+        : await rewriteArabicNews(sourceText, { key: process.env.NEWS_REWRITE_GEMINI_API_KEY, sourceName: '', mode: 'news', dataClass: 'real-news', providerTier: 'unknown' }));
+      text = finalizeRewriteOutput(text, 'news', d.srcs?.[0]?.name || '');
+      if (!text || text === d.headline) continue;
+      applyNewsRewriteToDraft(d, text, 'auto-held-rewrite');
+      done++;
+      await refreshCards(d).catch(() => {});
+    } catch (e) { console.warn('[news] held-draft rewrite unavailable; draft unchanged', e?.code || e?.message || ''); }
+    finally { delete d.aiRewriteBusy; }
+  }
+  if (done) save();
+  return { done };
+}
+
+// Owner-approved formulation for the held country-wide
+// traffic-statistics draft (owner decision 2026-11-30 via Sadeq),
+// applied in place while the draft stays held. Strict identity: a
+// pending accident draft carrying the 19-accidents / 62-injuries
+// statistics from Daraa 24 — exactly one match, or nothing happens.
+export const STATS_REWRITE_TEXT_2026_11_30 = 'سُجّل يوم أمس الأحد 19 حادث سير في عموم البلاد، أسفرت عن وفاة 6 أشخاص وإصابة 62 مدنياً، بحسب ما أورده موقع «درعا 24».';
+export async function applyOwnerStatsRewriteOnce() {
+  const n = newsState();
+  if (n.statsRewrite20261130) return { skipped: true };
+  const matches = Object.values(n.drafts || {}).filter((d) => {
+    if (!d || d.status !== 'pending' || d.type !== 'accident') return false;
+    const text = `${d.headline || ''} ${d.sourceText || ''}`;
+    if (!/19/.test(text) || !/62/.test(text) || !/حادث/.test(text)) return false;
+    return (d.srcs || []).some((s) => /درعا\s*24|daraa\s*24/i.test(`${s.name || ''} ${s.u || ''} ${s.url || ''}`));
+  });
+  if (matches.length !== 1) {
+    if (matches.length > 1) console.warn(`[owner-rewrite] statistics draft match is not unique (${matches.length}); nothing applied`);
+    return { skipped: true, matches: matches.length };
+  }
+  const d = matches[0];
+  applyNewsRewriteToDraft(d, STATS_REWRITE_TEXT_2026_11_30, 'owner-approved-2026-11-30');
+  n.statsRewrite20261130 = { draftId: d.id, at: Date.now() };
+  save();
+  await refreshCards(d).catch(() => {});
+  return { ok: true, draftId: d.id };
+}
+
+export const _test = { closeCards, retainDuplicateProvenance, dayAutoTick, hybridMissingConditions, autoRouteCandidate, auditDraftForAutoPublish, AUTO_AUDIT_HOLD_REASON, isFreshSourceTs, draftSourceTs, durablePublicationClaim, uncertainPublication, nightPublish, editorialGate, privateEditorialModeApplicable, applyPrivateOpinionReplacements, knownDuplicateDraft, channelPublishedDuplicateDraft, channelCheckText, helicopterAuto, helicopterOn, helicopterLabel, channelCheckKeyboard, suppressDuplicateDraft, nightSummaryTick, noticeText, noticeKb, rescanIfFilterChanged, refreshPendingCardKeyboards, R, knownEvents, handleResult, processQueue, pollOnce, sweep, buildLocations, sameIncident, rememberAlert, cardText, cardKb, typeKb, typeGroupKb, editableTypeGroups: EDIT_TYPE_GROUPS, editableTypeDirectTypes: EDIT_TYPE_DIRECT_TYPES, editTypeMenu: EDIT_TYPE_MENU, incursionTypeChoices: INCURSION_TYPE_CHOICES, govCodeOf, explicitWeatherResult, holdAiDownItems, recoverAiHeldItems, aiHealthTick, rewriteHeldDraftsTick, applyOwnerStatsRewriteOnce };
