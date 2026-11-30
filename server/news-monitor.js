@@ -1103,13 +1103,34 @@ function channelCheckKeyboard(d, duplicate, lang = 'ar') {
   }
   return kb;
 }
-function knownDuplicateDraft(d) {
+function knownDuplicateDraft(d, { publishedOnly = false } = {}) {
   const candidate = {
     type: d.type, politicalCategory: d.politicalCategory, ts: d.ts || d.created,
     headline: d.headline, text: [d.headline, d.sourceText || ''].join('\n'),
     where: whereOf(locsOf(d.loc, d.extra)), geo: geoOf(locsOf(d.loc, d.extra)),
   };
-  return knownEvents(12).find((known) => known.draftId !== d.id && sameIncident(candidate, known)) || null;
+  return knownEvents(12).find((known) => known.draftId !== d.id && (!publishedOnly || known.kind === 'alert' || known.status === 'published') && sameIncident(candidate, known)) || null;
+}
+
+// Held-duplicate sweep (owner order 2026-11-30): the one-event rule
+// deletes duplicates at intake and at publish attempts, but a draft
+// held for another reason (location, corroboration, editorial) was
+// never re-checked when its event later published through another
+// copy — held duplicates accumulated in the queue. Held drafts are
+// now matched against PUBLISHED events on a timer, with the intake
+// standard; a known duplicate leaves the queue as 'duplicate' with a
+// log line. A held-vs-held pair is untouched: neither is published
+// yet, and the sweep takes the loser once one of them publishes.
+export async function sweepHeldDuplicates() {
+  const n = newsState();
+  let removed = 0;
+  for (const d of Object.values(n.drafts || {})) {
+    if (!d || d.status !== 'pending' || !d.editorialHold) continue;
+    const dup = knownDuplicateDraft(d, { publishedOnly: true });
+    if (!dup) continue;
+    if (await suppressDuplicateDraft(d, dup, 0)) { removed++; console.log(`[news] held duplicate removed from queue: ${d.id} (duplicate of ${d.duplicateOf})`); }
+  }
+  return { removed };
 }
 async function suppressDuplicateDraft(d, duplicate, by = 0) {
   if (!d || d.status !== 'pending' || !duplicate) return false;
@@ -2052,6 +2073,7 @@ export function startNewsMonitor() {
   setInterval(() => { nightSummaryTick().catch((e) => console.warn('[news] night summary', e.message)); }, 60_000).unref?.();
   setInterval(() => { aiHealthTick().catch((e) => console.warn('[news] ai health', e.message)); }, 60_000).unref?.();
   setInterval(() => { rewriteHeldDraftsTick().catch((e) => console.warn('[news] held-draft rewrite', e.message)); }, 300_000).unref?.();
+  setInterval(() => { sweepHeldDuplicates().catch((e) => console.warn('[news] held-duplicate sweep', e.message)); }, 300_000).unref?.();
   R.dayAutoTimer = setInterval(() => { dayAutoTick().catch((e) => console.warn('[news] daytime auto-publish', e.message)); }, 5_000);
   R.dayAutoTimer.unref?.();
   const t = setTimeout(first, NEWS_CFG.startDelaySec * 1000);
@@ -3033,4 +3055,4 @@ export async function applyOwnerStatsRewriteOnce() {
   return { ok: true, draftId: d.id };
 }
 
-export const _test = { closeCards, retainDuplicateProvenance, dayAutoTick, hybridMissingConditions, autoRouteCandidate, auditDraftForAutoPublish, AUTO_AUDIT_HOLD_REASON, isFreshSourceTs, draftSourceTs, durablePublicationClaim, uncertainPublication, nightPublish, editorialGate, privateEditorialModeApplicable, applyPrivateOpinionReplacements, knownDuplicateDraft, channelPublishedDuplicateDraft, channelCheckText, helicopterAuto, helicopterOn, helicopterLabel, channelCheckKeyboard, suppressDuplicateDraft, nightSummaryTick, noticeText, noticeKb, rescanIfFilterChanged, refreshPendingCardKeyboards, R, knownEvents, handleResult, processQueue, pollOnce, sweep, buildLocations, sameIncident, rememberAlert, cardText, cardKb, typeKb, typeGroupKb, editableTypeGroups: EDIT_TYPE_GROUPS, editableTypeDirectTypes: EDIT_TYPE_DIRECT_TYPES, editTypeMenu: EDIT_TYPE_MENU, incursionTypeChoices: INCURSION_TYPE_CHOICES, govCodeOf, explicitWeatherResult, holdAiDownItems, recoverAiHeldItems, aiHealthTick, rewriteHeldDraftsTick, applyOwnerStatsRewriteOnce };
+export const _test = { closeCards, retainDuplicateProvenance, dayAutoTick, hybridMissingConditions, autoRouteCandidate, auditDraftForAutoPublish, AUTO_AUDIT_HOLD_REASON, isFreshSourceTs, draftSourceTs, durablePublicationClaim, uncertainPublication, nightPublish, editorialGate, privateEditorialModeApplicable, applyPrivateOpinionReplacements, knownDuplicateDraft, channelPublishedDuplicateDraft, channelCheckText, helicopterAuto, helicopterOn, helicopterLabel, channelCheckKeyboard, suppressDuplicateDraft, nightSummaryTick, noticeText, noticeKb, rescanIfFilterChanged, refreshPendingCardKeyboards, R, knownEvents, handleResult, processQueue, pollOnce, sweep, buildLocations, sameIncident, rememberAlert, cardText, cardKb, typeKb, typeGroupKb, editableTypeGroups: EDIT_TYPE_GROUPS, editableTypeDirectTypes: EDIT_TYPE_DIRECT_TYPES, editTypeMenu: EDIT_TYPE_MENU, incursionTypeChoices: INCURSION_TYPE_CHOICES, govCodeOf, explicitWeatherResult, holdAiDownItems, recoverAiHeldItems, aiHealthTick, rewriteHeldDraftsTick, applyOwnerStatsRewriteOnce, sweepHeldDuplicates };
