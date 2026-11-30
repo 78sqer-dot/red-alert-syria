@@ -15,12 +15,13 @@ const index = readFileSync(new URL('server/index.js', root), 'utf8');
 test('duplicate deletion keeps 1719 and deletes only 1720 and 1721', () => {
   assert.match(bot, /export async function deleteDuplicateSuwaydaPostsOnce\(api\) \{/);
   assert.match(bot, /store\.getAlert\('c55e2553-9cdd-4963-b7eb-81686e005ffb'\)/);
-  assert.match(bot, /a\.channel_message_id !== 1719/);
+  // The record points at 1721 (the third send's response was recorded),
+  // not at the kept 1719 — verified live via the public API's telegram_url.
+  assert.match(bot, /a\.channel_message_id !== 1721/);
   assert.match(bot, /for \(const post of \[1720, 1721\]\) \{/);
   assert.match(bot, /await api\.deleteMessage\(config\.channel, post\);/);
+  assert.match(bot, /store\.updateAlert\(a\.id, \{ channel_message_id: 1719 \}\)/, 'the record is repointed at the kept post');
   assert.match(bot, /barq-delete-duplicate-suwayda-1720-1721-2026-11-30/);
-  const fn = bot.slice(bot.indexOf('deleteDuplicateSuwaydaPostsOnce'));
-  assert.doesNotMatch(fn.slice(0, fn.indexOf('export async function correctDamascus1722Once')), /channel_message_id: null/, 'the kept record still points at 1719');
 });
 
 test('Damascus correction binds the gazetteer city and edits 1722 in place', () => {

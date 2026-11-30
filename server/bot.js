@@ -1597,15 +1597,19 @@ export async function deleteDuplicateSuwaydaPostsOnce(api) {
   // governor's working-hours circular) was sent to the channel THREE
   // times — a slow-429 retry in tg-net, fixed after the fact by c118301
   // + f94ada0. Keep the first post (1719) and delete the two duplicates
-  // (1720, 1721) from the channel — «خبر واحد = منشور واحد». The alert
-  // record is untouched: its channel_message_id already points at 1719.
+  // (1720, 1721) from the channel — «خبر واحد = منشور واحد». NOTE: the
+  // record's channel_message_id is 1721, NOT 1719 — the third send's
+  // response was the one recorded (verified live 2026-11-30 21:2x via the
+  // public API's telegram_url). So after deleting both duplicates the
+  // record is repointed at the kept post 1719, or every refresh/retry
+  // path would keep touching the deleted 1721.
   // Strict identity guards: only this exact record, only while it still
-  // points at 1719. A «not found» answer for a target means it is already
+  // points at 1721. A «not found» answer for a target means it is already
   // gone and still counts as deleted.
   const key = 'barq-delete-duplicate-suwayda-1720-1721-2026-11-30';
   if (store.state.maint?.[key]?.done) return { skipped: true };
   const a = store.getAlert('c55e2553-9cdd-4963-b7eb-81686e005ffb');
-  if (!a || a.channel_message_id !== 1719 || a.type !== 'political') return { skipped: true, reason: 'identity/state guard' };
+  if (!a || a.channel_message_id !== 1721 || a.type !== 'political') return { skipped: true, reason: 'identity/state guard' };
   const deleted = [];
   for (const post of [1720, 1721]) {
     try {
@@ -1617,6 +1621,7 @@ export async function deleteDuplicateSuwaydaPostsOnce(api) {
       else throw e;
     }
   }
+  store.updateAlert(a.id, { channel_message_id: 1719 });
   store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), kept: 1719, deleted } };
   store.persist();
   if (store.backup) { store._backupPending = true; if (!await store.flushBackup(true)) throw Error('Suwayda duplicate deletion backup not confirmed'); }
