@@ -1786,10 +1786,10 @@ export async function publishDraft(api, d, author, opts = {}) {
  */
 export async function renderDraftSnapshot(d, author) {
   const locGuard = ensureDraftCardLocation(d);
-  if (locGuard.action === 'held') throw new MissingCardLocationError();
+  if (locGuard.action === 'held') throw Object.assign(new MissingCardLocationError(), { code: locGuard.reason });
   const input = buildAlertInput(d, author);
   const funnel = ensureBuiltAlertLocation(input, d);
-  if (funnel.action === 'held') throw new MissingCardLocationError();
+  if (funnel.action === 'held') throw Object.assign(new MissingCardLocationError(), { code: funnel.reason });
   const pseudo = { ...input, id: 'draft-snapshot', place: input.location || null };
   return withDeadline(alertImage(pseudo, 'ar'), IMAGE_DEADLINE_MS);
 }

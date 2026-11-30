@@ -1149,7 +1149,7 @@ export async function reevaluateHybridBacklog() {
     if (evaluated >= 5) break;
     if (!d || d.status !== 'pending' || !d.editorialHold) continue;
     const reason = String(d.editorialHoldReason || '');
-    if (!reason.startsWith('hybrid-incomplete') && reason !== 'snapshot-failed') continue;
+    if (!reason.startsWith('hybrid-incomplete')) continue;
     d.editorialHold = false; delete d.editorialHoldReason; delete d.editorialHoldAt; delete d.snapshotHold; delete d.autoMode;
     evaluated++;
     await nightPublish(d);
@@ -1345,7 +1345,7 @@ async function nightPublish(d) {
       d.status = 'pending';
       d.editorialHold = true;
       d.editorialHoldReason = reason;
-      d.editorialHoldAt = Date.now();
+      d.editorialHoldAt ||= Date.now();
       d.dayAutoAt = null;
       delete d.autoMode;
       save();
@@ -1374,7 +1374,7 @@ async function nightPublish(d) {
     d.status = 'pending';
     d.editorialHold = true;
     d.editorialHoldReason = AUTO_AUDIT_HOLD_REASON;
-    d.editorialHoldAt = Date.now();
+    d.editorialHoldAt ||= Date.now();
     d.autoAudit = { ok: false, reason: audit.reason, mode, at: Date.now(), srcs: (d.srcs || []).length };
     d.dayAutoAt = null;
     delete d.autoMode;
@@ -1394,7 +1394,7 @@ async function nightPublish(d) {
     d.status = 'pending';
     d.editorialHold = true;
     d.editorialHoldReason = editorial.reason;
-    d.editorialHoldAt = Date.now();
+    d.editorialHoldAt ||= Date.now();
     d.dayAutoAt = null;
     delete d.autoMode;
     save();
@@ -1437,15 +1437,17 @@ async function nightPublish(d) {
     } catch (e) {
       d.status = 'pending';
       d.editorialHold = true;
-      d.editorialHoldReason = 'snapshot-failed';
-      d.editorialHoldAt = Date.now();
+      const locationFailure = e?.name === 'MissingCardLocationError';
+      d.editorialHoldReason = locationFailure ? (e.code || MISSING_CARD_LOCATION_REASON) : 'snapshot-failed';
+      d.editorialHoldAt ||= Date.now();
       d.snapshotHold = { at: Date.now(), reason: String(e?.message || e).slice(0, 160), tries: (d.snapshotHold?.tries || 0) + 1 };
-      console.warn(`[news] snapshot failed for ${d.id}: ${d.snapshotHold.reason}`);
+      console.warn(`[news] ${locationFailure ? 'pre-render location guard held' : 'snapshot failed'} for ${d.id}: ${d.editorialHoldReason}`);
+      if (locationFailure) console.warn(`[location-diagnostic] ${JSON.stringify({id:d.id,type:d.type,sourceText:d.sourceText,headline:d.headline,loc:d.loc,extra:d.extra,converted:toBotDraft(d).location})}`);
       d.dayAutoAt = null;
       delete d.autoMode;
       save();
       await refreshCards(d);
-      console.warn(`[news] automatic publication held: ${d.id} — map snapshot could not be generated`);
+      console.warn(`[news] automatic publication held: ${d.id} (${d.editorialHoldReason})`);
       return false;
     }
   }
@@ -1519,6 +1521,10 @@ const heldWatchSeen = new Map();
 function heldWatch(n, now) {
   // One log line per held fresh draft every 10 minutes once it has waited 10 minutes: "[held-watch] id reason ageMin type".
   for (const d of Object.values(n.drafts || {})) {
+    if (d?.id === 'a1d5969f14' && d.status === 'pending' && d.editorialHold && !heldWatchSeen.has('diagnostic:' + d.id)) {
+      heldWatchSeen.set('diagnostic:' + d.id, now);
+      console.warn(`[location-diagnostic] ${JSON.stringify({id:d.id,type:d.type,sourceText:d.sourceText,headline:d.headline,loc:d.loc,extra:d.extra,sourceTs:draftSourceTs(d),hold:d.editorialHoldReason})}`);
+    }
     if (!d || d.status !== 'pending' || !d.editorialHold || d.test || !isFreshSourceTs(draftSourceTs(d), now)) continue;
     const age = Math.round((now - (d.editorialHoldAt || d.created || now)) / 60_000);
     if (age < 10 || now - (heldWatchSeen.get(d.id) || 0) < 600_000) continue;
@@ -1553,7 +1559,7 @@ async function dayAutoTickRun(now = Date.now()) {
     if (d.status === 'pending' && d.editorialHold && d.editorialHoldReason === 'snapshot-failed' && !d.manualAutoHold && d.autoPolicy === TWO_MINUTE_POLICY
       && isFreshSourceTs(draftSourceTs(d), now) && (d.snapshotHold?.tries || 0) < 8 && now - (d.snapshotHold?.at || 0) >= 60_000) {
       const tries = d.snapshotHold?.tries || 0;
-      d.editorialHold = false; delete d.editorialHoldReason; delete d.editorialHoldAt; delete d.autoMode;
+      d.editorialHold = false; delete d.editorialHoldReason; delete d.autoMode;
       await nightPublish(d);
       if (d.status === 'pending' && d.editorialHoldReason === 'snapshot-failed' && d.snapshotHold) d.snapshotHold.tries = Math.max(d.snapshotHold.tries || 0, tries + 1);
       continue;
@@ -1563,7 +1569,7 @@ async function dayAutoTickRun(now = Date.now()) {
       && isFreshSourceTs(draftSourceTs(d), now) && ((d.locRetry?.tries || 0) < 5 || (['number-or-time-omitted', 'date-or-time-omitted'].includes(d.editorialHoldReason) && !d.headlineRewriteTried)) && now - (d.locRetry?.at || d.editorialHoldAt || 0) >= 120_000) {
       const tries = (d.locRetry?.tries || 0) + 1;
       d.locRetry = { tries, at: now };
-      d.editorialHold = false; delete d.editorialHoldReason; delete d.editorialHoldAt; delete d.autoMode;
+      d.editorialHold = false; delete d.editorialHoldReason; delete d.autoMode;
       await nightPublish(d);
       if (d.status === 'pending' && d.editorialHold) d.locRetry = { tries, at: Date.now() };
       continue;

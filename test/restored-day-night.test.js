@@ -204,3 +204,11 @@ test('a long source whose verbatim cut cannot keep every number is rewritten onc
     } finally { _test.R.H = prevH; _test.R.rewriteImpl = prevRw; restoreNight(prevNight); delete state.drafts[draft.id]; }
   }
 });
+
+test('a pre-render location rejection is a location hold, never a snapshot retry', async () => {
+  const state=newsState(), prev=_test.R.H; const calls=stubH();
+  _test.R.H.renderDraftSnapshot=async()=>{calls.render++;throw Object.assign(new Error('synthetic location conflict'),{name:'MissingCardLocationError',code:'location-text-conflict'});};
+  const d=complete({id:'location-render-rejection'});state.drafts[d.id]=d;
+  try { assert.equal(await _test.nightPublish(d),false);assert.equal(d.editorialHoldReason,'location-text-conflict');assert.equal(calls.render,1);assert.equal(calls.publish,0);const at=d.editorialHoldAt;await _test.reevaluateHybridBacklog();assert.equal(calls.render,1);assert.equal(d.editorialHoldAt,at); }
+  finally {_test.R.H=prev;delete state.drafts[d.id];}
+});
