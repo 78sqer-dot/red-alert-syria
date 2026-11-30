@@ -420,13 +420,15 @@ function privateEditorialModeApplicable(d) {
 function repairOmittedFacts(d, reason) {
   if (!['number-or-time-omitted', 'date-or-time-omitted'].includes(reason) || d.headlineRepair) return false;
   const raw = String(d.sourceText || '').replace(/https?:\/\/\S+|www\.\S+|t\.me\/\S+|@[A-Za-z0-9_]{3,}|#\S+/gi, ' ').replace(/\s+/g, ' ').trim();
-  if (!raw) return false;
+  if (!raw) { console.log(`[news] headline restore skipped for ${d.id}: no sourceText (body=${String(d.body||'').length})`); return false; }
   const candidate = raw.length <= 240 ? raw : truncateAtWordBoundary(raw, 240);
   if (!candidate || candidate === String(d.headline || '').trim()) return false;
   const before = { headline: d.headline, body: d.body };
   d.headline = candidate; d.body = '';
   if (editorialGate(d).ok) { d.headlineRepair = { at: Date.now(), reason, before: before.headline }; save(); console.log(`[news] headline restored from the source wording for ${d.id} (${reason})`); return true; }
+  const again = editorialGate(d);
   d.headline = before.headline; d.body = before.body;
+  console.log(`[news] headline restore rejected for ${d.id}: ${again.reason} srcLen=${raw.length} cand=${candidate.length}`);
   return false;
 }
 /** A no-AI, fail-closed check: uncertain edits stay pending for the owner instead of reaching either public surface. */
