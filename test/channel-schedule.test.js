@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChannelSchedule, scheduleState, jobsPostText, damascusClock } from '../server/channel-schedule.js';
+import { createChannelSchedule, scheduleState, jobsPostText, damascusClock, seedFeatureText20261130Once, FEATURE_TEXT_2026_11_30 } from '../server/channel-schedule.js';
 
 // Damascus is UTC+3: 11:00 local = 08:00Z, 15:00 = 12:00Z, 19:00 = 16:00Z,
 // 21:30 = 18:30Z.
@@ -96,6 +96,22 @@ test('a failed durable claim cannot publish; an ambiguous send is held and never
   g.api.sendMessage = async () => ({ message_id: 1 });
   await g.sched.tick();
   assert.equal(state(g).days['2026-11-30'].feature.status, 'uncertain', 'an uncertain delivery is never auto-resent');
+});
+
+test('the owner-ordered seed places the verbatim 15:00 text once, and the slot consumes it at 15:00', async () => {
+  const f = fixture('2026-11-30T09:00:00Z');
+  const seeded = await seedFeatureText20261130Once(f.store, { nowMs: Date.parse('2026-11-30T09:00:00Z') });
+  assert.equal(seeded.ok, true);
+  assert.equal(state(f).pending.feature, FEATURE_TEXT_2026_11_30);
+  assert.ok(FEATURE_TEXT_2026_11_30.startsWith('📍 جرّبت تكبس على أي دبوس بالخريطة؟'));
+  assert.ok(FEATURE_TEXT_2026_11_30.includes('https://red-alert-syria-q6k8.onrender.com/ar/'));
+  const again = await seedFeatureText20261130Once(f.store, { nowMs: Date.parse('2026-11-30T09:00:00Z') });
+  assert.equal(again.skipped, true, 'the seed never overwrites or repeats');
+  f.time = '2026-11-30T12:00:00Z'; // 15:00 Damascus
+  await f.sched.tick();
+  assert.deepEqual(f.sends, [FEATURE_TEXT_2026_11_30], 'the seeded text publishes byte-exact');
+  assert.equal(state(f).pending.feature, undefined, 'consumed at publish');
+  assert.equal(state(f).days['2026-11-30'].feature.status, 'sent');
 });
 
 test('test send fires immediately under its own key and leaves the slot and pending text untouched', async () => {

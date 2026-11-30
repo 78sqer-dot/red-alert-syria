@@ -42,6 +42,26 @@ export function scheduleState(store) {
 
 const saveState = async (store) => { store.persist(); if (!await store.flushBackup(true)) throw Error('schedule durable backup not confirmed'); };
 
+// One-shot seed (owner decision 2026-11-30 via صادق): today's 15:00
+// feature-slot text, entered into the schedule store VERBATIM by the
+// owner's order — the bot-section intake needs a Telegram session, so
+// the owner directed ناشر to place this one text from the code side.
+// Idempotent and date-pinned: it sets the pending text only on the
+// named Damascus date and only while the slot has no pending text; the
+// engine then consumes it at 15:00 exactly like a bot-entered text.
+export const FEATURE_TEXT_2026_11_30 = '📍 جرّبت تكبس على أي دبوس بالخريطة؟ كل دبوس هو خبر كامل: شو صار، وين، إيمتى، ومن أي مصدر موثّق — وبتقدر تتنقل بين المحافظات وتشوف بس أخبار منطقتك. جرّبها هلأ: https://red-alert-syria-q6k8.onrender.com/ar/ أي ميزة بالخريطة بتستعملها أكتر؟';
+export async function seedFeatureText20261130Once(store, { date = '2026-11-30', text = FEATURE_TEXT_2026_11_30, nowMs = Date.now() } = {}) {
+  const key = 'seed-feature-text-2026-11-30';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (damascusClock(nowMs).date !== date) return { skipped: true, reason: 'not the seeded date' };
+  const s = scheduleState(store);
+  if (s.pending.feature) return { skipped: true, reason: 'feature text already set' };
+  s.pending.feature = text;
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), slot: 'feature', chars: text.length } };
+  await saveState(store);
+  return { ok: true, slot: 'feature', chars: text.length };
+}
+
 // Claim-before-send, shared by the engine and the bot section's test send:
 // the claim is persisted AND backup-confirmed before the request; an
 // ambiguous outcome is 'uncertain' and never auto-resent.

@@ -13,7 +13,7 @@ import {wireMaintenanceUpdates} from './maintenance-update.js';
 import {runContext1660Correction} from './context-1660-correction.js';
 import { createFajrReminder } from './fajr-reminder.js';
 import { FAJR_REMINDER_TEXT } from './fajr-reminder-text.js';
-import { createChannelSchedule } from './channel-schedule.js';
+import { createChannelSchedule, seedFeatureText20261130Once } from './channel-schedule.js';
 import { transferCounters } from './transfer-counters.js';
 import { startTranslations } from './translate.js';
 import express from 'express';
@@ -584,6 +584,8 @@ async function start() {
         console.log('[barq-correction] eastern-daraa-1711',JSON.stringify(easternDaraa));
         const road1707 = await deleteRoadAccident1707Once(bots.admin.api);
         console.log('[barq-correction] delete-road-1707',JSON.stringify(road1707));
+        const seed1500 = await seedFeatureText20261130Once(store);
+        console.log('[schedule-seed] feature-2026-11-30',JSON.stringify(seed1500));
         console.log('[owner-post-corrections]', JSON.stringify({roj,mine}));
       } catch(e) {
         console.error('[owner-post-corrections]', e.description || e.message);
