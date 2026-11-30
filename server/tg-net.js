@@ -50,7 +50,7 @@ export function installResilience(api, label = 'bot') {
       if (timer.unref) timer.unref();
       const onOuter = () => ctl.abort();
       if (signal) { if (signal.aborted) ctl.abort(); else signal.addEventListener('abort', onOuter, { once: true }); }
-      let res; let err;
+      let res; let err; const attemptStart = Date.now();
       try { transferCounters.telegramAttempt(method, payload); res = await prev(method, payload, ctl.signal); } catch (e) { err = e; } finally {
         clearTimeout(timer);
         if (signal) signal.removeEventListener('abort', onOuter);
@@ -60,9 +60,12 @@ export function installResilience(api, label = 'bot') {
       const last = attempt >= NET.attempts || Date.now() - started > NET.maxTotalMs - 2000;
       if (!err && code !== 429 && !TRANSIENT.has(code)) return res; // success or a real API error
       if (code === 429) {
+        // A flood-control answer that arrives only after a long upload of a channel post may still have delivered it (two copies of one
+        // item were seen 2026-11-30). Channel posts are never re-sent after such an answer: the caller treats it as uncertain.
+        if (!retryable && Date.now() - attemptStart > 4000) { console.warn(`[${label}] ${method}: slow 429 on a channel send, not re-sent`); return res; }
         const wait = Math.min(30, Number(res.parameters?.retry_after) || 3) * 1000;
         if (last || Date.now() - started + wait > NET.maxTotalMs) return res;
-        console.warn(`[${label}] ${method}: 429, retrying in ${wait / 1000}s`);
+        console.warn(`[${label}] ${method}: 429, retrying in ${wait / 1000}s${retryable ? '' : ' (channel send, fast refusal)'}`);
         await sleep(wait);
         continue;
       }
