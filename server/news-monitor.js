@@ -1499,7 +1499,7 @@ function heldWatch(n, now) {
     const age = Math.round((now - (d.editorialHoldAt || d.created || now)) / 60_000);
     if (age < 10 || now - (heldWatchSeen.get(d.id) || 0) < 600_000) continue;
     heldWatchSeen.set(d.id, now);
-    console.warn(`[held-watch] ${d.id} reason=${d.editorialHoldReason || 'unknown'} heldMin=${age} type=${d.type}`);
+    console.warn(`[held-watch] ${d.id} reason=${d.editorialHoldReason || 'unknown'} heldMin=${age} type=${d.type} loc=${String(d.loc?.name_ar||'-').slice(0,30)} src=${JSON.stringify(String(d.sourceText||d.headline||'').replace(/\s+/g,' ').slice(0,260))} head=${JSON.stringify(String(d.headline||'').slice(0,160))}`);
   }
 }
 let dayAutoTickBusy = false;
