@@ -76,6 +76,10 @@ export function cleanAttributedNewsText(raw, privateNames = []) {
     const privateName = new RegExp(`(?<![\\p{L}\\p{N}_])${esc(name)}(?![\\p{L}\\p{N}_])`, 'giu');
     s = s.replace(privateName, ' ');
   }
+  // Owner order 2026-12-01 20:09: no source-channel attribution in post text. Remove "via/according to channel|page|group|account X"
+  // (X = up to three words); plain story attribution to officials or ministries is untouched.
+  s = s.replace(/(?:^|[\s،,(])(?:نقلا عن|نقلاً عن|عبر|بحسب|حسب|وفق|وفقا ل|وفقاً ل|من خلال)\s+(?:قناة|صفحة|مجموعة|حساب|معرف)\s+(?:[^\s،.:؛()]+)(?:\s+[^\s،.:؛()]+){0,2}/gu, ' ')
+    .replace(/(?:^|[\s(])(?:قناة|صفحة|مجموعة)\s+(?:[A-Za-z0-9_]{3,})(?=[\s،.:؛)]|$)/gu, ' ');
   s = s.replace(/(^|\n)\s*(?:المصدر|مصدر|source)\s*[:：]\s*(?=\n|$)/giu, '$1')
     .replace(/(^|\n)\s*[:：|•\-–—]+\s*/gmu, '$1');
   s = s.replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n');

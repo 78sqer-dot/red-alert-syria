@@ -4105,6 +4105,7 @@ export async function ownerChannelFixes1201Once(api){
  const out={};
  out.loc1760=await correctDamascusLocality({...base,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1760,needle:'أوراق اعتماد'});
  out.dup1758=await removeDuplicatePost({...base,post:1758,keep:1760,marker:['أوراق اعتماد']});
+ out.dup1762=await removeDuplicatePost({...base,post:1762,keep:1760,marker:['أوراق اعتماد']});
  out.dup1759=await removeDuplicatePost({...base,post:1759,keep:1761,marker:['القيمة المتفق عليها']});
  return out;
 }

@@ -1159,6 +1159,24 @@ export async function reevaluateHybridBacklog() {
   return { evaluated, published };
 }
 
+// Owner policy 2026-12-01 20:11 (relayed): a held draft is deleted directly, no review queue. In-flight sends
+// (publishing, reconciliation states), published drafts and deliberate human parks are never touched.
+const KEEP_HELD_REASONS = new Set(['send-needs-reconciliation', 'claim-not-durable', 'owner-release-backup-unverified', 'manual-hold']);
+export async function deleteHeldDraftsNow({ now = Date.now() } = {}) {
+  const n = newsState();
+  let removed = 0;
+  for (const d of Object.values(n.drafts || {})) {
+    if (!d || d.test || d.status !== 'pending' || !d.editorialHold) continue;
+    if (d.alertId || d.postId || d.manualAutoHold || d.operatorReview || KEEP_HELD_REASONS.has(d.editorialHoldReason)) continue;
+    if (['claimed', 'uncertain', 'published-backup-unverified'].includes(d.nativeReview?.result)) continue;
+    d.status = 'deleted'; d.deletedAt = now; d.deleteReason = `owner-policy-2026-12-01:held-deleted:${d.editorialHoldReason || 'held'}`;
+    removed++;
+    console.log(`[held-delete] ${d.id} reason=${d.editorialHoldReason || 'held'} type=${d.type} removed from queue (owner policy: held items are deleted, not reviewed)`);
+    save();
+    await closeCards(d);
+  }
+  return { removed };
+}
 export async function sweepHeldDuplicates() {
   const n = newsState();
   let removed = 0;
@@ -1712,6 +1730,7 @@ async function dayAutoTickRun(now = Date.now()) {
   if (!n.on || !api() || !R.H?.publishDraft) return;
   await releaseOwnerRaqqaReport(now);
   await resolveJointStatementDuplicatesOnce();
+  await deleteHeldDraftsNow(now);
   await retryPrivatePublicationCleanup(api());
   for (const d of Object.values(n.drafts)) {
     if (d.status === 'published' && d.cardCleanupPending && d.postId && !d.editorialHold && (!store.backup || !config.telegramBackup || await store.flushBackup(true))) await closeCards(d, null, true);
@@ -1782,6 +1801,20 @@ async function nightSummaryTick() {
   console.log(`[news] night summary sent: ${items.length} item(s), ${held} held`);
 }
 
+/** Owner order 2026-12-01 20:09: short, professional post text. Drops only trailing whole sentences/bullets, and only when none of
+ *  the dropped part carries a number or an attribution; otherwise the full text is kept (no fact is ever cut). */
+const CONCISE_MAX = 320;
+export function conciseNewsText(text, max = CONCISE_MAX) {
+  const t = String(text || '').trim();
+  if (t.length <= max) return t;
+  const units = t.split(/(?<=[.!؟?])\s+|\n+(?=\s*[•\-–·*])|\n{2,}/u).map((u) => u.trim()).filter(Boolean);
+  let kept = '', i = 0;
+  for (; i < units.length; i++) { const next = kept ? `${kept} ${units[i]}` : units[i]; if (next.length > max && kept) break; kept = next; }
+  const tail = units.slice(i).join(' ');
+  if (!tail || !kept) return t;
+  if (/[0-9٠-٩]|(?:قال|قالت|اعلن|اعلنت|افاد|افادت|ذكر|ذكرت|اكد|اكدت|اوضح|صرح|بحسب|وفقا|نفى|نفت|يشتبه|مشتبه|غير مؤكد)/.test(tail.normalize('NFKD').replace(/[\u064B-\u065F]/g, '').replace(/[أإآ]/g, 'ا'))) return t;
+  return kept;
+}
 /** the bot's normal draft (same as a hand-made alert) from a news draft */
 export function toBotDraft(d) {
   newsState();
@@ -1799,7 +1832,7 @@ export function toBotDraft(d) {
     ...(d.ownerSourceReportRelease ? { ownerSourceReportRelease: d.ownerSourceReportRelease } : {}),
     type: d.type, mode: 'publish', step: 'preview', ttlMin: typeOf(d.type).ttlMin,
     location: incident.location, extra: incident.extra, sourceText: d.sourceText || d.body || body,
-    details: d.type === 'breaking' ? '' : (d.body || body), text: d.type === 'breaking' ? body : '',
+    details: d.type === 'breaking' ? '' : conciseNewsText(d.body || body), text: d.type === 'breaking' ? body : '',
     created: Date.now(), source: 'news', monitoredNewsDraftId:d.id,
     srcs: (d.srcs || []).map((s) => ({ u: s.u, name: s.name, url: s.url, ts: s.ts, local: !!s.local })),
     ...(d.type === 'military_incursion' && ['soldiers', 'vehicles', 'barrier'].includes(d.incursionKind) ? { incursionKind: d.incursionKind } : {}),
@@ -3412,4 +3445,4 @@ export async function applyOwnerStatsRewriteOnce() {
   return { ok: true, draftId: d.id };
 }
 
-export const _test = { closeCards, retainDuplicateProvenance, dayAutoTick, autoRouteCandidate, auditDraftForAutoPublish, AUTO_AUDIT_HOLD_REASON, isFreshSourceTs, draftSourceTs, durablePublicationClaim, uncertainPublication, nightPublish, editorialGate, privateEditorialModeApplicable, applyPrivateOpinionReplacements, knownDuplicateDraft, channelPublishedDuplicateDraft, channelCheckText, helicopterAuto, helicopterOn, helicopterLabel, channelCheckKeyboard, suppressDuplicateDraft, nightSummaryTick, noticeText, noticeKb, rescanIfFilterChanged, refreshPendingCardKeyboards, R, knownEvents, handleResult, processQueue, pollOnce, sweep, buildLocations, sameIncident, rememberAlert, cardText, cardKb, typeKb, typeGroupKb, editableTypeGroups: EDIT_TYPE_GROUPS, editableTypeDirectTypes: EDIT_TYPE_DIRECT_TYPES, editTypeMenu: EDIT_TYPE_MENU, incursionTypeChoices: INCURSION_TYPE_CHOICES, govCodeOf, explicitWeatherResult, holdAiDownItems, recoverAiHeldItems, aiHealthTick, rewriteHeldDraftsTick, applyOwnerStatsRewriteOnce, sweepHeldDuplicates, cleanupHeldDraftsTick, HELD_CLEANUP_MAX_SOURCE_AGE_MS, purgeStaleQueuesOnce, PURGE_STUCK_PENDING_MS, reevaluateHybridBacklog };
+export const _test = { closeCards, retainDuplicateProvenance, dayAutoTick, autoRouteCandidate, auditDraftForAutoPublish, AUTO_AUDIT_HOLD_REASON, isFreshSourceTs, draftSourceTs, durablePublicationClaim, uncertainPublication, nightPublish, editorialGate, privateEditorialModeApplicable, applyPrivateOpinionReplacements, knownDuplicateDraft, channelPublishedDuplicateDraft, channelCheckText, helicopterAuto, helicopterOn, helicopterLabel, channelCheckKeyboard, suppressDuplicateDraft, nightSummaryTick, noticeText, noticeKb, rescanIfFilterChanged, refreshPendingCardKeyboards, R, knownEvents, handleResult, processQueue, pollOnce, sweep, buildLocations, sameIncident, rememberAlert, cardText, cardKb, typeKb, typeGroupKb, editableTypeGroups: EDIT_TYPE_GROUPS, editableTypeDirectTypes: EDIT_TYPE_DIRECT_TYPES, editTypeMenu: EDIT_TYPE_MENU, incursionTypeChoices: INCURSION_TYPE_CHOICES, govCodeOf, explicitWeatherResult, holdAiDownItems, recoverAiHeldItems, aiHealthTick, rewriteHeldDraftsTick, applyOwnerStatsRewriteOnce, sweepHeldDuplicates, deleteHeldDraftsNow, conciseNewsText, cleanupHeldDraftsTick, HELD_CLEANUP_MAX_SOURCE_AGE_MS, purgeStaleQueuesOnce, PURGE_STUCK_PENDING_MS, reevaluateHybridBacklog };

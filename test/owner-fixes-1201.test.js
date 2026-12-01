@@ -58,3 +58,30 @@ test('quote-era targeting covers monitor posts with a distinct source text only'
   ]);
   assert.deepEqual(r.map(a=>a.channel_message_id),[1]);
 });
+
+test('held drafts are deleted at once; in-flight, published and human-parked ones are not', async () => {
+  const { deleteHeldDraftsNow } = await import('../server/news-monitor.js');
+  const n=newsState();const mk=(id,over={})=>({id,type:'political',status:'pending',editorialHold:true,editorialHoldReason:'missing-location',sourceText:'x',headline:'h',cards:[],srcs:[],extra:[],...over});
+  n.drafts.h1=mk('h1');n.drafts.h2=mk('h2',{editorialHoldReason:'send-needs-reconciliation'});n.drafts.h3=mk('h3',{postId:5});
+  n.drafts.h4=mk('h4',{manualAutoHold:{at:1}});n.drafts.h5=mk('h5',{test:true});n.drafts.h6=mk('h6',{editorialHold:false});
+  n.drafts.h7=mk('h7',{status:'publishing'});
+  const r=await deleteHeldDraftsNow();
+  assert.ok(r.removed>=1);assert.equal(n.drafts.h1.status,'deleted');
+  for(const k of ['h2','h3','h4','h5','h6'])assert.equal(n.drafts[k].status,'pending');assert.equal(n.drafts.h7.status,'publishing');
+});
+
+test('concise cap drops only trailing sentences without numbers or attribution', async () => {
+  const { conciseNewsText } = await import('../server/news-monitor.js');
+  const a='جملة أولى عن الحدث في المدينة. '.repeat(8).trim();
+  const long=a+' جملة أخيرة بلا تفاصيل إضافية. '.repeat(6).trim();
+  const out=conciseNewsText(long);assert.ok(out.length<=320&&out.length<long.length&&out.startsWith('جملة أولى'));
+  assert.equal(conciseNewsText(long+' وقال الوزير إن الاتفاق تم.'),long+' وقال الوزير إن الاتفاق تم.');
+  assert.equal(conciseNewsText(long+' عدد القتلى 12.'),long+' عدد القتلى 12.');
+  assert.equal(conciseNewsText('قصير'),'قصير');
+});
+
+test('source-channel attribution is stripped from post text, official attribution kept', async () => {
+  const { cleanAttributedNewsText } = await import('../server/clean-text.js');
+  assert.equal(cleanAttributedNewsText('انفجار في المدينة نقلا عن قناة أخبار المنطقة الشرقية.'),'انفجار في المدينة.');
+  assert.match(cleanAttributedNewsText('بحسب وزارة الداخلية، تم توقيف مشتبه به.'),/بحسب وزارة الداخلية/);
+});
