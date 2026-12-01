@@ -164,7 +164,7 @@ export function createChannelSchedule({ store, getApi, channel, now = Date.now, 
 
   function slotText(slot, s) {
     if (slot.kind === 'intake') return String(s.pending[slot.key] || '').trim() || null;
-    if (slot.kind === 'jobs') return String(s.pending.jobs || '').trim() || jobsPostText(Math.max(0, Number(jobsCount()) || 0));
+    if (slot.kind === 'jobs') return String(s.pending.jobs || '').trim() || null; // owner: the old template is not approved; skip without a seeded text
     if (slot.kind === 'verse') {
       const seeded = String(s.pending.verse || '').trim();
       if (seeded) return `﴿${seeded}﴾`;

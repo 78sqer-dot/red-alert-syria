@@ -48,20 +48,19 @@ test('catch-up window: fires at +59 minutes, not at +60', async () => {
   assert.equal(state(outside).pending['map-intro'], 'نص', 'an out-of-window text stays pending for the next day');
 });
 
-test('jobs slot is off by default; when enabled it uses the live-count template', async () => {
+test('jobs slot is off by default; enabled without a seeded approved text it skips, never the old template', async () => {
   const off = fixture('2026-11-30T16:00:00Z', { jobsCount: () => 3 });
   await off.sched.tick();
-  assert.equal(off.sends.length, 0, 'slot 3 stays off until its texts are approved and it is enabled');
+  assert.equal(off.sends.length, 0, 'slot 3 stays off until enabled');
   const on = fixture('2026-11-30T16:00:00Z', { jobsCount: () => 3 });
   state(on).enabled.jobs = true;
   await on.sched.tick();
-  assert.deepEqual(on.sends, [jobsPostText(3)]);
-  assert.match(on.sends[0], /\(3\)/);
-  const empty = fixture('2026-11-30T16:00:00Z', { jobsCount: () => 0 });
-  state(empty).enabled.jobs = true;
-  await empty.sched.tick();
-  assert.deepEqual(empty.sends, [jobsPostText(0)]);
-  assert.ok(!/نشطة/.test(empty.sends[0]), 'the empty variant never implies active listings');
+  assert.equal(on.sends.length, 0, 'the old template is not owner-approved: no seeded text, no post');
+  assert.equal(state(on).days['2026-11-30'].jobs.status, 'skipped-no-text');
+  const seeded = fixture('2026-11-30T16:00:00Z', { jobsCount: () => 3 });
+  state(seeded).enabled.jobs = true; state(seeded).pending.jobs = 'نص معتمد';
+  await seeded.sched.tick();
+  assert.deepEqual(seeded.sends, ['نص معتمد']);
 });
 
 test('verse slot never fires before the list is approved; after approval it rotates without repeats', async () => {
