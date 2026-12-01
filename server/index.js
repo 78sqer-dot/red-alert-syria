@@ -16,6 +16,7 @@ import { FAJR_REMINDER_TEXT } from './fajr-reminder-text.js';
 import { createChannelSchedule, seedFeatureText20261130Once, seedMapIntroText20261201Once, seedVerse20261201Once, seedVerse20261202Once, seedPromoTexts20261202Once } from './channel-schedule.js';
 import { migrateSiteHostOnce } from './migrate-site-host.js';
 import { transferCounters } from './transfer-counters.js';
+import { backupTransfer } from './backup-codec.js';
 import { startTranslations } from './translate.js';
 import express from 'express';
 import helmet from 'helmet';
@@ -290,6 +291,17 @@ const transferAdminKeyOk = (req) => {
   return Boolean(want && Buffer.byteLength(key) === Buffer.byteLength(want) && crypto.timingSafeEqual(Buffer.from(key), Buffer.from(want)));
 };
 transferCounters.mountPrivateStatus(app, transferAdminKeyOk, apiLimiter);
+// Aggregate-only outbound tally in the log every 30 min (same fixed categories as the private status; no identifiers),
+// so the biggest bandwidth source can be read from the Render logs without the admin key.
+setInterval(() => {
+  try {
+    const s = transferCounters.snapshot();
+    const mb = (n) => Math.round((n || 0) / 1048576 * 10) / 10;
+    const http = Object.fromEntries(Object.entries(s.http.byCategory).filter(([, v]) => v.requests).map(([k, v]) => [k, { n: v.requests, MB: mb(v.bodyBytes) }]));
+    const tg = Object.fromEntries(Object.entries(s.telegram.byCategory).filter(([, v]) => v.attempts).map(([k, v]) => [k, { n: v.attempts, MB: mb(v.knownFileBytes + v.estimatedNonFileJsonBytes) }]));
+    console.log('[transfer-snapshot]', JSON.stringify({ since: s.since, httpMB: mb(s.http.bodyBytes), http, tg, backup: { saves: backupTransfer.saves, upMB: mb(backupTransfer.uploadedBytes), lastKB: Math.round((backupTransfer.lastUploadedBytes || 0) / 1024), skipped: backupTransfer.skippedIdenticalSaves } }));
+  } catch (e) { console.error('[transfer-snapshot]', e.message); }
+}, 30 * 60_000).unref();
 // Token-protected prices tools: status JSON, and a clearly marked preview of the bulletin sent to the
 // owner's private chat only (never the channel). key = sha256(BOT_TOKEN + ':prices').
 const pricesKeyOk = (req) => {
