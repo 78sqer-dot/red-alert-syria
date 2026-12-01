@@ -127,7 +127,7 @@ test('the lane does not relax the confidence gate: a single local-source named-p
   } finally { _test.R.H = prevH; delete state.drafts[draft.id]; }
 });
 
-test('no quote block on any post, monitor or otherwise (owner order 2026-11-30 17:14)', () => {
+test('quote block restored for monitor posts only (owner decision 2026-11-30 10:49, reaffirmed 2026-12-01)', () => {
   const base = {
     id: 'lane-quote', type: 'explosion', channel_format: 2, timestamp: new Date().toISOString(),
     title: 'انفجار في صور بريف درعا', title_en: '', description: 'انفجار في صور بريف درعا',
@@ -135,10 +135,11 @@ test('no quote block on any post, monitor or otherwise (owner order 2026-11-30 1
     place: { scope: 'place', name_ar: 'صور' },
     meta: { sourceText: 'أفادت مصادر محلية بسماع دوي انفجار قوي في بلدة صور بريف درعا الشمالي فجر اليوم.' },
   };
-  for (const source of ['news', 'report']) {
-    const post = channelPost({ ...base, source });
-    assert.doesNotMatch(post, /اقتباس من المصدر/, source + ' posts carry no quote block');
-    assert.doesNotMatch(post, /أفادت مصادر محلية بسماع دوي/, source + ' posts never echo the source text');
-    assert.match(post, /انفجار في صور بريف درعا/, 'the news text itself stays');
-  }
+  const news = channelPost({ ...base, source: 'news' });
+  assert.match(news, /💬 <b>اقتباس من المصدر:<\/b> «أفادت مصادر محلية بسماع دوي انفجار قوي في بلدة صور بريف درعا الشمالي فجر اليوم\.»/, 'a monitor post carries the verbatim source quote');
+  assert.match(news, /انفجار في صور بريف درعا/, 'the news text itself stays');
+  const report = channelPost({ ...base, source: 'report' });
+  assert.doesNotMatch(report, /اقتباس من المصدر/, 'reporter posts carry no quote block');
+  const echo = channelPost({ ...base, source: 'news', meta: { sourceText: 'انفجار في صور بريف درعا' } });
+  assert.doesNotMatch(echo, /اقتباس من المصدر/, 'a quote that merely repeats the title is skipped');
 });

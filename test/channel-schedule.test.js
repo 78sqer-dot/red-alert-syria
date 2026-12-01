@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChannelSchedule, scheduleState, jobsPostText, damascusClock, seedFeatureText20261130Once, FEATURE_TEXT_2026_11_30 } from '../server/channel-schedule.js';
+import { createChannelSchedule, scheduleState, jobsPostText, damascusClock, seedFeatureText20261130Once, FEATURE_TEXT_2026_11_30, seedMapIntroText20261201Once, MAP_INTRO_TEXT_2026_12_01 } from '../server/channel-schedule.js';
 
 // Damascus is UTC+3: 11:00 local = 08:00Z, 15:00 = 12:00Z, 19:00 = 16:00Z,
 // 21:30 = 18:30Z.
@@ -112,6 +112,24 @@ test('the owner-ordered seed places the verbatim 15:00 text once, and the slot c
   assert.deepEqual(f.sends, [FEATURE_TEXT_2026_11_30], 'the seeded text publishes byte-exact');
   assert.equal(state(f).pending.feature, undefined, 'consumed at publish');
   assert.equal(state(f).days['2026-11-30'].feature.status, 'sent');
+});
+
+test('the owner-ordered seed places the verbatim 11:00 map-intro text for 2026-12-01, and the slot consumes it at 11:00', async () => {
+  const f = fixture('2026-12-01T03:00:00Z');
+  const seeded = await seedMapIntroText20261201Once(f.store, { nowMs: Date.parse('2026-12-01T03:00:00Z') });
+  assert.equal(seeded.ok, true);
+  assert.equal(state(f).pending['map-intro'], MAP_INTRO_TEXT_2026_12_01);
+  assert.ok(MAP_INTRO_TEXT_2026_12_01.startsWith('🗺️ نهارك بيبدأ من هون'));
+  assert.ok(MAP_INTRO_TEXT_2026_12_01.includes('https://red-alert-syria-3lls.onrender.com/ar/'));
+  const again = await seedMapIntroText20261201Once(f.store, { nowMs: Date.parse('2026-12-01T03:00:00Z') });
+  assert.equal(again.skipped, true, 'the seed never overwrites or repeats');
+  const wrongDay = await seedMapIntroText20261201Once(f.store, { nowMs: Date.parse('2026-11-30T03:00:00Z') });
+  assert.equal(wrongDay.skipped, true, 'the seed is pinned to its Damascus date');
+  f.time = '2026-12-01T08:00:00Z'; // 11:00 Damascus
+  await f.sched.tick();
+  assert.deepEqual(f.sends, [MAP_INTRO_TEXT_2026_12_01], 'the seeded text publishes byte-exact');
+  assert.equal(state(f).pending['map-intro'], undefined, 'consumed at publish');
+  assert.equal(state(f).days['2026-12-01']['map-intro'].status, 'sent');
 });
 
 test('test send fires immediately under its own key and leaves the slot and pending text untouched', async () => {

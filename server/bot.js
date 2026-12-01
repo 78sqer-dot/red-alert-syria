@@ -334,7 +334,22 @@ export function channelPost(alert, { ended = false } = {}) {
   // the blockquote wrapping of the body (removed 2026-11-30, defect
   // 1707/1708/1711) made every post's text render as a quote again.
   if (desc || alert.type === 'breaking') sections.push(esc(desc || alert.title));
-  // No quote block on any post (owner order 2026-11-30 17:14, WhatsApp): the news text stands alone.
+  // Quote block RESTORED (owner decision 2026-11-30 10:49: «مع
+  // الاقتباس... مثل الشغل السابق» — supersedes the 2026-11-25
+  // cancellation) for monitor-published posts, in the exact historical
+  // format of 2026-11-25 (773a00c): the verbatim source quote after the
+  // news text, capped at 160 chars, and skipped when it merely repeats
+  // the title — the owner's original complaint case. The block was
+  // dropped by 876e311 (2026-11-30 17:19, bundled into the publish-delay
+  // commit); the owner reaffirmed it as MANDATORY for every monitor post
+  // on 2026-12-01 after posts 1716–1723 went out without it.
+  if (alert.source === 'news') {
+    const quoteText = String(alert.meta?.sourceText || '').replace(/\s+/g, ' ').trim();
+    if (quoteText && quoteText !== String(alert.title || '').replace(/\s+/g, ' ').trim()) {
+      const q = quoteText.length > 160 ? quoteText.slice(0, 160).replace(/\s+\S*$/, '') + '…' : quoteText;
+      sections.push(`💬 <b>اقتباس من المصدر:</b> «${esc(q)}»`);
+    }
+  }
   if (alert.type === 'political') {
     const meta = alert.meta?.political || {};
     const category = POLITICAL_CATEGORIES[meta.category];

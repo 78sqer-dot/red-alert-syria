@@ -63,6 +63,22 @@ export async function seedFeatureText20261130Once(store, { date = '2026-11-30', 
   return { ok: true, slot: 'feature', chars: text.length };
 }
 
+// One-shot seed (owner decision 2026-12-01 via صادق): today's 11:00
+// map-intro text, verbatim, on the production 3lls domain — same
+// mechanism as the 2026-11-30 feature seed above.
+export const MAP_INTRO_TEXT_2026_12_01 = '🗺️ نهارك بيبدأ من هون: خريطة Red Alert Syria بترصد أخبار سوريا أول بأول وبتحط كل خبر بمكانه الصح — شوف شو صاير حواليك قبل ما تسمعه من غيرك. الخريطة: https://red-alert-syria-3lls.onrender.com/ar/ من أي محافظة عم تتابعنا اليوم؟';
+export async function seedMapIntroText20261201Once(store, { date = '2026-12-01', text = MAP_INTRO_TEXT_2026_12_01, nowMs = Date.now() } = {}) {
+  const key = 'seed-map-intro-text-2026-12-01';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (damascusClock(nowMs).date !== date) return { skipped: true, reason: 'not the seeded date' };
+  const s = scheduleState(store);
+  if (s.pending['map-intro']) return { skipped: true, reason: 'map-intro text already set' };
+  s.pending['map-intro'] = text;
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), slot: 'map-intro', chars: text.length } };
+  await saveState(store);
+  return { ok: true, slot: 'map-intro', chars: text.length };
+}
+
 // Claim-before-send, shared by the engine and the bot section's test send:
 // the claim is persisted AND backup-confirmed before the request; an
 // ambiguous outcome is 'uncertain' and never auto-resent.

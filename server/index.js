@@ -13,7 +13,7 @@ import {wireMaintenanceUpdates} from './maintenance-update.js';
 import {runContext1660Correction} from './context-1660-correction.js';
 import { createFajrReminder } from './fajr-reminder.js';
 import { FAJR_REMINDER_TEXT } from './fajr-reminder-text.js';
-import { createChannelSchedule, seedFeatureText20261130Once } from './channel-schedule.js';
+import { createChannelSchedule, seedFeatureText20261130Once, seedMapIntroText20261201Once } from './channel-schedule.js';
 import { migrateSiteHostOnce } from './migrate-site-host.js';
 import { transferCounters } from './transfer-counters.js';
 import { startTranslations } from './translate.js';
@@ -591,6 +591,8 @@ async function start() {
         console.log('[barq-correction] damascus-1722',JSON.stringify(damascus1722));
         const seed1500 = await seedFeatureText20261130Once(store);
         console.log('[schedule-seed] feature-2026-11-30',JSON.stringify(seed1500));
+        const seed1100 = await seedMapIntroText20261201Once(store);
+        console.log('[schedule-seed] map-intro-2026-12-01',JSON.stringify(seed1100));
         const statsRewrite = await applyOwnerStatsRewriteOnce();
         console.log('[owner-rewrite] stats-draft-2026-11-30',JSON.stringify(statsRewrite));
         console.log('[owner-post-corrections]', JSON.stringify({roj,mine}));

@@ -9,7 +9,7 @@ import {choosePoliticalCategory,unsupportedDecision} from './facility-decision-r
 import { releasePreSendLocationClaim } from './pre-send-location-recovery.js';
 import { deletePrivatePublicationCard, retryPrivatePublicationCleanup } from './private-publication-cleanup.js';
 import {newsIncidentLocations,assertNewsLanguageCopy} from './news-incident-location.js';
-import { ensureDraftCardLocation, SOURCE_REPORT_POLICY, clearUnprovenNewsGeometry, resolveDraftPlace, MISSING_CARD_LOCATION_REASON, LOCATION_TEXT_CONFLICT_REASON } from './publish-location-guard.js';
+import { ensureDraftCardLocation, SOURCE_REPORT_POLICY, clearUnprovenNewsGeometry, resolveDraftPlace, draftCardLocationState, MISSING_CARD_LOCATION_REASON, LOCATION_TEXT_CONFLICT_REASON } from './publish-location-guard.js';
 // 📡 News monitor: the server (Render, 24/7) reads public Syrian news channels every minute, turns
 // each NEW incident into a ready-made alert draft and sends it to the owner + editors in the private
 // publishing bot with ✅ Publish / ❌ Ignore; only qualified AI news has an automatic fallback.
@@ -1170,6 +1170,50 @@ export async function sweepHeldDuplicates() {
   }
   return { removed };
 }
+
+// Continuous bot cleanup (owner order 2026-12-01 05:09: «البوتات نظفها
+// أول بأول — بحال منشورات ما قبلتها أحذفها مباشر وخلي نشر شغال»): a
+// held monitor draft that can never auto-publish is DELETED from the
+// queue instead of sitting in the bot — (a) its audit already failed
+// on stale sources (freshness only decays, so it can never pass), or
+// (b) its newest source is over 12 hours old, far beyond the 45-minute
+// freshness window, and it was never accepted. Deliberately parked
+// drafts are exempt: a manual hold («⏸ حجز للمراجعة»), an operator
+// review flag, or a manual auto-hold. Every deletion is logged, and a
+// sweep that removed anything sends the owners one tally notice.
+// Publishing is never touched by this sweep.
+export const HELD_CLEANUP_MAX_SOURCE_AGE_MS = 12 * H_MS;
+export async function cleanupHeldDraftsTick({ now = Date.now() } = {}) {
+  const n = newsState();
+  let removed = 0;
+  const byReason = {};
+  for (const d of Object.values(n.drafts || {})) {
+    if (!d || d.test || d.status !== 'pending' || !d.editorialHold) continue;
+    if (d.manualAutoHold || d.operatorReview || d.editorialHoldReason === 'manual-hold') continue;
+    const staleAudit = d.autoAudit?.ok === false && d.autoAudit?.reason === 'stale-source';
+    const srcTs = draftSourceTs(d);
+    const aged = Number.isFinite(srcTs) && srcTs > 0 && now - srcTs > HELD_CLEANUP_MAX_SOURCE_AGE_MS && !isFreshSourceTs(srcTs);
+    if (!staleAudit && !aged) continue;
+    const why = staleAudit ? 'stale-source' : 'held-unaccepted';
+    d.status = 'deleted';
+    d.deletedAt = now;
+    d.deleteReason = `owner-cleanup:${why}:${d.editorialHoldReason || 'held'}`;
+    removed++;
+    byReason[why] = (byReason[why] || 0) + 1;
+    console.log(`[cleanup] deleted held draft ${d.id} (${why}; hold was ${d.editorialHoldReason || '?'})`);
+    save();
+    await closeCards(d);
+  }
+  if (removed) {
+    const a = api();
+    if (a) {
+      const parts = Object.entries(byReason).map(([k, v]) => `${k === 'stale-source' ? 'مصدر منتهي الصلاحية' : 'معلّقة بلا قبول +12 ساعة'}: ${v}`);
+      const text = `🧹 <b>تنظيف البوت</b> — حُذفت ${removed} مسودة معلّقة لم تُقبل (${parts.join('، ')}). النشر مستمر كالمعتاد.`;
+      for (const uid of ownerIdsU()) { try { await a.sendMessage(uid, text, { parse_mode: 'HTML' }); } catch { /* one owner unreachable must not fail the sweep */ } }
+    }
+  }
+  return { removed, byReason };
+}
 async function suppressDuplicateDraft(d, duplicate, by = 0) {
   if (!d || d.status !== 'pending' || !duplicate) return false;
   d.status = 'duplicate';
@@ -1361,6 +1405,31 @@ async function nightPublish(d) {
   // a main source or by 2+ sources — then the audit, the editorial gate,
   // dedup and the snapshot decide. Timing is applied after the gates.
   if (!nightEligible(d)) return false;
+  // Political drafts are exempt from the card-location guard, but the
+  // owner's 2026-12-01 decision routes them through the SAME named-place
+  // lane as any other news on this automatic route: a place named in the
+  // text binds (an exact point, else the named area — never invented);
+  // a political draft naming no place at all is HELD, never published
+  // as a pin-less country card (posts 1724/1725/1727 went out
+  // «دون دبوس» on the night of 2026-11-30/12-01 — the defect this
+  // closes). A political draft that already carries a real location or
+  // areas is untouched, and a supervisor's manual publish is unchanged.
+  if (d.type === 'political' && draftCardLocationState(d) === 'missing') {
+    const lane = resolveNamedPlaceForAutoPublish(d);
+    if (!lane || draftCardLocationState(d) === 'missing') {
+      d.status = 'pending';
+      d.editorialHold = true;
+      d.editorialHoldReason = MISSING_CARD_LOCATION_REASON;
+      d.editorialHoldAt ||= Date.now();
+      d.dayAutoAt = null;
+      delete d.autoMode;
+      save();
+      await refreshCards(d);
+      console.warn(`[news] automatic publication held: ${d.id} (${MISSING_CARD_LOCATION_REASON}, political draft names no place)`);
+      return false;
+    }
+    console.log(`[news] named-place lane bound ${d.namedPlaceLane.kind} for political ${d.id}`);
+  }
   const n = newsState();
   let mode = d.autoMode === 'day' ? 'day' : 'night';
   // Pre-publish audit (owner policy 2026-11-17, gap-closure item 6): verify +
@@ -1401,6 +1470,28 @@ async function nightPublish(d) {
     await refreshCards(d);
     console.warn(`[news] automatic publication held for editorial review: ${d.id} (${editorial.reason})`);
     return false;
+  }
+  // Political safety net (owner decision 2026-12-01): the pre-publish
+  // audit can clear a lane-bound pin mid-pipeline (its place check does
+  // not strip glued prepositions — «بدمشق» — so a lane binding reads as
+  // 'place-not-in-source' and the geometry is dropped). A political
+  // draft must still never leave this route pin-less: re-run the lane
+  // once, and if the text names no bindable place after all, hold it.
+  if (d.type === 'political' && draftCardLocationState(d) === 'missing') {
+    const lane = resolveNamedPlaceForAutoPublish(d);
+    if (!lane || draftCardLocationState(d) === 'missing') {
+      d.status = 'pending';
+      d.editorialHold = true;
+      d.editorialHoldReason = MISSING_CARD_LOCATION_REASON;
+      d.editorialHoldAt ||= Date.now();
+      d.dayAutoAt = null;
+      delete d.autoMode;
+      save();
+      await refreshCards(d);
+      console.warn(`[news] automatic publication held: ${d.id} (${MISSING_CARD_LOCATION_REASON}, political draft lost its place mid-pipeline)`);
+      return false;
+    }
+    console.log(`[news] named-place lane re-bound ${d.namedPlaceLane.kind} for political ${d.id} after the audit`);
   }
   const duplicate = knownDuplicateDraft(d);
   if (duplicate) { await suppressDuplicateDraft(d, duplicate); return false; }
@@ -2174,6 +2265,7 @@ export function startNewsMonitor() {
   setInterval(() => { aiHealthTick().catch((e) => console.warn('[news] ai health', e.message)); }, 60_000).unref?.();
   setInterval(() => { rewriteHeldDraftsTick().catch((e) => console.warn('[news] held-draft rewrite', e.message)); }, 300_000).unref?.();
   setInterval(() => { sweepHeldDuplicates().catch((e) => console.warn('[news] held-duplicate sweep', e.message)); }, 300_000).unref?.();
+  setInterval(() => { cleanupHeldDraftsTick().catch((e) => console.warn('[news] held-cleanup sweep', e.message)); }, 300_000).unref?.();
   setInterval(() => { reevaluateHybridBacklog().catch((e) => console.warn('[news] hybrid backlog re-evaluation', e.message)); }, 300_000).unref?.();
   R.dayAutoTimer = setInterval(() => { dayAutoTick().catch((e) => console.warn('[news] daytime auto-publish', e.message)); }, 5_000);
   R.dayAutoTimer.unref?.();
@@ -3245,4 +3337,4 @@ export async function applyOwnerStatsRewriteOnce() {
   return { ok: true, draftId: d.id };
 }
 
-export const _test = { closeCards, retainDuplicateProvenance, dayAutoTick, autoRouteCandidate, auditDraftForAutoPublish, AUTO_AUDIT_HOLD_REASON, isFreshSourceTs, draftSourceTs, durablePublicationClaim, uncertainPublication, nightPublish, editorialGate, privateEditorialModeApplicable, applyPrivateOpinionReplacements, knownDuplicateDraft, channelPublishedDuplicateDraft, channelCheckText, helicopterAuto, helicopterOn, helicopterLabel, channelCheckKeyboard, suppressDuplicateDraft, nightSummaryTick, noticeText, noticeKb, rescanIfFilterChanged, refreshPendingCardKeyboards, R, knownEvents, handleResult, processQueue, pollOnce, sweep, buildLocations, sameIncident, rememberAlert, cardText, cardKb, typeKb, typeGroupKb, editableTypeGroups: EDIT_TYPE_GROUPS, editableTypeDirectTypes: EDIT_TYPE_DIRECT_TYPES, editTypeMenu: EDIT_TYPE_MENU, incursionTypeChoices: INCURSION_TYPE_CHOICES, govCodeOf, explicitWeatherResult, holdAiDownItems, recoverAiHeldItems, aiHealthTick, rewriteHeldDraftsTick, applyOwnerStatsRewriteOnce, sweepHeldDuplicates, reevaluateHybridBacklog };
+export const _test = { closeCards, retainDuplicateProvenance, dayAutoTick, autoRouteCandidate, auditDraftForAutoPublish, AUTO_AUDIT_HOLD_REASON, isFreshSourceTs, draftSourceTs, durablePublicationClaim, uncertainPublication, nightPublish, editorialGate, privateEditorialModeApplicable, applyPrivateOpinionReplacements, knownDuplicateDraft, channelPublishedDuplicateDraft, channelCheckText, helicopterAuto, helicopterOn, helicopterLabel, channelCheckKeyboard, suppressDuplicateDraft, nightSummaryTick, noticeText, noticeKb, rescanIfFilterChanged, refreshPendingCardKeyboards, R, knownEvents, handleResult, processQueue, pollOnce, sweep, buildLocations, sameIncident, rememberAlert, cardText, cardKb, typeKb, typeGroupKb, editableTypeGroups: EDIT_TYPE_GROUPS, editableTypeDirectTypes: EDIT_TYPE_DIRECT_TYPES, editTypeMenu: EDIT_TYPE_MENU, incursionTypeChoices: INCURSION_TYPE_CHOICES, govCodeOf, explicitWeatherResult, holdAiDownItems, recoverAiHeldItems, aiHealthTick, rewriteHeldDraftsTick, applyOwnerStatsRewriteOnce, sweepHeldDuplicates, cleanupHeldDraftsTick, HELD_CLEANUP_MAX_SOURCE_AGE_MS, reevaluateHybridBacklog };
