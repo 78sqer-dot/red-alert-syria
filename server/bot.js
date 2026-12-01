@@ -4112,6 +4112,7 @@ export async function ownerChannelFixes1201Once(api){
  out.dup1762=await removeDuplicatePost({...base,post:1762,keep:1760,marker:['أوراق اعتماد']});
   out.dup1763=await removeDuplicatePost({...base,post:1763,keep:1760,marker:['أوراق اعتماد']});
  out.dup1759=await removeDuplicatePost({...base,post:1759,keep:1761,marker:['القيمة المتفق عليها']});
+ out.dup1765=await removeDuplicatePost({...base,post:1765,keep:1761,marker:['الأردن','درعا']});
  return out;
 }
 

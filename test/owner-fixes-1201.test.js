@@ -113,3 +113,16 @@ test('reviewQueueCount tallies pending and held per reason, skips test and non-p
   assert.deepEqual(reviewQueueCount(), { pending: 3, held: 2, heldByReason: { 'missing-location': 2 } });
   assert.equal(n.drafts.h1.status, 'pending');
 });
+
+test('same story under another category label is a duplicate; a different event in the same place is not', async () => {
+  const { _test } = await import('../server/news-monitor.js');
+  const geo = { none: false, govs: ['درعا'], dists: [], pts: [{ lat: 32.6, lon: 36.1 }] };
+  const pol = { type: 'political', ts: Date.now(), headline: 'تطور سياسي', text: 'تسليم الجانب الأردني القيمة المتفق عليها لجبر الضرر لذوي ضحايا حادثة درعا خلال اجتماع وزيري خارجية البلدين في دمشق', geo };
+  const strike = { type: 'airstrike', ts: Date.now(), headline: 'غارة جوية', text: 'الأردن يسلّم تعويضات ذوي ضحايا الغارات على درعا.', geo };
+  assert.equal(_test.sameIncident(strike, pol), true);
+  assert.equal(_test.sameIncident(pol, strike), true);
+  const other = { type: 'airstrike', ts: Date.now(), headline: 'غارة جوية', text: 'غارة إسرائيلية استهدفت أطراف بلدة في ريف القنيطرة مساء اليوم', geo };
+  assert.equal(_test.sameIncident(other, pol), false);
+  const far = { ...strike, geo: { none: false, govs: ['الحسكة'], dists: [], pts: [{ lat: 36.5, lon: 40.7 }] } };
+  assert.equal(_test.sameIncident(far, pol), false, 'different place never merges');
+});

@@ -690,6 +690,19 @@ export function routeAccidentReview(c,k){
  const signature=x=>{const t=N([x.headline,x.text].join(' '));return /صهريجين|صهريجان/.test(t)&&/حافل/.test(t)&&/تصادم|اصطدام/.test(t);};
  return signature(c)&&signature(k);
 }
+/** Same story under a different category label (owner order 2026-12-01 21:58): the texts share most of the shorter
+ *  text's distinctive words, and the places agree or one side has none. Never merges a sighting with a strike. */
+export function sameStoryAcrossCategories(c, k) {
+  if (!c || !k || c.type === k.type) return false;
+  if (!c.geo?.none && !k.geo?.none && c.geo && k.geo && !near(c.geo, k.geo)) return false;
+  // 4-letter stems (definite article stripped) so «الأردن» and «الأردني» count as one word.
+  const stems = (x) => new Set([...tokens(x)].filter((w) => !EVENT_GLUE.has(w)).map((w) => (w.startsWith('ال') && w.length > 4 ? w.slice(2) : w).slice(0, 4)));
+  const A = stems(c.text || c.headline), B = stems(k.text || k.headline);
+  const small = A.size <= B.size ? A : B, big = A.size <= B.size ? B : A;
+  if (small.size < 5) return false;
+  let shared = 0; for (const w of small) if (big.has(w)) shared++;
+  return shared >= 3 && shared / small.size >= 0.4;
+}
 /** is candidate `c` the same incident as known event `k`? */
 export function sameIncident(c, k) {
   const win = Math.max(WINDOW_MIN[c.type] || 360, WINDOW_MIN[k.type] || 360) * 60_000;
@@ -697,6 +710,7 @@ export function sameIncident(c, k) {
   const sim = textSim(c.headline, k.headline);
   const bothKnownAndNear = !c.geo.none && !k.geo.none && near(c.geo, k.geo);
   const locationMissing = c.geo.none || k.geo.none;
+  if (c.type !== k.type && !AIR_PRESENCE.has(c.type) && !AIR_PRESENCE.has(k.type) && sameStoryAcrossCategories(c, k)) return true;
   if (c.type === 'political' || k.type === 'political') {
     if (c.type !== 'political' || k.type !== 'political') return false;
     if (!!c.politicalCategory && c.politicalCategory === k.politicalCategory && sim >= 0.82) return true;
@@ -3464,4 +3478,4 @@ export async function applyOwnerStatsRewriteOnce() {
   return { ok: true, draftId: d.id };
 }
 
-export const _test = { closeCards, retainDuplicateProvenance, dayAutoTick, autoRouteCandidate, auditDraftForAutoPublish, AUTO_AUDIT_HOLD_REASON, isFreshSourceTs, draftSourceTs, durablePublicationClaim, uncertainPublication, nightPublish, editorialGate, privateEditorialModeApplicable, applyPrivateOpinionReplacements, knownDuplicateDraft, channelPublishedDuplicateDraft, channelCheckText, helicopterAuto, helicopterOn, helicopterLabel, channelCheckKeyboard, suppressDuplicateDraft, nightSummaryTick, noticeText, noticeKb, rescanIfFilterChanged, refreshPendingCardKeyboards, R, knownEvents, handleResult, processQueue, pollOnce, sweep, buildLocations, sameIncident, rememberAlert, cardText, cardKb, typeKb, typeGroupKb, editableTypeGroups: EDIT_TYPE_GROUPS, editableTypeDirectTypes: EDIT_TYPE_DIRECT_TYPES, editTypeMenu: EDIT_TYPE_MENU, incursionTypeChoices: INCURSION_TYPE_CHOICES, govCodeOf, explicitWeatherResult, holdAiDownItems, recoverAiHeldItems, aiHealthTick, rewriteHeldDraftsTick, applyOwnerStatsRewriteOnce, sweepHeldDuplicates, deleteHeldDraftsNow, reviewQueueCount, conciseNewsText, cleanupHeldDraftsTick, HELD_CLEANUP_MAX_SOURCE_AGE_MS, purgeStaleQueuesOnce, PURGE_STUCK_PENDING_MS, reevaluateHybridBacklog };
+export const _test = { sameStoryAcrossCategories, closeCards, retainDuplicateProvenance, dayAutoTick, autoRouteCandidate, auditDraftForAutoPublish, AUTO_AUDIT_HOLD_REASON, isFreshSourceTs, draftSourceTs, durablePublicationClaim, uncertainPublication, nightPublish, editorialGate, privateEditorialModeApplicable, applyPrivateOpinionReplacements, knownDuplicateDraft, channelPublishedDuplicateDraft, channelCheckText, helicopterAuto, helicopterOn, helicopterLabel, channelCheckKeyboard, suppressDuplicateDraft, nightSummaryTick, noticeText, noticeKb, rescanIfFilterChanged, refreshPendingCardKeyboards, R, knownEvents, handleResult, processQueue, pollOnce, sweep, buildLocations, sameIncident, rememberAlert, cardText, cardKb, typeKb, typeGroupKb, editableTypeGroups: EDIT_TYPE_GROUPS, editableTypeDirectTypes: EDIT_TYPE_DIRECT_TYPES, editTypeMenu: EDIT_TYPE_MENU, incursionTypeChoices: INCURSION_TYPE_CHOICES, govCodeOf, explicitWeatherResult, holdAiDownItems, recoverAiHeldItems, aiHealthTick, rewriteHeldDraftsTick, applyOwnerStatsRewriteOnce, sweepHeldDuplicates, deleteHeldDraftsNow, reviewQueueCount, conciseNewsText, cleanupHeldDraftsTick, HELD_CLEANUP_MAX_SOURCE_AGE_MS, purgeStaleQueuesOnce, PURGE_STUCK_PENDING_MS, reevaluateHybridBacklog };
