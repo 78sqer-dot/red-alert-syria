@@ -13,7 +13,7 @@ import {wireMaintenanceUpdates} from './maintenance-update.js';
 import {runContext1660Correction} from './context-1660-correction.js';
 import { createFajrReminder } from './fajr-reminder.js';
 import { FAJR_REMINDER_TEXT } from './fajr-reminder-text.js';
-import { createChannelSchedule, seedFeatureText20261130Once, seedMapIntroText20261201Once, seedVerse20261201Once, seedVerse20261202Once } from './channel-schedule.js';
+import { createChannelSchedule, seedFeatureText20261130Once, seedMapIntroText20261201Once, seedVerse20261201Once, seedVerse20261202Once, seedPromoTexts20261202Once } from './channel-schedule.js';
 import { migrateSiteHostOnce } from './migrate-site-host.js';
 import { transferCounters } from './transfer-counters.js';
 import { startTranslations } from './translate.js';
@@ -596,6 +596,7 @@ async function start() {
         const seedVerse = await seedVerse20261201Once(store);
         console.log('[schedule-seed] verse-2026-12-01',JSON.stringify(seedVerse));
         console.log('[schedule-seed] verse-2026-12-02',JSON.stringify(await seedVerse20261202Once(store)));
+        console.log('[schedule-seed] promo-2026-12-02',JSON.stringify(await seedPromoTexts20261202Once(store)));
         const statsRewrite = await applyOwnerStatsRewriteOnce();
         console.log('[owner-rewrite] stats-draft-2026-11-30',JSON.stringify(statsRewrite));
         // OWNER FRESH-START PURGE (2026-12-01): old pending reports (>24h)

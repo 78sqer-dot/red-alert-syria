@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChannelSchedule, scheduleState, jobsPostText, damascusClock, seedFeatureText20261130Once, FEATURE_TEXT_2026_11_30, seedMapIntroText20261201Once, seedVerse20261201Once, VERSE_2026_12_01, seedVerse20261202Once, VERSE_2026_12_02, MAP_INTRO_TEXT_2026_12_01 } from '../server/channel-schedule.js';
+import { createChannelSchedule, scheduleState, jobsPostText, damascusClock, seedFeatureText20261130Once, FEATURE_TEXT_2026_11_30, seedMapIntroText20261201Once, seedVerse20261201Once, VERSE_2026_12_01, seedVerse20261202Once, seedPromoTexts20261202Once, FEATURE_TEXT_2026_12_02, JOBS_TEXT_2026_12_02, VERSE_2026_12_02, MAP_INTRO_TEXT_2026_12_01 } from '../server/channel-schedule.js';
 
 // Damascus is UTC+3: 11:00 local = 08:00Z, 15:00 = 12:00Z, 19:00 = 16:00Z,
 // 21:30 = 18:30Z.
@@ -168,4 +168,16 @@ test('verse seed Dec 2 publishes only on Dec 2 at 21:30 Damascus', async () => {
   f.time = '2026-12-02T18:31:00Z';
   await f.sched.tick();
   assert.deepEqual(f.sends, [`﴿${VERSE_2026_12_02}﴾`]);
+});
+
+test('promo seeds Dec 2: feature 15:00 and jobs 19:00 publish the approved texts byte-exact, once', async () => {
+  const f = fixture('2026-12-02T05:00:00Z');
+  assert.equal((await seedPromoTexts20261202Once(f.store, { nowMs: Date.parse('2026-12-02T05:00:00Z') })).ok, true);
+  assert.equal((await seedPromoTexts20261202Once(f.store, { nowMs: Date.parse('2026-12-02T05:01:00Z') })).skipped, true);
+  f.time = '2026-12-02T12:00:00Z'; await f.sched.tick();
+  f.time = '2026-12-02T16:00:00Z'; await f.sched.tick(); await f.sched.tick();
+  assert.deepEqual(f.sends, [FEATURE_TEXT_2026_12_02, JOBS_TEXT_2026_12_02]);
+  assert.ok(JOBS_TEXT_2026_12_02.includes('\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/\n\nالقناة https://t.me/Red_Alert_Syria'));
+  const w = fixture('2026-12-03T05:00:00Z');
+  assert.equal((await seedPromoTexts20261202Once(w.store, { nowMs: Date.parse('2026-12-03T05:00:00Z') })).skipped, true);
 });

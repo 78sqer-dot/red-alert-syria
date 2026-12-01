@@ -100,6 +100,24 @@ export const VERSE_2026_12_02 = 'وَلَا تَهِنُوا۟ وَلَا تَح
 export const seedVerse20261202Once = (store, o = {}) => seedVerseOnce(store, { date: '2026-12-02', text: VERSE_2026_12_02, ...o });
 export const seedVerse20261201Once = (store, o = {}) => seedVerseOnce(store, { date: '2026-12-01', text: VERSE_2026_12_01, ...o });
 
+// Owner-approved verbatim promo texts for 2026-12-02 (approval relayed by
+// the parent). Date-pinned; the jobs seed also switches the jobs slot on.
+const PROMO_TAIL = '\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/\n\nالقناة https://t.me/Red_Alert_Syria';
+export const FEATURE_TEXT_2026_12_02 = '🔴 Red Alert Syria 🔴\n\n🗺️ الخبر بمكانه ع الخريطة\n\nاضغط على أي أيقونة على خريطة Red Alert Syria وبتفتح معك بطاقة الخبر مباشرة: نوع الخبر، مكانه، وقته، ونصه الكامل.\n\nجرّبها على أي خبر من أخبار اليوم.' + PROMO_TAIL;
+export const JOBS_TEXT_2026_12_02 = '🔴 Red Alert Syria 🔴\n\n💼 قسم الوظائف والخدمات\n\nخريطة Red Alert Syria فيها قسم مخصص للوظائف والخدمات: كل إعلان وظيفة أو خدمة بينشر على الخريطة بينزل ضمن هالقسم بمكان واحد.\n\nتابع القسم لتشوف الإعلانات الجديدة أول ما تنزل.' + PROMO_TAIL;
+export async function seedPromoTexts20261202Once(store, { nowMs = Date.now() } = {}) {
+  const key = 'seed-promo-texts-2026-12-02', date = '2026-12-02';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (damascusClock(nowMs).date !== date) return { skipped: true, reason: 'not the seeded date' };
+  const s = scheduleState(store);
+  if (!s.pending.feature) s.pending.feature = FEATURE_TEXT_2026_12_02;
+  if (!s.pending.jobs) s.pending.jobs = JOBS_TEXT_2026_12_02;
+  s.enabled.jobs = true;
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), slots: ['feature', 'jobs'] } };
+  await saveState(store);
+  return { ok: true, slots: ['feature', 'jobs'] };
+}
+
 // Claim-before-send, shared by the engine and the bot section's test send:
 // the claim is persisted AND backup-confirmed before the request; an
 // ambiguous outcome is 'uncertain' and never auto-resent.
@@ -146,7 +164,7 @@ export function createChannelSchedule({ store, getApi, channel, now = Date.now, 
 
   function slotText(slot, s) {
     if (slot.kind === 'intake') return String(s.pending[slot.key] || '').trim() || null;
-    if (slot.kind === 'jobs') return jobsPostText(Math.max(0, Number(jobsCount()) || 0));
+    if (slot.kind === 'jobs') return String(s.pending.jobs || '').trim() || jobsPostText(Math.max(0, Number(jobsCount()) || 0));
     if (slot.kind === 'verse') {
       const seeded = String(s.pending.verse || '').trim();
       if (seeded) return `﴿${seeded}﴾`;
@@ -183,13 +201,13 @@ export function createChannelSchedule({ store, getApi, channel, now = Date.now, 
         // the consumption: nothing was published, nothing is lost.
         const prevPending = s.pending[slot.key];
         const prevVerseIndex = s.verseIndex;
-        if (slot.kind === 'intake') delete s.pending[slot.key];
+        if (slot.kind === 'intake' || (slot.kind === 'jobs' && prevPending)) delete s.pending[slot.key];
         const prevSeededVerse = s.pending.verse;
         if (slot.kind === 'verse' && prevSeededVerse) delete s.pending.verse;
         else if (slot.kind === 'verse') s.verseIndex = (s.verseIndex + 1) % Math.max(1, verses.length);
         await fire(slot, c.date, text);
         if (!s.days[c.date]?.[slot.key]) {
-          if (slot.kind === 'intake' && prevPending !== undefined) s.pending[slot.key] = prevPending;
+          if ((slot.kind === 'intake' || slot.kind === 'jobs') && prevPending !== undefined) s.pending[slot.key] = prevPending;
           if (slot.kind === 'verse') { s.verseIndex = prevVerseIndex; if (prevSeededVerse) s.pending.verse = prevSeededVerse; }
           await save().catch(() => {});
         }
