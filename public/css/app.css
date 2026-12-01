@@ -1792,3 +1792,12 @@ html.desktop-map .desktop-map-toggle{min-height:28px;padding:5px 8px;font-size:9
 
 /* The open phone article sheet owns its overlay, including unlocated reports. */
 body:has(.app.sheet-open) .desktop-map-toggle{visibility:hidden;pointer-events:none;}
+
+/* Slim phone header (owner choice 2026-12-01, "variant 1"): same buttons, colors and layout, smaller rows. */
+@media(max-width:767px){
+html body #topbar{grid-template-rows:30px 30px!important;gap:3px 3px!important;min-height:0!important;padding:calc(env(safe-area-inset-top,0px) + 4px) 6px 4px!important}
+html body #topbar .tb-btn,html body #topbar #listFab,html body #topbar .status{height:30px!important;min-height:30px!important}
+html body #topbar .brand img{max-height:24px!important}
+html body #topbar .tb-btn svg{width:17px!important;height:17px!important}
+html body .mobile-ticker{height:24px!important}
+}

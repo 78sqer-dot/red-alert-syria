@@ -95,3 +95,8 @@ test('same political story from another channel is a duplicate whatever its cate
   assert.equal(sameIncident(mk(t1,'official'),mk(t2,'visit')),true);
   assert.equal(sameIncident(mk(t1,'official'),mk('وزير الاقتصاد يبحث مع وفد صيني مشاريع الطاقة والاستثمار في قطاع الكهرباء والنقل خلال لقاء في دمشق اليوم','official')),false);
 });
+
+test('slim phone header rules are present and scoped to phone width', async () => {
+  const css = fs.readFileSync(new URL('../public/css/app.css', import.meta.url), 'utf8');
+  assert.match(css, /Slim phone header[\s\S]*@media\(max-width:767px\)\{[\s\S]*grid-template-rows:30px 30px/);
+});
