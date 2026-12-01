@@ -1167,6 +1167,19 @@ export async function reevaluateHybridBacklog() {
 // Owner policy 2026-12-01 20:11 (relayed): a held draft is deleted directly, no review queue. In-flight sends
 // (publishing, reconciliation states), published drafts and deliberate human parks are never touched.
 const KEEP_HELD_REASONS = new Set(['send-needs-reconciliation', 'claim-not-durable', 'owner-release-backup-unverified', 'manual-hold']);
+// Read-only tally of drafts waiting in the bot (owner 2026-12-01 21:34): pending total, how many of
+// those are held, and the held ones per reason. Test drafts are excluded. Changes nothing.
+export function reviewQueueCount() {
+  const n = newsState();
+  const out = { pending: 0, held: 0, heldByReason: {} };
+  for (const d of Object.values(n.drafts || {})) {
+    if (!d || d.test || d.status !== 'pending') continue;
+    out.pending++;
+    if (d.editorialHold) { out.held++; const r = d.editorialHoldReason || 'held'; out.heldByReason[r] = (out.heldByReason[r] || 0) + 1; }
+  }
+  return out;
+}
+let lastReviewCountLogAt = 0;
 export async function deleteHeldDraftsNow({ now = Date.now() } = {}) {
   const n = newsState();
   let removed = 0;
@@ -1180,6 +1193,7 @@ export async function deleteHeldDraftsNow({ now = Date.now() } = {}) {
     save();
     await closeCards(d);
   }
+  if (now - lastReviewCountLogAt >= 5 * 60_000) { lastReviewCountLogAt = now; console.log('[review-count]', JSON.stringify(reviewQueueCount())); }
   return { removed };
 }
 export async function sweepHeldDuplicates() {
@@ -3450,4 +3464,4 @@ export async function applyOwnerStatsRewriteOnce() {
   return { ok: true, draftId: d.id };
 }
 
-export const _test = { closeCards, retainDuplicateProvenance, dayAutoTick, autoRouteCandidate, auditDraftForAutoPublish, AUTO_AUDIT_HOLD_REASON, isFreshSourceTs, draftSourceTs, durablePublicationClaim, uncertainPublication, nightPublish, editorialGate, privateEditorialModeApplicable, applyPrivateOpinionReplacements, knownDuplicateDraft, channelPublishedDuplicateDraft, channelCheckText, helicopterAuto, helicopterOn, helicopterLabel, channelCheckKeyboard, suppressDuplicateDraft, nightSummaryTick, noticeText, noticeKb, rescanIfFilterChanged, refreshPendingCardKeyboards, R, knownEvents, handleResult, processQueue, pollOnce, sweep, buildLocations, sameIncident, rememberAlert, cardText, cardKb, typeKb, typeGroupKb, editableTypeGroups: EDIT_TYPE_GROUPS, editableTypeDirectTypes: EDIT_TYPE_DIRECT_TYPES, editTypeMenu: EDIT_TYPE_MENU, incursionTypeChoices: INCURSION_TYPE_CHOICES, govCodeOf, explicitWeatherResult, holdAiDownItems, recoverAiHeldItems, aiHealthTick, rewriteHeldDraftsTick, applyOwnerStatsRewriteOnce, sweepHeldDuplicates, deleteHeldDraftsNow, conciseNewsText, cleanupHeldDraftsTick, HELD_CLEANUP_MAX_SOURCE_AGE_MS, purgeStaleQueuesOnce, PURGE_STUCK_PENDING_MS, reevaluateHybridBacklog };
+export const _test = { closeCards, retainDuplicateProvenance, dayAutoTick, autoRouteCandidate, auditDraftForAutoPublish, AUTO_AUDIT_HOLD_REASON, isFreshSourceTs, draftSourceTs, durablePublicationClaim, uncertainPublication, nightPublish, editorialGate, privateEditorialModeApplicable, applyPrivateOpinionReplacements, knownDuplicateDraft, channelPublishedDuplicateDraft, channelCheckText, helicopterAuto, helicopterOn, helicopterLabel, channelCheckKeyboard, suppressDuplicateDraft, nightSummaryTick, noticeText, noticeKb, rescanIfFilterChanged, refreshPendingCardKeyboards, R, knownEvents, handleResult, processQueue, pollOnce, sweep, buildLocations, sameIncident, rememberAlert, cardText, cardKb, typeKb, typeGroupKb, editableTypeGroups: EDIT_TYPE_GROUPS, editableTypeDirectTypes: EDIT_TYPE_DIRECT_TYPES, editTypeMenu: EDIT_TYPE_MENU, incursionTypeChoices: INCURSION_TYPE_CHOICES, govCodeOf, explicitWeatherResult, holdAiDownItems, recoverAiHeldItems, aiHealthTick, rewriteHeldDraftsTick, applyOwnerStatsRewriteOnce, sweepHeldDuplicates, deleteHeldDraftsNow, reviewQueueCount, conciseNewsText, cleanupHeldDraftsTick, HELD_CLEANUP_MAX_SOURCE_AGE_MS, purgeStaleQueuesOnce, PURGE_STUCK_PENDING_MS, reevaluateHybridBacklog };

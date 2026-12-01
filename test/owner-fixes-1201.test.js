@@ -100,3 +100,16 @@ test('slim phone header rules are present and scoped to phone width', async () =
   const css = fs.readFileSync(new URL('../public/css/app.css', import.meta.url), 'utf8');
   assert.match(css, /Slim phone header[\s\S]*@media\(max-width:767px\)\{[\s\S]*grid-template-rows:30px 30px/);
 });
+
+test('reviewQueueCount tallies pending and held per reason, skips test and non-pending drafts, changes nothing', async () => {
+  const { reviewQueueCount } = await import('../server/news-monitor.js');
+  const n = newsState();
+  for (const k of Object.keys(n.drafts)) delete n.drafts[k];
+  n.drafts.p1 = { id: 'p1', status: 'pending' };
+  n.drafts.h1 = { id: 'h1', status: 'pending', editorialHold: true, editorialHoldReason: 'missing-location' };
+  n.drafts.h2 = { id: 'h2', status: 'pending', editorialHold: true, editorialHoldReason: 'missing-location' };
+  n.drafts.t1 = { id: 't1', status: 'pending', test: true, editorialHold: true };
+  n.drafts.d1 = { id: 'd1', status: 'deleted', editorialHold: true };
+  assert.deepEqual(reviewQueueCount(), { pending: 3, held: 2, heldByReason: { 'missing-location': 2 } });
+  assert.equal(n.drafts.h1.status, 'pending');
+});
