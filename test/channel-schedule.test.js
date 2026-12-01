@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChannelSchedule, scheduleState, jobsPostText, damascusClock, seedFeatureText20261130Once, FEATURE_TEXT_2026_11_30, seedMapIntroText20261201Once, MAP_INTRO_TEXT_2026_12_01 } from '../server/channel-schedule.js';
+import { createChannelSchedule, scheduleState, jobsPostText, damascusClock, seedFeatureText20261130Once, FEATURE_TEXT_2026_11_30, seedMapIntroText20261201Once, seedVerse20261201Once, VERSE_2026_12_01, seedVerse20261202Once, VERSE_2026_12_02, MAP_INTRO_TEXT_2026_12_01 } from '../server/channel-schedule.js';
 
 // Damascus is UTC+3: 11:00 local = 08:00Z, 15:00 = 12:00Z, 19:00 = 16:00Z,
 // 21:30 = 18:30Z.
@@ -143,4 +143,29 @@ test('test send fires immediately under its own key and leaves the slot and pend
   assert.equal(state(f).days['2026-11-30']['map-intro:test'].test, true);
   const again = await f.sched.sendTest('map-intro', 'تجربة ثانية');
   assert.equal(again.ok, false, 'one test post per slot per day');
+});
+
+test('verse seed: enables the verse slot for 2026-12-01 only, publishes the verse alone once, never invents another day', async () => {
+  const f = fixture('2026-12-01T18:55:00Z');
+  const seeded = await seedVerse20261201Once(f.store, { nowMs: Date.parse('2026-12-01T18:55:00Z') });
+  assert.equal(seeded.ok, true);
+  assert.equal((await seedVerse20261201Once(f.store, { nowMs: Date.parse('2026-12-01T18:56:00Z') })).skipped, true);
+  f.time = '2026-12-01T19:10:00Z'; // 22:10 Damascus, inside the 60 min catch-up
+  await f.sched.tick();
+  await f.sched.tick();
+  assert.deepEqual(f.sends, [`﴿${VERSE_2026_12_01}﴾`]);
+  assert.equal(state(f).pending.verse, undefined);
+  f.time = '2026-12-02T18:35:00Z';
+  await f.sched.tick();
+  assert.equal(f.sends.length, 1, 'no seed for Dec 2: skipped, nothing invented');
+  const wrong = fixture('2026-12-02T10:00:00Z');
+  assert.equal((await seedVerse20261201Once(wrong.store, { nowMs: Date.parse('2026-12-02T10:00:00Z') })).skipped, true);
+});
+
+test('verse seed Dec 2 publishes only on Dec 2 at 21:30 Damascus', async () => {
+  const f = fixture('2026-12-02T10:00:00Z');
+  assert.equal((await seedVerse20261202Once(f.store, { nowMs: Date.parse('2026-12-02T10:00:00Z') })).ok, true);
+  f.time = '2026-12-02T18:31:00Z';
+  await f.sched.tick();
+  assert.deepEqual(f.sends, [`﴿${VERSE_2026_12_02}﴾`]);
 });

@@ -79,6 +79,27 @@ export async function seedMapIntroText20261201Once(store, { date = '2026-12-01',
   return { ok: true, slot: 'map-intro', chars: text.length };
 }
 
+// Date-pinned verse seed (owner approved the verse-only daily post; text
+// supplied verbatim by the verse editorial via the parent). Enables the
+// verse slot and sets that day's verse text only; the rotating list stays
+// unapproved, so a day without a seed is skipped, never invented.
+export const VERSE_2026_12_01 = 'فَٱذْكُرُونِىٓ أَذْكُرْكُمْ وَٱشْكُرُوا۟ لِى وَلَا تَكْفُرُونِ';
+export async function seedVerseOnce(store, { date, text, nowMs = Date.now() }) {
+  const key = `seed-verse-${date}`;
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (damascusClock(nowMs).date !== date) return { skipped: true, reason: 'not the seeded date' };
+  const s = scheduleState(store);
+  if (s.days[date]?.verse) return { skipped: true, reason: 'verse slot already recorded' };
+  s.enabled.verse = true;
+  s.pending.verse = text;
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), slot: 'verse', chars: text.length } };
+  await saveState(store);
+  return { ok: true, slot: 'verse', chars: text.length };
+}
+export const VERSE_2026_12_02 = 'وَلَا تَهِنُوا۟ وَلَا تَحْزَنُوا۟ وَأَنتُمُ ٱلْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ';
+export const seedVerse20261202Once = (store, o = {}) => seedVerseOnce(store, { date: '2026-12-02', text: VERSE_2026_12_02, ...o });
+export const seedVerse20261201Once = (store, o = {}) => seedVerseOnce(store, { date: '2026-12-01', text: VERSE_2026_12_01, ...o });
+
 // Claim-before-send, shared by the engine and the bot section's test send:
 // the claim is persisted AND backup-confirmed before the request; an
 // ambiguous outcome is 'uncertain' and never auto-resent.
@@ -127,6 +148,8 @@ export function createChannelSchedule({ store, getApi, channel, now = Date.now, 
     if (slot.kind === 'intake') return String(s.pending[slot.key] || '').trim() || null;
     if (slot.kind === 'jobs') return jobsPostText(Math.max(0, Number(jobsCount()) || 0));
     if (slot.kind === 'verse') {
+      const seeded = String(s.pending.verse || '').trim();
+      if (seeded) return `﴿${seeded}﴾`;
       if (!s.versesApproved || !verses.length) return null;
       const v = verses[s.verseIndex % verses.length];
       return v ? `﴿${v.text}﴾` : null;
@@ -161,11 +184,13 @@ export function createChannelSchedule({ store, getApi, channel, now = Date.now, 
         const prevPending = s.pending[slot.key];
         const prevVerseIndex = s.verseIndex;
         if (slot.kind === 'intake') delete s.pending[slot.key];
-        if (slot.kind === 'verse') s.verseIndex = (s.verseIndex + 1) % Math.max(1, verses.length);
+        const prevSeededVerse = s.pending.verse;
+        if (slot.kind === 'verse' && prevSeededVerse) delete s.pending.verse;
+        else if (slot.kind === 'verse') s.verseIndex = (s.verseIndex + 1) % Math.max(1, verses.length);
         await fire(slot, c.date, text);
         if (!s.days[c.date]?.[slot.key]) {
           if (slot.kind === 'intake' && prevPending !== undefined) s.pending[slot.key] = prevPending;
-          if (slot.kind === 'verse') s.verseIndex = prevVerseIndex;
+          if (slot.kind === 'verse') { s.verseIndex = prevVerseIndex; if (prevSeededVerse) s.pending.verse = prevSeededVerse; }
           await save().catch(() => {});
         }
       }
