@@ -723,7 +723,12 @@ async function start() {
         jobsCount: () => publicJobs().length,
         notify: async (text) => { for (const id of config.ownerIds) { try { await bots.admin?.api.sendMessage(id, text); } catch { /* owner notice is best-effort */ } } },
       });
-      setTimeout(() => { channelSchedule.tick().catch((e) => console.error('[schedule]', e.message)); setInterval(() => channelSchedule.tick().catch((e) => console.error('[schedule]', e.message)), 30_000).unref(); }, 110_000).unref();
+      const scheduleTick = async () => {
+        // Date-pinned seeds are idempotent; re-run them every tick so a seed lands even when no boot happens on its date.
+        try { await seedVerse20261201Once(store); await seedVerse20261202Once(store); await seedPromoTexts20261202Once(store); } catch (e) { console.error('[schedule-seed]', e.message); }
+        await channelSchedule.tick();
+      };
+      setTimeout(() => { scheduleTick().catch((e) => console.error('[schedule]', e.message)); setInterval(() => scheduleTick().catch((e) => console.error('[schedule]', e.message)), 30_000).unref(); }, 110_000).unref();
     }
     startDailySummary(bots.admin.api);
     startWxBulletin(() => bots.admin?.api); // 🌤 morning weather bulletin (separate post, default 08:00)
