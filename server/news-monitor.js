@@ -698,9 +698,14 @@ export function sameIncident(c, k) {
   const bothKnownAndNear = !c.geo.none && !k.geo.none && near(c.geo, k.geo);
   const locationMissing = c.geo.none || k.geo.none;
   if (c.type === 'political' || k.type === 'political') {
-    return c.type === 'political' && k.type === 'political'
-      && !!c.politicalCategory && c.politicalCategory === k.politicalCategory
-      && sim >= 0.82;
+    if (c.type !== 'political' || k.type !== 'political') return false;
+    if (!!c.politicalCategory && c.politicalCategory === k.politicalCategory && sim >= 0.82) return true;
+    // Same story told by another channel (owner order 2026-12-01: one post per story): the source texts share most of
+    // their content words, whatever the category label. Needs a real amount of text on both sides.
+    const A = tokens(c.text || c.headline), B = tokens(k.text || k.headline);
+    if (Math.min(A.size, B.size) < 8) return false;
+    let shared = 0; for (const w of A) if (B.has(w)) shared++;
+    return shared / Math.min(A.size, B.size) >= 0.6;
   }
   if (sameEventStrong(c, k)) return true;
   if (c.type === 'breaking' || k.type === 'breaking') {

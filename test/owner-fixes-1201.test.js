@@ -85,3 +85,13 @@ test('source-channel attribution is stripped from post text, official attributio
   assert.equal(cleanAttributedNewsText('انفجار في المدينة نقلا عن قناة أخبار المنطقة الشرقية.'),'انفجار في المدينة.');
   assert.match(cleanAttributedNewsText('بحسب وزارة الداخلية، تم توقيف مشتبه به.'),/بحسب وزارة الداخلية/);
 });
+
+test('same political story from another channel is a duplicate whatever its category label', async () => {
+  const { sameIncident } = await import('../server/news-monitor.js');
+  const geo={none:true,pts:[],dists:[],govs:[]};const ts=Date.now();
+  const t1='الشرع يتقبل أوراق اعتماد أربعة سفراء جدد في دمشق خلال مراسم رسمية في قصر الشعب بحضور وزير الخارجية أسعد الشيباني وشملت القائمة سفراء روسيا وسلطنة عمان واسبانيا وبيلاروسيا';
+  const t2='رئاسة الجمهورية الرئيس أحمد الشرع يتقبل أوراق اعتماد أربعة سفراء لدى سورية خلال مراسم رسمية أقيمت في قصر الشعب بدمشق بحضور وزير الخارجية أسعد الشيباني سفراء روسيا وسلطنة عمان واسبانيا وبيلاروسيا';
+  const mk=(t,cat)=>({type:'political',politicalCategory:cat,ts,headline:t.slice(0,40),text:t,geo});
+  assert.equal(sameIncident(mk(t1,'official'),mk(t2,'visit')),true);
+  assert.equal(sameIncident(mk(t1,'official'),mk('وزير الاقتصاد يبحث مع وفد صيني مشاريع الطاقة والاستثمار في قطاع الكهرباء والنقل خلال لقاء في دمشق اليوم','official')),false);
+});

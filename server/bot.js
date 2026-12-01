@@ -1218,7 +1218,11 @@ function channelCaption(alert, opts) {
   if (approvedPublicCorrection(alert)) throw new Error('approved-channel-caption-too-long');
   const desc = String(alert.description || alert.title || '');
   for (let keep = desc.length - (visibleLen(s) - CAPTION_MAX) - 4; keep > 0; keep -= 40) {
-    s = channelPost({ ...alert, description: desc.slice(0, keep).trimEnd() + '…' }, opts);
+    let cut = desc.slice(0, keep).trimEnd();
+    const stop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('؟'), cut.lastIndexOf('!'), cut.lastIndexOf('.\n'));
+    // never leave a sentence cut mid-way: end at the last full stop when it keeps most of the text
+    cut = stop >= cut.length * 0.4 ? cut.slice(0, stop + 1) : cut + '…';
+    s = channelPost({ ...alert, description: cut }, opts);
     if (visibleLen(s) <= CAPTION_MAX) return s;
   }
   return channelPost({ ...alert, description: '' }, opts).slice(0, CAPTION_MAX);
@@ -4106,6 +4110,7 @@ export async function ownerChannelFixes1201Once(api){
  out.loc1760=await correctDamascusLocality({...base,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1760,needle:'أوراق اعتماد'});
  out.dup1758=await removeDuplicatePost({...base,post:1758,keep:1760,marker:['أوراق اعتماد']});
  out.dup1762=await removeDuplicatePost({...base,post:1762,keep:1760,marker:['أوراق اعتماد']});
+  out.dup1763=await removeDuplicatePost({...base,post:1763,keep:1760,marker:['أوراق اعتماد']});
  out.dup1759=await removeDuplicatePost({...base,post:1759,keep:1761,marker:['القيمة المتفق عليها']});
  return out;
 }
