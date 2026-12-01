@@ -1,0 +1,59 @@
+// Owner-directed channel clean-up of 2026-12-01 (relayed by the operator, not by repo text):
+// 1) false "التقدم" locality on the ambassadors' credentials post -> city-level Damascus,
+// 2) duplicate channel posts removed once one post per story is kept.
+// Each step is guarded by exact post number + content, idempotent through store.state.maint.
+import {InputFile,InputMediaBuilder} from 'grammy';
+import {approvedCorrectionFingerprint} from './approved-public-correction.js';
+import {locationFrom,selectedAlertZones} from './places.js';
+const DAMASCUS_CITY=170654;
+const byPost=(store,n)=>store.state.alerts.find(a=>a.channel_message_id===n);
+const draftOf=(store,n)=>Object.values(store.state.news?.drafts||{}).find(d=>d?.postId===n);
+export function damascusCandidate(a,{post,needle}){
+ if(!a||a.channel_message_id!==post||a.type!=='political'||a.source!=='news')return null;
+ if(!JSON.stringify([a.location,a.place,a.title]).includes('التقدم'))return null;
+ if(!String(a.meta?.sourceText||a.description||'').includes(needle))return null;
+ const loc=locationFrom({placeId:DAMASCUS_CITY});if(!loc)return null;
+ const b=structuredClone(a);b.location=loc;b.extra=[];b.scope='place';
+ b.place={scope:'place',place_id:DAMASCUS_CITY,name_ar:'دمشق',name_en:'Damascus',district_ar:'دمشق',district_en:'Damascus',governorate_ar:'دمشق',governorate_en:'Damascus',governorate:'13',short_ar:'دمشق',short_en:'Damascus'};
+ for(const k of ['title']) if(typeof b[k]==='string') b[k]=b[k].replace('التقدم','دمشق');
+ if(typeof b.title_en==='string') b.title_en=b.title_en.replace(/Taqaddum|Al-Taqaddum|At Taqaddum/g,'Damascus');
+ b.zones=selectedAlertZones(b);
+ b.meta={...b.meta,localityCorrection20261201:{from:'التقدم',to:'دمشق',reason:'verb in source matched a neighborhood name; source names the People\'s Palace in Damascus only'}};
+ b.meta.approvedPublicCorrection={version:1,fingerprint:approvedCorrectionFingerprint(b)};
+ return b;
+}
+export async function correctDamascusLocality({store,api,channel,render,caption,keyboard,post,needle}){
+ const key=`locality-${post}-damascus`;
+ if(!store.backup||store._backupWritesPaused)return{state:'waiting-backup'};
+ if(store.state.maint?.[key])return{state:store.state.maint[key].state};
+ const a=byPost(store,post),b=damascusCandidate(a,{post,needle});if(!b)return{state:'guard-conflict',post};
+ const d=draftOf(store,post);
+ const png=await render(b),before=structuredClone(a);
+ store.updateAlert(a.id,{title:b.title,title_en:b.title_en,location:b.location,extra:[],scope:b.scope,place:b.place,zones:b.zones,meta:b.meta});
+ if(d){d.loc=structuredClone(b.location);d.extra=[];d.locationCorrection={at:Date.now(),kind:'verb-not-place',post};}
+ (store.state.maint||={})[key]={state:'geometry-saved',at:Date.now(),post,before};store.persist();
+ if(!await store.flushBackup(true))return{state:'backup-unverified'};
+ store.state.maint[key].state='media-claimed';store.persist();if(!await store.flushBackup(true))return{state:'claim-backup-unverified'};
+ try{
+  const r=await api.editMessageMedia(channel,post,InputMediaBuilder.photo(new InputFile(png,`red-alert-syria-${post}-damascus.png`),{caption:caption(b),parse_mode:'HTML'}),{reply_markup:keyboard(b)});
+  if(r?.message_id!==post)throw Error('media result unverified');
+  store.state.maint[key].state='done';store.persist();return{state:await store.flushBackup(true)?'done':'final-backup-unverified',post};
+ }catch{store.state.maint[key].state='media-unverified';store.persist();await store.flushBackup(true);return{state:'media-unverified',post};}
+}
+/** Remove one duplicate channel post; the kept post must exist and both must contain the same marker text. */
+export async function removeDuplicatePost({store,api,channel,post,keep,marker}){
+ const key=`duplicate-${post}-of-${keep}`;
+ if(!store.backup||store._backupWritesPaused)return{state:'waiting-backup'};
+ const prior=store.state.maint?.[key];if(prior?.state==='done')return{state:'done'};
+ const a=byPost(store,post),k=byPost(store,keep),d=draftOf(store,post),kd=draftOf(store,keep);
+ const has=x=>marker.every(m=>String(x?.meta?.sourceText||x?.description||'').includes(m));
+ if(!a||!k||!d||!kd||d.status!=='published'||kd.status!=='published'||!has(a)||!has(k))return{state:'exact-pair-conflict',post,keep};
+ const durable=async()=>{store.persist();return !!await store.flushBackup(true);};
+ const m=(store.state.maint||={})[key]||={state:'claimed',at:Date.now(),keep:k.id,removed:a.id,post};
+ d.status='duplicate';d.duplicateOf=kd.id;d.duplicateMarkedAt||=Date.now();d.undone||=Date.now();d.editorialDuplicateReason='owner-ordered-duplicate-removal-same-story';d.dayAutoAt=null;
+ if(!await durable())return{state:'claim-backup-unverified'};
+ try{if(await api.deleteMessage(channel,post)!==true)return{state:'channel-deletion-unverified'};}catch(e){if(!/message to delete not found/i.test(String(e.description||e.message)))return{state:'channel-deletion-unverified'};}
+ m.channelDeletedAt=Date.now();store.deleteAlert(a.id);
+ store.state.news.alerts=(store.state.news.alerts||[]).filter(x=>x.id!==a.id);
+ m.state='done';return{state:await durable()?'done':'final-backup-unverified',post,keep};
+}

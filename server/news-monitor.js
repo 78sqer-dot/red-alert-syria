@@ -1281,6 +1281,24 @@ async function suppressDuplicateDraft(d, duplicate, by = 0) {
   await closeCards(d);
   return true;
 }
+// Owner-directed (relayed 2026-12-01 20:04): the Syrian-Jordanian joint statement is already public (posts 1759/1761);
+// its held near-duplicates become duplicates. Exact ids, exact state, no publication, one shot.
+const JOINT_STATEMENT_DUPES = ['c21b59bd73','49eb2f7afb','722b962635','62e9ded9a0','116cfa31ea','7c702f98f6'];
+export async function resolveJointStatementDuplicatesOnce() {
+  const n = newsState();
+  if (n.jointStatementDupes20261201) return { skipped: true };
+  const done = [];
+  for (const id of JOINT_STATEMENT_DUPES) {
+    const d = n.drafts?.[id];
+    if (!d || d.status !== 'pending' || !d.editorialHold || d.type !== 'political' || d.alertId || d.postId) continue;
+    if (!/الشيباني/.test(String(d.sourceText || '')) || !/الصفدي/.test(String(d.sourceText || ''))) continue;
+    if (await suppressDuplicateDraft(d, { draftId: 'channel-post-1761' }, 0)) { d.editorialDuplicateReason = 'owner-ordered-same-story-already-public-1759-1761'; done.push(id); console.log(`[joint-dedupe] ${id} marked duplicate of the public joint-statement post`); }
+  }
+  n.jointStatementDupes20261201 = { at: Date.now(), done };
+  save();
+  if (store.backup && config.telegramBackup) await store.flushBackup(true);
+  return { done };
+}
 
 async function holdAutoForEdit(d,ctx,action){if(d?.status!=='pending')return;d.manualAutoHold={at:Date.now(),by:ctx.from.id,action};d.dayAutoAt=null;save();if(store.backup&&config.telegramBackup)await store.flushBackup(true);}
 const recoveryReady = () => !store._backupWritesPaused && (!store.backup || !config.telegramBackup || store._sweepsStarted);
@@ -1693,6 +1711,7 @@ async function dayAutoTickRun(now = Date.now()) {
   const n = newsState();
   if (!n.on || !api() || !R.H?.publishDraft) return;
   await releaseOwnerRaqqaReport(now);
+  await resolveJointStatementDuplicatesOnce();
   await retryPrivatePublicationCleanup(api());
   for (const d of Object.values(n.drafts)) {
     if (d.status === 'published' && d.cardCleanupPending && d.postId && !d.editorialHold && (!store.backup || !config.telegramBackup || await store.flushBackup(true))) await closeCards(d, null, true);

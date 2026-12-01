@@ -20,6 +20,7 @@ import {runImage1660Repair,image1660NeedsInspection} from './image-1660-repair.j
 import { runStatement1658Correction } from './statement-1658-correction.js';
 import { finalizeConfirmedPrivatePublication } from './private-publication-cleanup.js';
 import {newsIncidentLocations,assertNewsLanguageCopy} from './news-incident-location.js';
+import {correctDamascusLocality,removeDuplicatePost} from './owner-fixes-1201.js';
 import { ensureDraftCardLocation, ensureBuiltAlertLocation, MissingCardLocationError, LOCATION_TEXT_CONFLICT_REASON } from './publish-location-guard.js';
 import { rojCorrectionCandidate, ROJ_CORRECTION_KEY, mineCorrectionCandidate, MINE_CORRECTION_KEY } from './roj-photo-correction.js';
 import {createHash} from 'node:crypto';
@@ -334,22 +335,8 @@ export function channelPost(alert, { ended = false } = {}) {
   // the blockquote wrapping of the body (removed 2026-11-30, defect
   // 1707/1708/1711) made every post's text render as a quote again.
   if (desc || alert.type === 'breaking') sections.push(esc(desc || alert.title));
-  // Quote block RESTORED (owner decision 2026-11-30 10:49: «مع
-  // الاقتباس... مثل الشغل السابق» — supersedes the 2026-11-25
-  // cancellation) for monitor-published posts, in the exact historical
-  // format of 2026-11-25 (773a00c): the verbatim source quote after the
-  // news text, capped at 160 chars, and skipped when it merely repeats
-  // the title — the owner's original complaint case. The block was
-  // dropped by 876e311 (2026-11-30 17:19, bundled into the publish-delay
-  // commit); the owner reaffirmed it as MANDATORY for every monitor post
-  // on 2026-12-01 after posts 1716–1723 went out without it.
-  if (alert.source === 'news') {
-    const quoteText = String(alert.meta?.sourceText || '').replace(/\s+/g, ' ').trim();
-    if (quoteText && quoteText !== String(alert.title || '').replace(/\s+/g, ' ').trim()) {
-      const q = quoteText.length > 160 ? quoteText.slice(0, 160).replace(/\s+\S*$/, '') + '…' : quoteText;
-      sections.push(`💬 <b>اقتباس من المصدر:</b> «${esc(q)}»`);
-    }
-  }
+  // No quote block and no source-channel text on any post (owner order 2026-12-01 20:08/20:09, relayed by the
+  // operator; supersedes the 2026-11-30 restoration). The news text stands alone.
   if (alert.type === 'political') {
     const meta = alert.meta?.political || {};
     const category = POLITICAL_CATEGORIES[meta.category];
@@ -4112,3 +4099,35 @@ export const repair1701Once=api=>correct1701({store,api,channel:config.channel,r
 export const repair1702Once=api=>correct1702({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
 
 export const repair1703Once=api=>correct1703({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
+
+export async function ownerChannelFixes1201Once(api){
+ const base={store,api,channel:config.channel};
+ const out={};
+ out.loc1760=await correctDamascusLocality({...base,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1760,needle:'أوراق اعتماد'});
+ out.dup1758=await removeDuplicatePost({...base,post:1758,keep:1760,marker:['أوراق اعتماد']});
+ out.dup1759=await removeDuplicatePost({...base,post:1759,keep:1761,marker:['القيمة المتفق عليها']});
+ return out;
+}
+
+/** Posts whose channel text carried the quote block (monitor posts since the 2026-11-30 restoration). */
+export function quoteEraAlerts(alerts){
+ return (alerts||[]).filter(a=>a?.source==='news'&&a.channel_message_id&&Date.parse(a.timestamp)>=Date.parse('2026-11-30T08:00:00Z')
+  &&String(a.meta?.sourceText||'').replace(/\s+/g,' ').trim()&&String(a.meta?.sourceText||'').replace(/\s+/g,' ').trim()!==String(a.title||'').replace(/\s+/g,' ').trim());
+}
+export async function stripQuoteBlock1201Once(api,{delayMs=3500}={}){
+ const key='strip-quote-block-2026-12-01';
+ if(store._backupWritesPaused)return{state:'waiting-backup'};
+ const m=(store.state.maint||={})[key]||={done:[],failed:{}};
+ const out={edited:0,already:0,failed:0,posts:[]};
+ for(const a of quoteEraAlerts(store.state.alerts)){
+  if(m.done.includes(a.channel_message_id))continue;
+  const r=await editAlertPostFlipping(api,a);
+  if(r.ok){m.done.push(a.channel_message_id);delete m.failed[a.channel_message_id];r.result==='edited'?out.edited++:out.already++;}
+  else{m.failed[a.channel_message_id]=String(r.why||'').slice(0,100);out.failed++;}
+  out.posts.push(a.channel_message_id+':'+(r.ok?r.result:'fail'));
+  store.persist();
+  await new Promise(r=>setTimeout(r,delayMs));
+ }
+ try{await store.flushBackup(true);}catch{}
+ return out;
+}

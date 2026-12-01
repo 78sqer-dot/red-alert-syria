@@ -1,7 +1,7 @@
 import {createEnergyMonitor} from './official-energy-monitor.js';
 import {bind1675SourcePeriods} from './source-warning-lifecycle.js';
 import {recoverMissingSnapshots} from './bot.js';
-import {repair1686Once,repair1687Once,repair1689Once,repair1690Once,repair1691Once,repair1694Once,repair1696Once,repair1701Once,repair1702Once,repair1703Once} from './bot.js';
+import {repair1686Once,repair1687Once,repair1689Once,repair1690Once,repair1691Once,repair1694Once,repair1696Once,repair1701Once,repair1702Once,repair1703Once,ownerChannelFixes1201Once,stripQuoteBlock1201Once} from './bot.js';
 import {correct1684Source} from './correct-1684-source.js';
 import {removeDuplicate1683} from './remove-duplicate-1683.js';
 import {removeMistakenWorkshopJob} from './remove-mistaken-workshop-job.js';
@@ -626,6 +626,20 @@ async function start() {
       catch (error) { console.error('[private-review-recovery] inspection required', error?.message || error); }
     };
     setTimeout(runPrivateReviewRecovery, 45000).unref();
+    let ownerFixes1201Attempts=0;
+    const runOwnerFixes1201 = async () => {
+      if (store._backupWritesPaused) { setTimeout(runOwnerFixes1201, 5000).unref(); return; }
+      try { const r=await ownerChannelFixes1201Once(bots.admin.api); console.log('[owner-fixes-1201]',JSON.stringify(r)); if(Object.values(r).some(x=>/waiting|unverified/.test(x?.state||''))&&++ownerFixes1201Attempts<4) setTimeout(runOwnerFixes1201,60000).unref(); }
+      catch (error) { console.error('[owner-fixes-1201] inspection required', error?.message || error); }
+    };
+    setTimeout(runOwnerFixes1201, 90000).unref();
+    const runQuoteStrip1201 = async () => {
+      if (store._backupWritesPaused) { setTimeout(runQuoteStrip1201, 10000).unref(); return; }
+      try { const r=await stripQuoteBlock1201Once(bots.admin.api); console.log('[quote-strip-1201]',JSON.stringify(r)); if(r.failed&&++quoteStrip1201Attempts<3) setTimeout(runQuoteStrip1201,120000).unref(); }
+      catch (error) { console.error('[quote-strip-1201] inspection required', error?.message || error); }
+    };
+    let quoteStrip1201Attempts=0;
+    setTimeout(runQuoteStrip1201, 200000).unref();
     let snapshotRecoveryBusy=false;
     const recoverMaps=async()=>{if(snapshotRecoveryBusy)return;snapshotRecoveryBusy=true;try{const r=await recoverMissingSnapshots(bots.admin.api);if(r.length)console.log('[snapshot-recovery]',JSON.stringify(r));}catch(e){console.error('[snapshot-recovery]',e.message);}finally{snapshotRecoveryBusy=false;}};
     setTimeout(()=>{recoverMaps();setInterval(recoverMaps,300000).unref();},120000).unref();
