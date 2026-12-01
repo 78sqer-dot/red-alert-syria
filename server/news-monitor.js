@@ -1214,6 +1214,62 @@ export async function cleanupHeldDraftsTick({ now = Date.now() } = {}) {
   }
   return { removed, byReason };
 }
+
+// OWNER FRESH-START PURGE (owner order 2026-12-01 05:54: «راجع كلشي قديم
+// وكان واقف وأحذفو — ونبلش من جديد»): a one-shot at boot that deletes
+// EVERY standing queue item in the monitor's queues, each with its own
+// log line, so the project restarts from a clean slate. Classes:
+// (1) every pending HELD draft, whatever the hold reason — this is the
+// owner's own blanket order, so even deliberate parks (manual-hold,
+// operator review) go; the continuous sweep's exemptions do NOT apply
+// here, and every deletion records the hold reason it carried;
+// (2) pending un-held drafts whose newest source is older than 6h
+// (stuck outside the pipeline's normal flow — younger ones are live
+// work and stay); (3) the aiHeld classification backlog, cleared
+// wholesale (items sit there only while providers are down).
+// Published alerts, scheduled-post texts and in-flight ('publishing')
+// drafts are never touched. Pending REPORTS older than 24h are purged
+// by the caller in server/index.js and their count is passed in for
+// the single classified tally notice. After this one-shot, the
+// continuous sweeps (cleanupHeldDraftsTick, sweepHeldDuplicates,
+// reportsPrune) keep the queues clean.
+export const PURGE_STUCK_PENDING_MS = 6 * H_MS;
+export async function purgeStaleQueuesOnce({ now = Date.now(), reportsPurged = 0 } = {}) {
+  const n = newsState();
+  if (n.purgeStaleQueues20261201) return { skipped: true };
+  let held = 0, stuck = 0;
+  const byReason = {};
+  for (const d of Object.values(n.drafts || {})) {
+    if (!d || d.test || d.status !== 'pending') continue;
+    const isHeld = !!d.editorialHold;
+    const srcTs = draftSourceTs(d);
+    const isStuck = !isHeld && Number.isFinite(srcTs) && srcTs > 0 && now - srcTs > PURGE_STUCK_PENDING_MS;
+    if (!isHeld && !isStuck) continue;
+    const cls = isHeld ? 'held' : 'stuck-pending';
+    d.status = 'deleted';
+    d.deletedAt = now;
+    d.deleteReason = `owner-purge-2026-12-01:${cls}:${d.editorialHoldReason || 'none'}`;
+    if (isHeld) { held++; const r = d.editorialHoldReason || 'held'; byReason[r] = (byReason[r] || 0) + 1; }
+    else stuck++;
+    console.log(`[purge] deleted ${cls} draft ${d.id} (hold=${d.editorialHoldReason || 'none'}; headline=${String(d.headline || '').slice(0, 60)})`);
+    save();
+    await closeCards(d);
+  }
+  const aiHeldCount = Object.keys(n.aiHeld || {}).length;
+  if (aiHeldCount) {
+    n.aiHeld = {};
+    console.log(`[purge] cleared aiHeld classification backlog (${aiHeldCount} items)`);
+  }
+  n.purgeStaleQueues20261201 = { at: now, held, stuck, aiHeld: aiHeldCount, reportsPurged };
+  save();
+  const a = api();
+  if (a) {
+    const reasonParts = Object.entries(byReason).map(([k, v]) => `${k}: ${v}`).join('، ');
+    const text = `🧹 <b>مسح شامل — بداية نظيفة</b> (أمر المالك 2026-12-01)\nحُذف من الطوابير نهائياً:\n• مسودات رصد محجوزة: ${held}${reasonParts ? ` (${reasonParts})` : ''}\n• مسودات عالقة بلا حجز (مصدر أقدم من ٦ ساعات): ${stuck}\n• بنود عالقة بانتظار التصنيف: ${aiHeldCount}\n• بلاغات معلّقة قديمة (+٢٤ ساعة): ${reportsPurged}\nلم يُمسّ أي منشور منشور، والحذف التلقائي المستمر يعمل من الآن على نظافة.`;
+    for (const uid of ownerIdsU()) { try { await a.sendMessage(uid, text, { parse_mode: 'HTML' }); } catch { /* one owner unreachable must not fail the purge */ } }
+  }
+  return { held, stuck, aiHeld: aiHeldCount, byReason };
+}
 async function suppressDuplicateDraft(d, duplicate, by = 0) {
   if (!d || d.status !== 'pending' || !duplicate) return false;
   d.status = 'duplicate';
@@ -3337,4 +3393,4 @@ export async function applyOwnerStatsRewriteOnce() {
   return { ok: true, draftId: d.id };
 }
 
-export const _test = { closeCards, retainDuplicateProvenance, dayAutoTick, autoRouteCandidate, auditDraftForAutoPublish, AUTO_AUDIT_HOLD_REASON, isFreshSourceTs, draftSourceTs, durablePublicationClaim, uncertainPublication, nightPublish, editorialGate, privateEditorialModeApplicable, applyPrivateOpinionReplacements, knownDuplicateDraft, channelPublishedDuplicateDraft, channelCheckText, helicopterAuto, helicopterOn, helicopterLabel, channelCheckKeyboard, suppressDuplicateDraft, nightSummaryTick, noticeText, noticeKb, rescanIfFilterChanged, refreshPendingCardKeyboards, R, knownEvents, handleResult, processQueue, pollOnce, sweep, buildLocations, sameIncident, rememberAlert, cardText, cardKb, typeKb, typeGroupKb, editableTypeGroups: EDIT_TYPE_GROUPS, editableTypeDirectTypes: EDIT_TYPE_DIRECT_TYPES, editTypeMenu: EDIT_TYPE_MENU, incursionTypeChoices: INCURSION_TYPE_CHOICES, govCodeOf, explicitWeatherResult, holdAiDownItems, recoverAiHeldItems, aiHealthTick, rewriteHeldDraftsTick, applyOwnerStatsRewriteOnce, sweepHeldDuplicates, cleanupHeldDraftsTick, HELD_CLEANUP_MAX_SOURCE_AGE_MS, reevaluateHybridBacklog };
+export const _test = { closeCards, retainDuplicateProvenance, dayAutoTick, autoRouteCandidate, auditDraftForAutoPublish, AUTO_AUDIT_HOLD_REASON, isFreshSourceTs, draftSourceTs, durablePublicationClaim, uncertainPublication, nightPublish, editorialGate, privateEditorialModeApplicable, applyPrivateOpinionReplacements, knownDuplicateDraft, channelPublishedDuplicateDraft, channelCheckText, helicopterAuto, helicopterOn, helicopterLabel, channelCheckKeyboard, suppressDuplicateDraft, nightSummaryTick, noticeText, noticeKb, rescanIfFilterChanged, refreshPendingCardKeyboards, R, knownEvents, handleResult, processQueue, pollOnce, sweep, buildLocations, sameIncident, rememberAlert, cardText, cardKb, typeKb, typeGroupKb, editableTypeGroups: EDIT_TYPE_GROUPS, editableTypeDirectTypes: EDIT_TYPE_DIRECT_TYPES, editTypeMenu: EDIT_TYPE_MENU, incursionTypeChoices: INCURSION_TYPE_CHOICES, govCodeOf, explicitWeatherResult, holdAiDownItems, recoverAiHeldItems, aiHealthTick, rewriteHeldDraftsTick, applyOwnerStatsRewriteOnce, sweepHeldDuplicates, cleanupHeldDraftsTick, HELD_CLEANUP_MAX_SOURCE_AGE_MS, purgeStaleQueuesOnce, PURGE_STUCK_PENDING_MS, reevaluateHybridBacklog };

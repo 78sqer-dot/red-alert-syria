@@ -30,7 +30,7 @@ import { store, publicAlert } from './store.js';
 import { startNewsMonitor, stopNewsMonitor, newsDebug, sendTestDraft } from './news-monitor.js';
 import { startJobsMonitor, stopJobsMonitor, publicJobs } from './jobs.js';
 import { startArmyMonitor, stopArmyMonitor, publicArmy } from './army.js';
-import { repairKnownPreSendReviewCards, applyOwnerStatsRewriteOnce } from './news-monitor.js';
+import { repairKnownPreSendReviewCards, applyOwnerStatsRewriteOnce, purgeStaleQueuesOnce } from './news-monitor.js';
 import { createBot, correctStatement1658Once, correctRojPhotoOnce, correctMineDiscoveryOnce, correctNewLocalityPostsOnce, correctSalihiyaRoundaboutOnce, correctRaqadWadiOnce, correctMaariya1708Once, correctEasternDaraa1711Once, deleteRoadAccident1707Once, deleteDuplicateSuwaydaPostsOnce, correctDamascus1722Once, imageTest, resyncChannelPosts, stripQuoteBlockOnce, stripQuoteBlockRetry, stripQuoteBlockFinal, retypeAlerts, startDailySummary, telegramBackupAdapter, BOT_COMMANDS, REPORT_COMMANDS, botInfo, runtimeHooks, fetchAlertMediaFile } from './bot.js';
 import { applyProject } from './config.js';
 import { governorates, searchFollowPlaces } from './places.js';
@@ -595,6 +595,23 @@ async function start() {
         console.log('[schedule-seed] map-intro-2026-12-01',JSON.stringify(seed1100));
         const statsRewrite = await applyOwnerStatsRewriteOnce();
         console.log('[owner-rewrite] stats-draft-2026-11-30',JSON.stringify(statsRewrite));
+        // OWNER FRESH-START PURGE (2026-12-01): old pending reports (>24h)
+        // are deleted here with a log line each; the monitor queues are
+        // purged by purgeStaleQueuesOnce, which sends the one classified
+        // tally (including this reports count) to the owners.
+        let reportsPurged = 0;
+        try {
+          const reportCutoff = Date.now() - 24 * 3600_000;
+          for (const [rid, rep] of store.reportsList()) {
+            if (!rep || rep.reviewOperation || (rep.created || 0) >= reportCutoff) continue;
+            delete store.state.reports[rid];
+            reportsPurged++;
+            console.log(`[purge] deleted old pending report ${rid} (created ${new Date(rep.created || 0).toISOString()})`);
+          }
+          if (reportsPurged) store.persist();
+        } catch (e) { console.error('[purge] reports', e.message); }
+        const freshPurge = await purgeStaleQueuesOnce({ reportsPurged });
+        console.log('[owner-purge] fresh-start-2026-12-01', JSON.stringify(freshPurge));
         console.log('[owner-post-corrections]', JSON.stringify({roj,mine}));
       } catch(e) {
         console.error('[owner-post-corrections]', e.description || e.message);
