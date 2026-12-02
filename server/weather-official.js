@@ -29,7 +29,7 @@ function restoreCapCache(){
  for(const [key,until]of (saved.suppressed||[]).slice(-512))if(typeof key==='string'&&until>Date.now())CAP_SUPPRESSED.set(key,until);
  for(const [url,value]of saved.entries.slice(-32))if(officialCapUrl(url)&&value&&Date.now()-value.fetchedAt<RETAIN_MS&&typeof value.xml==='string'&&value.xml.length<=262144){try{const source={link:url,...value.source};CAP_CACHE.set(url,{...value,envelope:{...parseCapEnvelope(value.xml,source),fetchedAt:value.fetchedAt},warning:parseOfficialCapAlert(value.xml,source)});}catch{}}
 }
-async function saveCapCache(blocked=publicationBlocked){if(persistence&&(!persistence.ready||persistence.ready()))await persistence.save?.({v:1,safetyFloor,publicationBlocked:blocked,entries:[...CAP_CACHE.entries()],suppressed:[...CAP_SUPPRESSED]});}
+async function saveCapCache(blocked=publicationBlocked){if(persistence&&(!persistence.ready||persistence.ready()))await persistence.save?.({v:1,safetyFloor,publicationBlocked:blocked,entries:[...CAP_CACHE.entries()].map(([u,{envelope,warning,...rest}])=>[u,rest]),suppressed:[...CAP_SUPPRESSED]});}
 export function officialCapUrl(value){try{const u=new URL(value);return u.protocol==='https:'&&u.hostname==='climweb.med.gov.sy'&&!u.username&&!u.password&&!u.port&&/^\/api\/cap\/.+\.xml$/.test(u.pathname);}catch{return false;}}
 export function parseCapEnvelope(xml,source){
  const header=/<(?:[A-Za-z0-9_.-]+:)?alert\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_.-]+:)?alert>/i.exec(xml)?.[1];
