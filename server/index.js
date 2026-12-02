@@ -284,6 +284,25 @@ app.get('/api/services', apiLimiter, (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=60');
   res.json({ prices: publicPrices(), roads: publicRoads(), power: publicPower(), borders: publicBorders(), jobs: publicJobs(), army: publicArmy(), server_time: new Date().toISOString() });
 });
+// Aggregate tally of every outgoing fetch by host (count, request body bytes, announced response bytes), logged with the
+// transfer snapshot. Read-only: it only counts, never alters a request. Added 2026-12-02 to explain the gap between
+// the Render meter and our own counters.
+const fetchTally = new Map();
+{
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async function tallyFetch(input, init) {
+    let host = 'unknown';
+    try { host = new URL(typeof input === 'string' ? input : input?.url || String(input)).hostname; } catch { /* keep unknown */ }
+    const t = fetchTally.get(host) || { n: 0, reqB: 0, respB: 0 };
+    t.n++;
+    const body = init?.body;
+    if (typeof body === 'string') t.reqB += Buffer.byteLength(body); else if (body?.byteLength) t.reqB += body.byteLength; else if (body?.size) t.reqB += body.size;
+    fetchTally.set(host, t);
+    const res = await realFetch.call(this, input, init);
+    try { t.respB += Number(res.headers.get('content-length')) || 0; } catch { /* ignore */ }
+    return res;
+  };
+}
 // Aggregate-only measurements, never available without the existing private admin key.
 const transferAdminKeyOk = (req) => {
   const want = process.env.ADMIN_API_KEY || '';
@@ -301,6 +320,7 @@ setInterval(() => {
     const tg = Object.fromEntries(Object.entries(s.telegram.byCategory).filter(([, v]) => v.attempts).map(([k, v]) => [k, { n: v.attempts, MB: mb(v.knownFileBytes + v.estimatedNonFileJsonBytes) }]));
     console.log('[transfer-snapshot]', JSON.stringify({ since: s.since, httpMB: mb(s.http.bodyBytes), http, tg, backup: { saves: backupTransfer.saves, upMB: mb(backupTransfer.uploadedBytes), lastKB: Math.round((backupTransfer.lastUploadedBytes || 0) / 1024), skipped: backupTransfer.skippedIdenticalSaves, forced: backupTransfer.forcedSaves } }));
   } catch (e) { console.error('[transfer-snapshot]', e.message); }
+  try { console.log('[fetch-tally]', JSON.stringify(Object.fromEntries([...fetchTally].sort((a, b) => (b[1].reqB + b[1].respB) - (a[1].reqB + a[1].respB)).slice(0, 8).map(([h, v]) => [h, [v.n, Math.round(v.reqB / 1024), Math.round(v.respB / 1024)]])))); } catch { /* ignore */ }
 }, 30 * 60_000).unref();
 // Read-only size breakdown of the persisted state (what the pinned backup carries), to find lossless pruning targets.
 const logStateSize = () => {
