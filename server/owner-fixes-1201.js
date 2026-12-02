@@ -115,6 +115,7 @@ export function hamaCandidate(a,{post}){
  const b=structuredClone(a);b.location=loc;b.extra=[];b.scope='place';
  b.place={scope:'place',place_id:HAMA_CITY,name_ar:'حماة',name_en:'Hama',district_ar:'حماة',district_en:'Hama',governorate_ar:'حماة',governorate_en:'Hama',governorate:'10',short_ar:'حماة',short_en:'Hama'};
  for(const k of ['title','description']) if(typeof b[k]==='string') b[k]=stripScraperJunk(b[k]);
+ b.title=String(b.title||'').replace(/\s*[—–-]\s*(?:ال)?محافظة\s*$/u,'').trim();
  b.zones=selectedAlertZones(b);
  b.meta={...b.meta,localityCorrection20261202:{from:'المحافظة',to:'حماة',reason:'generic word "governorate" matched a village; source says Hama city'}};
  b.meta.approvedPublicCorrection={version:1,fingerprint:approvedCorrectionFingerprint(b)};
@@ -137,4 +138,30 @@ export async function correctHamaCity({store,api,channel,render,caption,keyboard
   if(r?.message_id!==post)throw Error('media result unverified');
   store.state.maint[key].state='done';store.persist();return{state:await store.flushBackup(true)?'done':'final-backup-unverified',post};
  }catch{store.state.maint[key].state='media-unverified';store.persist();await store.flushBackup(true);return{state:'media-unverified',post};}
+}
+
+/** 1786 follow-up: the stored title still ended with the wrong place word ("مظاهرة — المحافظة"); the channel shows the category only. */
+export async function correctTitleTail({store,api,channel,caption,keyboard,post,tail=/\s*[—–-]\s*(?:ال)?محافظة\s*$/u,tailEn=/\s*[—–-]\s*Al[ -]Muh?afaz[ah]+\s*$/i}){
+ const key=`title-${post}-tail`;
+ if(!store.backup||store._backupWritesPaused)return{state:'waiting-backup'};
+ if(store.state.maint?.[key])return{state:store.state.maint[key].state};
+ const a=byPost(store,post);
+ if(!a||a.source!=='news'||!(tail.test(String(a.title||''))||tail.test(String(a.meta?.channelTitle||''))))return{state:'guard-conflict',post};
+ const b=structuredClone(a);b.title=String(a.title||'').replace(tail,'').trim();
+ if(typeof b.title_en==='string')b.title_en=b.title_en.replace(tailEn,'').trim();
+ if(b.meta?.approvedPublicCorrection)b.meta.approvedPublicCorrection={version:1,fingerprint:approvedCorrectionFingerprint(b)};
+ if(b.meta?.channelTitle)b.meta.channelTitle=String(b.meta.channelTitle).replace(tail,'').trim();
+ const before={title:a.title,title_en:a.title_en,meta:a.meta};
+ store.updateAlert(a.id,{title:b.title,title_en:b.title_en,meta:b.meta});
+ (store.state.maint||={})[key]={state:'saved',at:Date.now(),post,before};store.persist();
+ if(!await store.flushBackup(true))return{state:'backup-unverified'};
+ try{
+  const nb=store.getAlert(a.id);
+  const r=await api.editMessageCaption(channel,post,{caption:caption(nb),parse_mode:'HTML',reply_markup:keyboard(nb)});
+  if(r!==true&&r?.message_id!==post)throw Error('edit unverified');
+  store.state.maint[key].state='done';store.persist();return{state:await store.flushBackup(true)?'done':'final-backup-unverified',post};
+ }catch(e){
+  if(/not modified/i.test(String(e.description||e.message))){store.state.maint[key].state='done';store.persist();await store.flushBackup(true);return{state:'done',post};}
+  store.state.maint[key].state='edit-unverified';store.persist();await store.flushBackup(true);return{state:'edit-unverified',post};
+ }
 }

@@ -45,3 +45,14 @@ test('post 1786 candidate moves the pin to Hama city and cleans the text', () =>
   assert.ok(b); assert.equal(b.place.place_id, 17017 * 10 / 10 && 170017); assert.equal(b.description, 'احتجاجات في مدينة حماة');
   assert.equal(hamaCandidate({ ...a, channel_message_id: 1787 }, { post: 1786 }), null);
 });
+
+import { correctTitleTail } from '../server/owner-fixes-1201.js';
+test('title tail with the generic place word is removed once and the caption edited', async () => {
+  const alert = { id: 'h', source: 'news', channel_message_id: 1786, title: 'مظاهرة — المحافظة', title_en: 'Protest — Al Muhafazah', meta: {} };
+  const store = { backup: {}, state: { alerts: [alert], maint: {} }, updateAlert: (_i, p) => Object.assign(alert, p), getAlert: () => alert, persist() {}, flushBackup: async () => true };
+  let edits = 0; const api = { editMessageCaption: async () => { edits++; return true; } };
+  const run = () => correctTitleTail({ store, api, channel: 1, caption: (a) => a.title, keyboard: () => undefined, post: 1786 });
+  assert.deepEqual(await run(), { state: 'done', post: 1786 });
+  assert.equal(alert.title, 'مظاهرة'); assert.equal(alert.title_en, 'Protest');
+  await run(); assert.equal(edits, 1);
+});

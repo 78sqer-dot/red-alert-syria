@@ -20,7 +20,7 @@ import {runImage1660Repair,image1660NeedsInspection} from './image-1660-repair.j
 import { runStatement1658Correction } from './statement-1658-correction.js';
 import { finalizeConfirmedPrivatePublication } from './private-publication-cleanup.js';
 import {newsIncidentLocations,assertNewsLanguageCopy} from './news-incident-location.js';
-import {correctDamascusLocality,removeDuplicatePost,removeWrongCategoryPost,cleanScraperJunkPosts,correctHamaCity} from './owner-fixes-1201.js';
+import {correctDamascusLocality,removeDuplicatePost,removeWrongCategoryPost,cleanScraperJunkPosts,correctHamaCity,correctTitleTail} from './owner-fixes-1201.js';
 import { ensureDraftCardLocation, ensureBuiltAlertLocation, MissingCardLocationError, LOCATION_TEXT_CONFLICT_REASON } from './publish-location-guard.js';
 import { rojCorrectionCandidate, ROJ_CORRECTION_KEY, mineCorrectionCandidate, MINE_CORRECTION_KEY } from './roj-photo-correction.js';
 import {createHash} from 'node:crypto';
@@ -4115,6 +4115,7 @@ export async function ownerChannelFixes1201Once(api){
  out.dup1765=await removeDuplicatePost({...base,post:1765,keep:1761,marker:['الأردن','درعا']});
  out.demine1775=await removeWrongCategoryPost({...base,post:1775,marker:['ألغام','تل تمر'],reason:'demining-labelled-explosion'});
  out.loc1786=await correctHamaCity({...base,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1786});
+ out.title1786=await correctTitleTail({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1786});
  out.junk=await cleanScraperJunkPosts({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
  return out;
 }
