@@ -251,9 +251,16 @@ class Store extends EventEmitter {
     this._saveTimer = setTimeout(() => this._writeLocal(), 300);
     if (!backupSoon) this._backupLazy = true; // saved with the next backup / on shutdown
     if (backupSoon && this.backup && config.telegramBackup) {
-      clearTimeout(this._backupTimer);
+      // Routine saves are coalesced: the first change arms one timer and later changes ride on it, so the
+      // pinned backup is uploaded at most once per BACKUP_COALESCE_MS instead of after every burst
+      // (about 60 uploads/h of ~180 KB was the largest outbound-bandwidth source, 2026-12-02 measurement).
+      // Forced saves (decisions, claims, shutdown) are unaffected and still flush immediately.
       this._backupPending = true;
-      this._backupTimer = setTimeout(() => this.flushBackup(), 15_000);
+      if (!this._backupTimerArmed) {
+        this._backupTimerArmed = true;
+        this._backupTimer = setTimeout(() => { this._backupTimerArmed = false; this.flushBackup(); }, Number(process.env.BACKUP_COALESCE_MS) || 300_000);
+        this._backupTimer.unref?.();
+      }
     }
   }
   async flushBackup(force = false) {
@@ -262,7 +269,7 @@ class Store extends EventEmitter {
     finally { const totalMs=Date.now()-t;if(totalMs>=1000)console.log('[backup-timing]',JSON.stringify({totalMs,queued,force:!!force,confirmed})); }
   }
   async _flushBackup(force = false) {
-    clearTimeout(this._backupTimer);
+    clearTimeout(this._backupTimer); this._backupTimerArmed = false;
     if (this._backupWritesPaused) return false;
     if (this._backupFlight) {
       // A save is already in flight with an older snapshot of the state. Queue behind it
