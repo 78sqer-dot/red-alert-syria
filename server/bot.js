@@ -4008,7 +4008,7 @@ export function telegramBackupAdapter(api0) {
       const api = APIS.admin || api0;
       const owner = config.ownerIds[0];
       const primary = await timedStage('backup.primary',()=>put(api, config.botToken, owner, json, { force }));
-      if (primary.uploaded) recordBackupTransfer(json, primary.payload);
+      if (primary.uploaded) recordBackupTransfer(json, primary.payload, { force });
       else recordIdenticalBackupSkip(primary.bytes);
       // After an in-bot hand-over (owner changed, same publishing bot) and until the Render env vars are
       // updated, a restart reads the backup from the env owner's chat: keep a copy there, without tokens.

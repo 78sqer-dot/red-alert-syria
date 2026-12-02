@@ -299,7 +299,7 @@ setInterval(() => {
     const mb = (n) => Math.round((n || 0) / 1048576 * 10) / 10;
     const http = Object.fromEntries(Object.entries(s.http.byCategory).filter(([, v]) => v.requests).map(([k, v]) => [k, { n: v.requests, MB: mb(v.bodyBytes) }]));
     const tg = Object.fromEntries(Object.entries(s.telegram.byCategory).filter(([, v]) => v.attempts).map(([k, v]) => [k, { n: v.attempts, MB: mb(v.knownFileBytes + v.estimatedNonFileJsonBytes) }]));
-    console.log('[transfer-snapshot]', JSON.stringify({ since: s.since, httpMB: mb(s.http.bodyBytes), http, tg, backup: { saves: backupTransfer.saves, upMB: mb(backupTransfer.uploadedBytes), lastKB: Math.round((backupTransfer.lastUploadedBytes || 0) / 1024), skipped: backupTransfer.skippedIdenticalSaves } }));
+    console.log('[transfer-snapshot]', JSON.stringify({ since: s.since, httpMB: mb(s.http.bodyBytes), http, tg, backup: { saves: backupTransfer.saves, upMB: mb(backupTransfer.uploadedBytes), lastKB: Math.round((backupTransfer.lastUploadedBytes || 0) / 1024), skipped: backupTransfer.skippedIdenticalSaves, forced: backupTransfer.forcedSaves } }));
   } catch (e) { console.error('[transfer-snapshot]', e.message); }
 }, 30 * 60_000).unref();
 // Token-protected prices tools: status JSON, and a clearly marked preview of the bulletin sent to the

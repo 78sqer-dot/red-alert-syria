@@ -252,13 +252,13 @@ class Store extends EventEmitter {
     if (!backupSoon) this._backupLazy = true; // saved with the next backup / on shutdown
     if (backupSoon && this.backup && config.telegramBackup) {
       // Routine saves are coalesced: the first change arms one timer and later changes ride on it, so the
-      // pinned backup is uploaded at most once per BACKUP_COALESCE_MS instead of after every burst
+      // pinned backup is uploaded at most once per BACKUP_COALESCE_MS (default 15 min, was 5 min until 2026-12-02 17:45 after the rate stayed at about 9 MB/h) instead of after every burst
       // (about 60 uploads/h of ~180 KB was the largest outbound-bandwidth source, 2026-12-02 measurement).
       // Forced saves (decisions, claims, shutdown) are unaffected and still flush immediately.
       this._backupPending = true;
       if (!this._backupTimerArmed) {
         this._backupTimerArmed = true;
-        this._backupTimer = setTimeout(() => { this._backupTimerArmed = false; this.flushBackup(); }, Number(process.env.BACKUP_COALESCE_MS) || 300_000);
+        this._backupTimer = setTimeout(() => { this._backupTimerArmed = false; this.flushBackup(); }, Number(process.env.BACKUP_COALESCE_MS) || 900_000);
         this._backupTimer.unref?.();
       }
     }
