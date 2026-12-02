@@ -1,6 +1,8 @@
 // Generic alert text strips promotional tags and outlet credits. Factual news copy
 // should use cleanAttributedNewsText so attribution to a speaker/institution survives.
 
+import { stripScraperJunk } from './scraper-junk.js';
+
 const MEDIA = [
   'قناة الجزيرة سوريا', 'الجزيرة سوريا', 'الجزيرة مباشر', 'قناة الجزيرة', 'الجزيرة',
   'العربية سوريا', 'قناة العربية', 'العربية الحدث', 'العربية',
@@ -9,6 +11,7 @@ const MEDIA = [
   'الإخبارية السورية', 'قناة الإخبارية', 'الإخبارية', 'الاخبارية السورية', 'الاخبارية',
   'وكالة سانا', 'سانا', 'وكالة الأنباء السورية',
   'حلب اليوم', 'شبكة المحرر', 'المحرر', 'عنب بلدي', 'السورية نت', 'الحدث سوريا',
+  'وكالة أنباء هاوار', 'وكالة هاوار', 'هاوار', 'ANHA', 'Hawar News',
   'Al Jazeera', 'Al Arabiya', 'Al Araby', 'Syria TV', 'SANA', 'Halab Today',
 ];
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -25,7 +28,7 @@ const CREDIT = '(?:المصدر|مصدر|نقلاً\\s+عن|نقلا\\s+عن|ن�
 
 export function cleanAlertText(raw) {
   if (!raw) return raw;
-  let s = String(raw);
+  let s = stripScraperJunk(String(raw));
   const M = mediaRe();
   s = s.replace(/https?:\/\/\S+|www\.\S+|t\.me\/\S+/gi, ' ');
   s = s.replace(/(^|[\s(])@[A-Za-z0-9_]{4,}/g, '$1');
@@ -60,7 +63,7 @@ export function isPrivateEditorialCopy(raw) {
 /** Sanitize public news copy while preserving story attribution and removing private feed identities. */
 export function cleanAttributedNewsText(raw, privateNames = []) {
   if (!raw) return raw;
-  let s = String(raw)
+  let s = stripScraperJunk(String(raw))
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
     .replace(/<[^>]*>/g, ' ')
     .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '')

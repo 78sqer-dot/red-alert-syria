@@ -1,3 +1,4 @@
+import { stripScraperJunk } from './scraper-junk.js';
 // Generic alert text strips promotional tags and outlet credits. Factual news copy
 // should use cleanAttributedNewsText so attribution to a speaker/institution survives.
 
@@ -35,7 +36,7 @@ const CREDIT = '(?:المصدر|مصدر|نقلاً\\s+عن|نقلا\\s+عن|ن�
 
 export function cleanAlertText(raw) {
   if (!raw) return raw;
-  let s = String(raw);
+  let s = stripScraperJunk(String(raw));
   const M = mediaRe();
   s = stripRawUrls(s);
   s = s.replace(/(^|[\s(])@[A-Za-z0-9_]{4,}/g, '$1');
@@ -199,8 +200,9 @@ export function cleanPublicNewsAttribution(raw, privateNames = []) {
 }
 
 /** Sanitize public news copy while preserving story attribution and removing private feed identities. */
-export function cleanAttributedNewsText(raw, privateNames = []) {
-  if (!raw) return raw;
+export function cleanAttributedNewsText(rawInput, privateNames = []) {
+  if (!rawInput) return rawInput;
+  const raw = stripScraperJunk(rawInput);
   const originalAttribution = protectOriginalReportingAttribution(raw, privateNames);
   let s = originalAttribution.text
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')

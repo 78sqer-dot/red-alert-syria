@@ -1,3 +1,4 @@
+import { stripScraperJunk } from './scraper-junk.js';
 // Owner-directed channel clean-up of 2026-12-01 (relayed by the operator, not by repo text):
 // 1) false "التقدم" locality on the ambassadors' credentials post -> city-level Damascus,
 // 2) duplicate channel posts removed once one post per story is kept.
@@ -76,4 +77,30 @@ export async function removeWrongCategoryPost({store,api,channel,post,marker,rea
  m.channelDeletedAt=Date.now();store.deleteAlert(a.id);
  store.state.news.alerts=(store.state.news.alerts||[]).filter(x=>x.id!==a.id);
  m.state='done';return{state:await durable()?'done':'final-backup-unverified',post};
+}
+
+/** Live posts whose text carries scraper junk (show-more tail, outlet or social footer). Cleans the stored text and edits the caption. */
+export async function cleanScraperJunkPosts({store,api,channel,caption,keyboard,limit=5}){
+ if(!store.backup||store._backupWritesPaused)return{state:'waiting-backup'};
+ const hits=(store.state.alerts||[]).filter(a=>a?.source==='news'&&a.channel_message_id&&a.description&&stripScraperJunk(a.description)!==a.description
+  &&!store.state.maint?.[`junk-clean-${a.channel_message_id}`]).slice(0,limit);
+ const out={};
+ for(const a of hits){
+  const post=a.channel_message_id,key=`junk-clean-${post}`;
+  const cleaned=stripScraperJunk(a.description);
+  if(cleaned.length<20){out[post]='skipped-too-short';continue;}
+  const m=(store.state.maint||={})[key]={state:'claimed',at:Date.now(),post,before:a.description};
+  store.updateAlert(a.id,{description:cleaned});store.persist();
+  if(!await store.flushBackup(true)){out[post]='backup-unverified';continue;}
+  try{
+   const b=store.getAlert(a.id);
+   const r=await api.editMessageCaption(channel,post,{caption:caption(b),parse_mode:'HTML',reply_markup:keyboard(b)});
+   if(r!==true&&r?.message_id!==post)throw Error('edit unverified');
+   m.state='done';store.persist();out[post]=await store.flushBackup(true)?'done':'final-backup-unverified';
+  }catch(e){
+   if(/not modified/i.test(String(e.description||e.message))){m.state='done';store.persist();await store.flushBackup(true);out[post]='done';}
+   else{m.state='edit-unverified';m.error=String(e.description||e.message).slice(0,120);store.persist();await store.flushBackup(true);out[post]='edit-unverified';}
+  }
+ }
+ return out;
 }
