@@ -309,12 +309,14 @@ const logStateSize = () => {
     const st = store.state || {};
     const top = Object.fromEntries(Object.entries(st).map(([k, v]) => [k, [sz(v), Array.isArray(v) ? v.length : (v && typeof v === 'object' ? Object.keys(v).length : 0)]]).sort((a, b) => b[1][0] - a[1][0]).slice(0, 8));
     const news = Object.fromEntries(Object.entries(st.news || {}).map(([k, v]) => [k, [sz(v), Array.isArray(v) ? v.length : (v && typeof v === 'object' ? Object.keys(v).length : 0)]]).sort((a, b) => b[1][0] - a[1][0]).slice(0, 8));
+    const sub = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, [sz(v), Array.isArray(v) ? v.length : (v && typeof v === 'object' ? Object.keys(v).length : 0)]]).sort((a, b) => b[1][0] - a[1][0]).slice(0, 6));
+    console.log('[state-size-sub]', JSON.stringify({ jobs: sub(st.jobs), svc: sub(st.svc), army: sub(st.army), maint: sub(st.maint) }));
     const drafts = Object.values(st.news?.drafts || {});
     const byStatus = {}; for (const d of drafts) { const k = d?.status || '?'; (byStatus[k] ||= [0, 0]); byStatus[k][0]++; byStatus[k][1] += sz(d); }
     console.log('[state-size]', JSON.stringify({ totalKB: Math.round(sz(st) / 1024), top, news, draftsByStatus: byStatus }));
   } catch (e) { console.error('[state-size]', e.message); }
 };
-setTimeout(logStateSize, 6 * 60_000).unref();
+setTimeout(logStateSize, 4 * 60_000).unref();
 setInterval(logStateSize, 6 * 3600_000).unref();
 // Token-protected prices tools: status JSON, and a clearly marked preview of the bulletin sent to the
 // owner's private chat only (never the channel). key = sha256(BOT_TOKEN + ':prices').
