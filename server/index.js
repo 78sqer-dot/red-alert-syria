@@ -302,6 +302,20 @@ setInterval(() => {
     console.log('[transfer-snapshot]', JSON.stringify({ since: s.since, httpMB: mb(s.http.bodyBytes), http, tg, backup: { saves: backupTransfer.saves, upMB: mb(backupTransfer.uploadedBytes), lastKB: Math.round((backupTransfer.lastUploadedBytes || 0) / 1024), skipped: backupTransfer.skippedIdenticalSaves, forced: backupTransfer.forcedSaves } }));
   } catch (e) { console.error('[transfer-snapshot]', e.message); }
 }, 30 * 60_000).unref();
+// Read-only size breakdown of the persisted state (what the pinned backup carries), to find lossless pruning targets.
+const logStateSize = () => {
+  try {
+    const sz = (v) => Buffer.byteLength(JSON.stringify(v) || '');
+    const st = store.state || {};
+    const top = Object.fromEntries(Object.entries(st).map(([k, v]) => [k, [sz(v), Array.isArray(v) ? v.length : (v && typeof v === 'object' ? Object.keys(v).length : 0)]]).sort((a, b) => b[1][0] - a[1][0]).slice(0, 8));
+    const news = Object.fromEntries(Object.entries(st.news || {}).map(([k, v]) => [k, [sz(v), Array.isArray(v) ? v.length : (v && typeof v === 'object' ? Object.keys(v).length : 0)]]).sort((a, b) => b[1][0] - a[1][0]).slice(0, 8));
+    const drafts = Object.values(st.news?.drafts || {});
+    const byStatus = {}; for (const d of drafts) { const k = d?.status || '?'; (byStatus[k] ||= [0, 0]); byStatus[k][0]++; byStatus[k][1] += sz(d); }
+    console.log('[state-size]', JSON.stringify({ totalKB: Math.round(sz(st) / 1024), top, news, draftsByStatus: byStatus }));
+  } catch (e) { console.error('[state-size]', e.message); }
+};
+setTimeout(logStateSize, 6 * 60_000).unref();
+setInterval(logStateSize, 6 * 3600_000).unref();
 // Token-protected prices tools: status JSON, and a clearly marked preview of the bulletin sent to the
 // owner's private chat only (never the channel). key = sha256(BOT_TOKEN + ':prices').
 const pricesKeyOk = (req) => {
