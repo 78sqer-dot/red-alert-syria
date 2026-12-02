@@ -165,3 +165,17 @@ export async function correctTitleTail({store,api,channel,caption,keyboard,post,
   store.state.maint[key].state='edit-unverified';store.persist();await store.flushBackup(true);return{state:'edit-unverified',post};
  }
 }
+
+/** Post 1794 repeated the daily summary 1793 after a redeploy lost the "already posted" marker. Delete the later copy once. */
+export async function removeDuplicateSummary({store,api,channel,post,keep}){
+ const key=`owner-delete-${post}`;
+ if(!store.backup||store._backupWritesPaused)return{state:'waiting-backup'};
+ if(store.state.maint?.[key]?.state==='done')return{state:'done'};
+ if(!(post>keep))return{state:'guard-conflict',post};
+ const m=(store.state.maint||={})[key]||={state:'claimed',at:Date.now(),post,keep,reason:'duplicate-daily-summary'};
+ store.persist();if(!await store.flushBackup(true))return{state:'claim-backup-unverified'};
+ try{if(await api.deleteMessage(channel,post)!==true)return{state:'channel-deletion-unverified'};}
+ catch(e){if(!/message to delete not found/i.test(String(e.description||e.message)))return{state:'channel-deletion-failed',post};}
+ m.state='done';m.deletedAt=Date.now();store.persist();
+ return{state:await store.flushBackup(true)?'done':'final-backup-unverified',post};
+}

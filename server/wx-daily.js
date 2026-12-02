@@ -529,7 +529,9 @@ export function startWxBulletin(getApi) {
     const p = damascusParts();
     if (p.hm < c.time || c.last === p.date) return;
     busy = true;
-    c.last = p.date; save(); // mark first: never twice the same day
+    const prevLast = c.last; c.last = p.date; save();
+    // mark first, and confirm the pinned backup so a redeploy cannot repeat the post (2026-12-02 duplicate summary)
+    if (store.backup && config.telegramBackup && !await store.flushBackup(true)) { c.last = prevLast; busy = false; return; }
     try {
       const r = await postWxBulletin(api);
       if (!r.ok) {

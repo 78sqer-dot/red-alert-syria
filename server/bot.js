@@ -20,7 +20,7 @@ import {runImage1660Repair,image1660NeedsInspection} from './image-1660-repair.j
 import { runStatement1658Correction } from './statement-1658-correction.js';
 import { finalizeConfirmedPrivatePublication } from './private-publication-cleanup.js';
 import {newsIncidentLocations,assertNewsLanguageCopy} from './news-incident-location.js';
-import {correctDamascusLocality,removeDuplicatePost,removeWrongCategoryPost,cleanScraperJunkPosts,correctHamaCity,correctTitleTail} from './owner-fixes-1201.js';
+import {correctDamascusLocality,removeDuplicatePost,removeWrongCategoryPost,cleanScraperJunkPosts,correctHamaCity,correctTitleTail,removeDuplicateSummary} from './owner-fixes-1201.js';
 import { ensureDraftCardLocation, ensureBuiltAlertLocation, MissingCardLocationError, LOCATION_TEXT_CONFLICT_REASON } from './publish-location-guard.js';
 import { rojCorrectionCandidate, ROJ_CORRECTION_KEY, mineCorrectionCandidate, MINE_CORRECTION_KEY } from './roj-photo-correction.js';
 import {createHash} from 'node:crypto';
@@ -2259,7 +2259,10 @@ export function startDailySummary(api0) {
     const p = damascusParts();
     if (p.hm < d.time || d.last === p.date) return;
     busy = true;
+    const prevLast = d.last;
     store.setDaily({ last: p.date }); // mark first: never posts twice the same day
+    // The marker must survive a redeploy: confirm the pinned backup before posting, else retry next tick (2026-12-02: 1794 duplicated 1793).
+    if (store.backup && config.telegramBackup && !await store.flushBackup(true)) { store.setDaily({ last: prevLast }); busy = false; return; }
     try {
       const st = collectStats('day');
       if (!st.total) { console.log(`[daily] ${p.date}: no alerts, nothing posted`); return; }
@@ -2282,7 +2285,9 @@ export function startDailySummary(api0) {
     const p = damascusParts();
     if (p.wd !== w.day || p.hm < w.time || w.last === p.date) return;
     wbusy = true;
+    const prevLastW = w.last;
     store.setWeekly({ last: p.date });
+    if (store.backup && config.telegramBackup && !await store.flushBackup(true)) { store.setWeekly({ last: prevLastW }); wbusy = false; return; }
     try {
       const st = collectStats('week');
       if (!st.total) { console.log(`[weekly] ${p.date}: no alerts this week, nothing posted`); return; }
@@ -4116,6 +4121,7 @@ export async function ownerChannelFixes1201Once(api){
  out.demine1775=await removeWrongCategoryPost({...base,post:1775,marker:['ألغام','تل تمر'],reason:'demining-labelled-explosion'});
  out.loc1786=await correctHamaCity({...base,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1786});
  out.title1786=await correctTitleTail({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1786});
+ out.dupsum1794=await removeDuplicateSummary({...base,post:1794,keep:1793});
  out.junk=await cleanScraperJunkPosts({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
  return out;
 }

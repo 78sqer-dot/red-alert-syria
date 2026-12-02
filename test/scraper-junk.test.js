@@ -56,3 +56,13 @@ test('title tail with the generic place word is removed once and the caption edi
   assert.equal(alert.title, 'مظاهرة'); assert.equal(alert.title_en, 'Protest');
   await run(); assert.equal(edits, 1);
 });
+
+import { removeDuplicateSummary } from '../server/owner-fixes-1201.js';
+test('duplicate summary post is deleted once with a durable claim', async () => {
+  const store = { backup: {}, state: { maint: {} }, persist() {}, flushBackup: async () => true };
+  let dels = 0; const api = { deleteMessage: async (_c, id) => { dels++; assert.equal(id, 1794); return true; } };
+  assert.deepEqual(await removeDuplicateSummary({ store, api, channel: 1, post: 1794, keep: 1793 }), { state: 'done', post: 1794 });
+  assert.deepEqual(await removeDuplicateSummary({ store, api, channel: 1, post: 1794, keep: 1793 }), { state: 'done' });
+  assert.equal(dels, 1);
+  assert.deepEqual(await removeDuplicateSummary({ store: { ...store, state: { maint: {} } }, api, channel: 1, post: 1792, keep: 1793 }), { state: 'guard-conflict', post: 1792 });
+});
