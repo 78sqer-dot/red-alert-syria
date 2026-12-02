@@ -104,3 +104,37 @@ export async function cleanScraperJunkPosts({store,api,channel,caption,keyboard,
  }
  return out;
 }
+
+/** Post 1786: the generic word "المحافظة" matched a village of that name in Hama; the story is in Hama city. Also repairs a stray Hebrew letter in the text. */
+const HAMA_CITY=170017,GENERIC_PLACE_ID=8181841;
+export function hamaCandidate(a,{post}){
+ if(!a||a.channel_message_id!==post||a.source!=='news')return null;
+ const blob=JSON.stringify([a.location,a.place,a.extra]);
+ if(!blob.includes(String(GENERIC_PLACE_ID))&&!/"name_ar":"المحافظة"/.test(blob))return null;
+ const loc=locationFrom({placeId:HAMA_CITY});if(!loc)return null;
+ const b=structuredClone(a);b.location=loc;b.extra=[];b.scope='place';
+ b.place={scope:'place',place_id:HAMA_CITY,name_ar:'حماة',name_en:'Hama',district_ar:'حماة',district_en:'Hama',governorate_ar:'حماة',governorate_en:'Hama',governorate:'10',short_ar:'حماة',short_en:'Hama'};
+ for(const k of ['title','description']) if(typeof b[k]==='string') b[k]=stripScraperJunk(b[k]);
+ b.zones=selectedAlertZones(b);
+ b.meta={...b.meta,localityCorrection20261202:{from:'المحافظة',to:'حماة',reason:'generic word "governorate" matched a village; source says Hama city'}};
+ b.meta.approvedPublicCorrection={version:1,fingerprint:approvedCorrectionFingerprint(b)};
+ return b;
+}
+export async function correctHamaCity({store,api,channel,render,caption,keyboard,post}){
+ const key=`locality-${post}-hama`;
+ if(!store.backup||store._backupWritesPaused)return{state:'waiting-backup'};
+ if(store.state.maint?.[key])return{state:store.state.maint[key].state};
+ const a=byPost(store,post),b=hamaCandidate(a,{post});if(!b)return{state:'guard-conflict',post};
+ const d=draftOf(store,post);
+ const png=await render(b),before=structuredClone(a);
+ store.updateAlert(a.id,{title:b.title,description:b.description,location:b.location,extra:[],scope:b.scope,place:b.place,zones:b.zones,meta:b.meta});
+ if(d){d.loc=structuredClone(b.location);d.extra=[];d.locationCorrection={at:Date.now(),kind:'generic-word-not-place',post};}
+ (store.state.maint||={})[key]={state:'geometry-saved',at:Date.now(),post,before};store.persist();
+ if(!await store.flushBackup(true))return{state:'backup-unverified'};
+ store.state.maint[key].state='media-claimed';store.persist();if(!await store.flushBackup(true))return{state:'claim-backup-unverified'};
+ try{
+  const r=await api.editMessageMedia(channel,post,InputMediaBuilder.photo(new InputFile(png,`red-alert-syria-${post}-hama.png`),{caption:caption(b),parse_mode:'HTML'}),{reply_markup:keyboard(b)});
+  if(r?.message_id!==post)throw Error('media result unverified');
+  store.state.maint[key].state='done';store.persist();return{state:await store.flushBackup(true)?'done':'final-backup-unverified',post};
+ }catch{store.state.maint[key].state='media-unverified';store.persist();await store.flushBackup(true);return{state:'media-unverified',post};}
+}

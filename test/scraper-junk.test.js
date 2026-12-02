@@ -27,3 +27,21 @@ test('live post cleaner edits the caption once and records the claim', async () 
   assert.deepEqual(await run(), {});
   assert.equal(edits, 1);
 });
+
+import { repairMixedScript } from '../server/scraper-junk.js';
+import { scanTextPlaces } from '../server/news-ai.js';
+import { hamaCandidate } from '../server/owner-fixes-1201.js';
+test('stray Hebrew letters inside Arabic words are repaired or dropped', () => {
+  assert.equal(repairMixedScript('احتجاجات في مدينة حמה رفضاً'), 'احتجاجات في مدينة حماة رفضاً');
+  assert.equal(repairMixedScript('وصل Привет إلى حلب'), 'وصل  إلى حلب');
+  assert.equal(repairMixedScript('ANHA أخبار 2026'), 'ANHA أخبار 2026');
+});
+test('"المحافظة" is a generic word, not a place', () => {
+  assert.deepEqual(scanTextPlaces('احتجاجات في مدينة حماة عقب قرار المحافظة.', '10'), []);
+});
+test('post 1786 candidate moves the pin to Hama city and cleans the text', () => {
+  const a = { id: 'x', source: 'news', channel_message_id: 1786, title: 'مظاهرة', description: 'احتجاجات في مدينة حמה', location: { place_id: 8181841 }, place: { name_ar: 'المحافظة' }, extra: [], meta: {} };
+  const b = hamaCandidate(a, { post: 1786 });
+  assert.ok(b); assert.equal(b.place.place_id, 17017 * 10 / 10 && 170017); assert.equal(b.description, 'احتجاجات في مدينة حماة');
+  assert.equal(hamaCandidate({ ...a, channel_message_id: 1787 }, { post: 1786 }), null);
+});
