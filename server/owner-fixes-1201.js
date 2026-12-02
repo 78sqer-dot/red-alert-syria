@@ -57,3 +57,23 @@ export async function removeDuplicatePost({store,api,channel,post,keep,marker}){
  store.state.news.alerts=(store.state.news.alerts||[]).filter(x=>x.id!==a.id);
  m.state='done';return{state:await durable()?'done':'final-backup-unverified',post,keep};
 }
+
+// Owner standing order (2026-12-01): a published post whose category is wrong/doubtful is deleted directly.
+// Guarded like removeDuplicatePost: exact post number, the stored text must carry every marker, the draft must be
+// recorded as published, the claim is saved to backup before the channel delete, then the alert is removed.
+export async function removeWrongCategoryPost({store,api,channel,post,marker,reason='wrong-category'}){
+ const key=`owner-delete-${post}`;
+ if(!store.backup||store._backupWritesPaused)return{state:'waiting-backup'};
+ const prior=store.state.maint?.[key];if(prior?.state==='done')return{state:'done'};
+ const a=byPost(store,post),d=draftOf(store,post);
+ const has=x=>marker.every(m=>String(x?.meta?.sourceText||x?.description||'').includes(m));
+ if(!a||!d||d.status!=='published'||!has(a))return{state:'exact-post-conflict',post};
+ const durable=async()=>{store.persist();return !!await store.flushBackup(true);};
+ const m=(store.state.maint||={})[key]||={state:'claimed',at:Date.now(),removed:a.id,post};
+ d.status='deleted';d.deletedAt=Date.now();d.deleteReason=`owner-policy-2026-12-01:${reason}`;d.undone||=Date.now();d.dayAutoAt=null;
+ if(!await durable())return{state:'claim-backup-unverified'};
+ try{if(await api.deleteMessage(channel,post)!==true)return{state:'channel-deletion-unverified'};}catch(e){if(!/message to delete not found/i.test(String(e.description||e.message)))return{state:'channel-deletion-unverified'};}
+ m.channelDeletedAt=Date.now();store.deleteAlert(a.id);
+ store.state.news.alerts=(store.state.news.alerts||[]).filter(x=>x.id!==a.id);
+ m.state='done';return{state:await durable()?'done':'final-backup-unverified',post};
+}

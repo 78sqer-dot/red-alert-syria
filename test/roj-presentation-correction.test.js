@@ -43,3 +43,13 @@ test('popup metadata keeps category and location adjacent then timing then quote
  assert.match(app,/class="pp-meta-row">\$\{badge\(shown\)\}<p class="pp-areas"/);
  assert.match(app,/class="pp-time-row"[\s\S]*?<blockquote class="pp-desc">/);
 });
+
+test('controlled demining by engineering teams is never an explosion or airstrike', () => {
+  const demining = 'الفرق الهندسية في وزارة الدفاع تنفذ عمليات إزالة وإتلاف ألغام في ريف تل تمر شمال الحسكة لتأمين عودة الأهالي.';
+  assert.equal(isMineDiscoveryReport(demining), true);
+  assert.equal(refineType('explosion', demining), 'civil');
+  assert.notEqual(ruleClassify(demining)?.type, 'explosion');
+  assert.notEqual(ruleClassify(demining)?.type, 'airstrike');
+  assert.equal(isMineDiscoveryReport('تفكيك عبوة ناسفة في ريف درعا دون إصابات'), true);
+  assert.equal(refineType('explosion', 'انفجار لغم أثناء إزالة الألغام في ريف حلب وإصابة عنصرين'), 'explosion');
+});

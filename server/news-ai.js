@@ -627,7 +627,11 @@ const GROUND_INCURSION_ACTIONS = ['توغل', 'توغلت', 'توغلات', 'ت�
 const GROUND_FORCE_CONTEXT = ['قوات', 'قوة عسكرية', 'الجيش', 'جنود', 'آليات عسكرية', 'دبابات', 'الاحتلال', 'اسرائيلي', 'troops', 'forces', 'army', 'military'].map(N);
 const DIRECT_VIOLENCE_CUES = ['قصف', 'غارة', 'اطلاق نار', 'اطلاق النار', 'اشتباك', 'مقتل', 'اصيب', 'استهداف', 'انفجار', 'صاروخ', 'قذائف', 'هاون', 'اغتيال', 'هجوم مسلح', 'اعتداء مسلح', 'shooting', 'airstrike', 'drone strike'].map(N);
 export function isMineDiscoveryReport(text) {
- const nt=N(String(text||''));return /(?:العثور|عثر|يعثر|اكتشاف)/.test(nt)&&/(?:لغم|الغام|عبوه|قنبله)/.test(nt)&&!hasActualExplosion(text)&&!hasReportedDirectViolence(text);
+ const nt=N(String(text||''));
+ // Finding mines, or engineering teams clearing / destroying / defusing them (owner 2026-12-02: controlled demining is not an explosion).
+ const discovery=/(?:العثور|عثر|يعثر|اكتشاف)/.test(nt)&&/(?:لغم|الغام|عبوه|قنبله)/.test(nt);
+ const clearance=/(?:ازاله|ازالت|اتلاف|اتلفت|تفكيك|فككت|فكت|نزع|نزعت|تطهير|كسح)(?:\s+\S+){0,4}\s+(?:لغم|الغام|عبوه|عبوات|قنابل|قنبله|ذخائر|مخلفات)/.test(nt);
+ return (discovery||clearance)&&!hasActualExplosion(text)&&!hasReportedDirectViolence(text);
 }
 export function isCheckpointReport(text) {
   const nt = N(String(text || ''));

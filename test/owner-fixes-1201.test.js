@@ -8,7 +8,7 @@ process.env.DATA_DIR = dataDir;process.env.TELEGRAM_BACKUP='false';process.env.B
 const { store } = await import('../server/store.js');
 await store.init(null);
 const { newsState, resolveJointStatementDuplicatesOnce } = await import('../server/news-monitor.js');
-const { damascusCandidate, removeDuplicatePost } = await import('../server/owner-fixes-1201.js');
+const { damascusCandidate, removeDuplicatePost, removeWrongCategoryPost } = await import('../server/owner-fixes-1201.js');
 test.after(async()=>{await new Promise(r=>setTimeout(r,350));await fs.promises.rm(dataDir,{recursive:true,force:true});});
 
 test('false التقدم locality becomes city-level Damascus; other posts untouched', () => {
@@ -125,4 +125,17 @@ test('same story under another category label is a duplicate; a different event 
   assert.equal(_test.sameIncident(other, pol), false);
   const far = { ...strike, geo: { none: false, govs: ['الحسكة'], dists: [], pts: [{ lat: 36.5, lon: 40.7 }] } };
   assert.equal(_test.sameIncident(far, pol), false, 'different place never merges');
+});
+
+test('wrong-category post removal needs the exact post and markers, deletes once', async () => {
+  store.state.alerts.push({id:'a-wc',channel_message_id:1775,description:'إزالة وإتلاف ألغام في ريف تل تمر',meta:{}});
+  const n=newsState();n.drafts.wcd={id:'wcd',postId:1775,status:'published'};
+  store.backup={};store._backupWritesPaused=false;store.flushBackup=async()=>true;
+  const calls=[];const api={deleteMessage:async(c,m)=>{calls.push(m);return true;}};
+  assert.equal((await removeWrongCategoryPost({store,api,channel:'@c',post:1775,marker:['غير موجود']})).state,'exact-post-conflict');assert.deepEqual(calls,[]);
+  assert.equal((await removeWrongCategoryPost({store,api,channel:'@c',post:1776,marker:['ألغام']})).state,'exact-post-conflict');
+  assert.equal((await removeWrongCategoryPost({store,api,channel:'@c',post:1775,marker:['ألغام','تل تمر']})).state,'done');assert.deepEqual(calls,[1775]);
+  assert.equal(n.drafts.wcd.status,'deleted');assert.equal(store.getAlert('a-wc'),undefined);
+  assert.equal((await removeWrongCategoryPost({store,api,channel:'@c',post:1775,marker:['ألغام','تل تمر']})).state,'done');assert.deepEqual(calls,[1775]);
+  store.backup=null;
 });
