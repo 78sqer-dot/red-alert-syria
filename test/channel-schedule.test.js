@@ -195,3 +195,14 @@ test('promo seeds Dec 3: skipped feature slot is revived once as a late send, jo
   f.time = '2026-12-04T12:30:00Z'; await f.sched.tick();
   assert.equal(f.sends.length, 2);
 });
+
+test('promo seeds Dec 4: seeded the day before, three slots post their approved texts once each', async () => {
+  const m = await import('../server/channel-schedule.js');
+  const f = fixture('2026-12-03T17:00:00Z');
+  assert.equal((await m.seedPromoTexts20261204Once(f.store, { nowMs: Date.parse('2026-12-03T17:00:00Z') })).ok, true);
+  assert.equal((await m.seedPromoTexts20261204Once(f.store, { nowMs: Date.parse('2026-12-03T17:01:00Z') })).skipped, true);
+  await f.sched.tick();
+  assert.equal(f.sends.length, 0);
+  for (const t of ['2026-12-04T08:00:00Z', '2026-12-04T12:00:00Z', '2026-12-04T16:00:00Z']) { f.time = t; await f.sched.tick(); await f.sched.tick(); }
+  assert.deepEqual(f.sends, [m.MAPINTRO_TEXT_2026_12_04, m.FEATURE_TEXT_2026_12_04, m.JOBS_TEXT_2026_12_04]);
+});

@@ -137,6 +137,25 @@ export async function seedPromoTexts20261203Once(store, { nowMs = Date.now() } =
   return { ok: true, slots: ['feature', 'jobs'] };
 }
 
+// Dec 4 promos. Owner approved all three on WhatsApp 2026-12-03 19:53:41 Beirut ("موافق عليهن", reply to the drafts below).
+// Seeded the day before: the pending texts wait for their slots (11:00 map-intro, 15:00 feature, 19:00 jobs, Damascus).
+export const MAPINTRO_TEXT_2026_12_04 = '🔴 Red Alert Syria 🔴\n\n📍 محافظتك أو مدينتك بصفحة لحالها\n\nالتغطية بتشمل كل المحافظات السورية، ولكل محافظة ومدينة رئيسية صفحة بتعرض آخر تنبيهاتها لحظة بلحظة.\n\nجرّب تفتح صفحة منطقتك.' + PROMO_TAIL;
+export const FEATURE_TEXT_2026_12_04 = '🔴 Red Alert Syria 🔴\n\n✅ مؤكد أو أولي: بتعرف قديش الخبر موثوق\n\nكل تنبيه على الخريطة عليه وسم. «أولي» يعني الخبر وارد من مصدر واحد وبانتظار التأكيد، و«مؤكد» يعني تحقق من أكثر من مصدر أو من مصدر مباشر موثوق.\n\nوإذا وصلت معلومة أدق، بيتحدّث التنبيه ويتصحّح بمكانه.' + PROMO_TAIL;
+export const JOBS_TEXT_2026_12_04 = '🔴 Red Alert Syria 🔴\n\n💼 دوّر على شغل أو خدمة؟\n\nعلى خريطة Red Alert Syria قسم للوظائف والخدمات، وكل إعلان بينشر بينزل فيه، فبتلاقيهم كلهم بمكان واحد.\n\nافتح القسم وشوف الجديد.' + PROMO_TAIL;
+export async function seedPromoTexts20261204Once(store, { nowMs = Date.now() } = {}) {
+  const key = 'seed-promo-texts-2026-12-04', date = '2026-12-04';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (damascusClock(nowMs).date > date) return { skipped: true, reason: 'seeded date has passed' };
+  const s = scheduleState(store);
+  if (!s.pending['map-intro']) s.pending['map-intro'] = MAPINTRO_TEXT_2026_12_04;
+  if (!s.pending.feature) s.pending.feature = FEATURE_TEXT_2026_12_04;
+  if (!s.pending.jobs) s.pending.jobs = JOBS_TEXT_2026_12_04;
+  s.enabled['map-intro'] = true; s.enabled.feature = true; s.enabled.jobs = true;
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), slots: ['map-intro', 'feature', 'jobs'] } };
+  await saveState(store);
+  return { ok: true, slots: ['map-intro', 'feature', 'jobs'] };
+}
+
 // Claim-before-send, shared by the engine and the bot section's test send:
 // the claim is persisted AND backup-confirmed before the request; an
 // ambiguous outcome is 'uncertain' and never auto-resent.

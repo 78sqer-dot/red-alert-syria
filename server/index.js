@@ -13,7 +13,7 @@ import {wireMaintenanceUpdates} from './maintenance-update.js';
 import {runContext1660Correction} from './context-1660-correction.js';
 import { createFajrReminder } from './fajr-reminder.js';
 import { FAJR_REMINDER_TEXT } from './fajr-reminder-text.js';
-import { createChannelSchedule, seedFeatureText20261130Once, seedMapIntroText20261201Once, seedVerse20261201Once, seedVerse20261202Once, seedPromoTexts20261202Once, seedPromoTexts20261203Once } from './channel-schedule.js';
+import { createChannelSchedule, seedFeatureText20261130Once, seedMapIntroText20261201Once, seedVerse20261201Once, seedVerse20261202Once, seedPromoTexts20261202Once, seedPromoTexts20261203Once, seedPromoTexts20261204Once } from './channel-schedule.js';
 import { migrateSiteHostOnce } from './migrate-site-host.js';
 import { transferCounters } from './transfer-counters.js';
 import { backupTransfer } from './backup-codec.js';
@@ -777,7 +777,7 @@ async function start() {
       });
       const scheduleTick = async () => {
         // Date-pinned seeds are idempotent; re-run them every tick so a seed lands even when no boot happens on its date.
-        try { await seedVerse20261201Once(store); await seedVerse20261202Once(store); await seedPromoTexts20261202Once(store); console.log('[schedule-seed] promo-2026-12-03',JSON.stringify(await seedPromoTexts20261203Once(store))); } catch (e) { console.error('[schedule-seed]', e.message); }
+        try { await seedVerse20261201Once(store); await seedVerse20261202Once(store); await seedPromoTexts20261202Once(store); console.log('[schedule-seed] promo-2026-12-03',JSON.stringify(await seedPromoTexts20261203Once(store))); console.log('[schedule-seed] promo-2026-12-04',JSON.stringify(await seedPromoTexts20261204Once(store))); } catch (e) { console.error('[schedule-seed]', e.message); }
         await channelSchedule.tick();
       };
       setTimeout(() => { scheduleTick().catch((e) => console.error('[schedule]', e.message)); setInterval(() => scheduleTick().catch((e) => console.error('[schedule]', e.message)), 30_000).unref(); }, 110_000).unref();
