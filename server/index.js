@@ -333,6 +333,10 @@ const logStateSize = () => {
     console.log('[state-size-sub]', JSON.stringify({ jobs: sub(st.jobs), svc: sub(st.svc), army: sub(st.army), maint: sub(st.maint) }));
     const drafts = Object.values(st.news?.drafts || {});
     const byStatus = {}; for (const d of drafts) { const k = d?.status || '?'; (byStatus[k] ||= [0, 0]); byStatus[k][0]++; byStatus[k][1] += sz(d); }
+    // 24 h draft yield per news source (read-only): [drafts created, of which published], plus the sources that are on.
+    const since = Date.now() - 86_400_000, yieldBy = {};
+    for (const d of drafts) { if (!d || (d.created || 0) < since) continue; const u = d.srcs?.[0]?.u || '?'; const y = (yieldBy[u] ||= [0, 0]); y[0]++; if (d.status === 'published') y[1]++; }
+    console.log('[news-yield]', JSON.stringify({ sourcesOn: (st.news?.sources || []).filter((x) => x.on).map((x) => x.u), yield24h: yieldBy }));
     console.log('[state-size]', JSON.stringify({ totalKB: Math.round(sz(st) / 1024), top, news, draftsByStatus: byStatus }));
   } catch (e) { console.error('[state-size]', e.message); }
 };
