@@ -418,8 +418,10 @@ function privateEditorialModeApplicable(d) {
 /** Owner standing grant 2026-11-30: a draft whose public headline dropped a number, date or time that its source states is not left held.
  * The headline is replaced by the source's own wording (links, handles and hashtags removed): nothing is added, nothing is invented,
  * and the full editorial gate must still pass on the result. Anything else keeps the draft held. */
+// Wording-only holds (the rewrite changed attribution, hedging or dropped a fact): fixed by restoring the source's own wording; the full gate must still pass, else the draft stays held and is deleted.
+const WORDING_ONLY_HOLDS = new Set(['number-or-time-omitted', 'date-or-time-omitted', 'response-or-context-changed', 'uncertainty-changed', 'unsupported-decision', 'unsupported-evaluation', 'public-link-or-handle', 'place-missing-from-headline']);
 function repairOmittedFacts(d, reason) {
-  if (!['number-or-time-omitted', 'date-or-time-omitted'].includes(reason) || d.headlineRepair) return false;
+  if (!WORDING_ONLY_HOLDS.has(reason) || d.headlineRepair) return false;
   const raw = String(d.sourceText || '').replace(/https?:\/\/\S+|www\.\S+|t\.me\/\S+|@[A-Za-z0-9_]{3,}|#\S+/gi, ' ').replace(/\s+/g, ' ').trim();
   if (!raw) { console.log(`[news] headline restore skipped for ${d.id}: no sourceText (body=${String(d.body||'').length})`); return false; }
   const candidate = raw.length <= 240 ? raw : truncateAtWordBoundary(raw, 240);
