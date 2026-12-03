@@ -1,4 +1,5 @@
 import {assertRewritePrivacy} from './rewrite-privacy.js';
+import { clipAtSentence } from './scraper-junk.js';
 // Turns news posts into alert candidates: a cheap keyword pre-filter (no AI cost for weather/sports/
 // politics unless enabled by keywords), then one Gemini call per batch that says, for every post, whether it reports a NEW concrete
 // event inside Syria, its type, the place(s) and a short neutral headline, and whether it is the same
@@ -754,7 +755,7 @@ export function ruleClassify(text, { breaking = false } = {}) {
     }
   }
   if (!found.length && type !== 'political') return null;
-  return { event: true, type, new_incident: true, same_as: null, places: found, headline: evidence.replace(/[•:]+\s*$/, '').trim().slice(0, 140), rule: true, ...(hasExplicitDroneFlight(text) ? { dronePresence: true } : {}) };
+  return { event: true, type, new_incident: true, same_as: null, places: found, headline: clipAtSentence(evidence.replace(/[•:]+\s*$/, '').trim(), 140), rule: true, ...(hasExplicitDroneFlight(text) ? { dronePresence: true } : {}) };
 }
 export { getGov, getDist };
 

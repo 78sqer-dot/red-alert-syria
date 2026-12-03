@@ -43,3 +43,28 @@ export function repairMixedScript(raw) {
     return arabicOnly;
   });
 }
+
+/** Clip a headline made from the first line of a source: never mid-sentence. Cuts at the last sentence end or bullet start
+ *  inside `max`; when there is none, keeps up to 2.5x max whole, then cuts at the last clause comma. */
+export function clipAtSentence(text, max = 240) {
+  const t = String(text || '').trim();
+  if (t.length <= max) return t;
+  const ends = (s) => { let at = -1; for (const m of s.matchAll(/[.!؟?]["»”)]?(?=\s|$)|\s(?=•)/gu)) at = m.index + (m[0].trim() ? m[0].length : 0); return at; };
+  const cut = ends(t.slice(0, max + 1));
+  if (cut > 40) return t.slice(0, cut).trim();
+  const whole = t.slice(0, Math.round(max * 2.5));
+  const c2 = ends(whole);
+  if (c2 > 40) return whole.slice(0, c2).trim();
+  const comma = whole.lastIndexOf('،');
+  return comma > 40 ? `${whole.slice(0, comma).trim()}.` : t.slice(0, max).replace(/\s+\S*$/, '');
+}
+
+/** Repair a post text cut mid-sentence: drop the dangling fragment back to the last whole sentence or clause. */
+export function trimDanglingTail(text) {
+  const t = String(text || '').trim();
+  if (!t || /[.!؟?…"»”)]$/u.test(t)) return t;
+  const lastEnd = Math.max(t.lastIndexOf('. '), t.lastIndexOf('؟ '), t.lastIndexOf('! '));
+  const lastComma = t.lastIndexOf('،');
+  if (lastComma > lastEnd && lastComma > 40 && t.length - lastComma < 60) return `${t.slice(0, lastComma).trim()}.`;
+  return lastEnd > 40 ? t.slice(0, lastEnd + 1).trim() : t;
+}

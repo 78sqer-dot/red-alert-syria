@@ -1,5 +1,6 @@
 import {preparePublicationClaim} from './publication-preparation.js';
 import {timedStage} from './operation-timing.js';
+import { clipAtSentence } from './scraper-junk.js';
 import {recoverReviewedSessionOutcomes}from'./reviewed-session-publication.js';
 import {routeMonitoredSection}from'./monitored-section-routing.js';
 import {reconcileWeatherClaim} from './weather-claim-reconciliation.js';
@@ -1983,7 +1984,7 @@ async function handleResult(it, r, known, pmap) {
   let rejectedSameAs = false;
   const locs = buildLocations(r, it);
   const tidy = (x) => cleanAttributedNewsText(String(x || '').replace(/[\u0000-\u001F]/g, ' ')).replace(/\s+/g, ' ').trim();
-  const headline = (tidy(r.headline) || tidy(it.text.split('\n')[0])).slice(0, 240);
+  const headline = clipAtSentence(tidy(r.headline) || tidy(it.text.split('\n')[0]), 240);
   const politicalCategory = r.type === 'political'
     ? choosePoliticalCategory(it.text,inferPoliticalCategory(it.text),POLITICAL_CATEGORIES[r.political_category] ? r.political_category : null)
     : null;

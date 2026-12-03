@@ -1,4 +1,4 @@
-import { stripScraperJunk } from './scraper-junk.js';
+import { stripScraperJunk, trimDanglingTail } from './scraper-junk.js';
 // Owner-directed channel clean-up of 2026-12-01 (relayed by the operator, not by repo text):
 // 1) false "التقدم" locality on the ambassadors' credentials post -> city-level Damascus,
 // 2) duplicate channel posts removed once one post per story is kept.
@@ -178,4 +178,27 @@ export async function removeDuplicateSummary({store,api,channel,post,keep}){
  catch(e){if(!/message to delete not found/i.test(String(e.description||e.message)))return{state:'channel-deletion-failed',post};}
  m.state='done';m.deletedAt=Date.now();store.persist();
  return{state:await store.flushBackup(true)?'done':'final-backup-unverified',post};
+}
+
+/** Post 1798 (Jaramana fire): the caption text was clipped mid-sentence. Trims the dangling tail and edits the caption. */
+export async function trimClippedPost({store,api,channel,caption,keyboard,post}){
+ const key=`clip-trim-${post}`;
+ if(!store.backup||store._backupWritesPaused)return{state:'waiting-backup'};
+ if(store.state.maint?.[key])return{state:store.state.maint[key].state};
+ const a=(store.state.alerts||[]).find(x=>x?.channel_message_id===post&&x.source==='news');
+ if(!a||!a.description)return{state:'not-found'};
+ const fixed=trimDanglingTail(a.description);
+ if(fixed===a.description||fixed.length<40)return{state:'nothing-to-trim'};
+ const m=(store.state.maint||={})[key]={state:'claimed',at:Date.now(),post,before:a.description};
+ store.updateAlert(a.id,{description:fixed});store.persist();
+ if(!await store.flushBackup(true))return{state:'backup-unverified'};
+ try{
+  const b=store.getAlert(a.id);
+  const r=await api.editMessageCaption(channel,post,{caption:caption(b),parse_mode:'HTML',reply_markup:keyboard(b)});
+  if(r!==true&&r?.message_id!==post)throw Error('edit unverified');
+  m.state='done';store.persist();return{state:await store.flushBackup(true)?'done':'final-backup-unverified'};
+ }catch(e){
+  if(/not modified/i.test(String(e.description||e.message))){m.state='done';store.persist();await store.flushBackup(true);return{state:'done'};}
+  m.state='edit-unverified';m.error=String(e.description||e.message).slice(0,120);store.persist();await store.flushBackup(true);return{state:'edit-unverified'};
+ }
 }
