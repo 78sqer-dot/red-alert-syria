@@ -118,6 +118,25 @@ export async function seedPromoTexts20261202Once(store, { nowMs = Date.now() } =
   return { ok: true, slots: ['feature', 'jobs'] };
 }
 
+// Owner approved on WhatsApp 2026-12-03 15:44:55 Beirut ("تمام حب", reply to the preview of these exact texts): feature text B plus the Dec 2 jobs text verbatim. Date-pinned.
+// The feature slot was already marked skipped-no-text and its 60 min catch-up window had passed, so this seed clears that
+// skip record and allows ONE late send for the feature slot today (until 21:00 Damascus). Engine posts it; nothing manual.
+export const FEATURE_TEXT_2026_12_03 = '🔴 Red Alert Syria 🔴\n\n🗺️ كل خبر إله مكان\n\nافتح الخريطة واضغط على أي أيقونة: بتطلعلك بطاقة الخبر بنوعه ومكانه ووقته ونصه الكامل.' + PROMO_TAIL;
+export async function seedPromoTexts20261203Once(store, { nowMs = Date.now() } = {}) {
+  const key = 'seed-promo-texts-2026-12-03', date = '2026-12-03';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (damascusClock(nowMs).date !== date) return { skipped: true, reason: 'not the seeded date' };
+  const s = scheduleState(store);
+  const f = s.days[date]?.feature;
+  if (f && f.status === 'skipped-no-text') delete s.days[date].feature;
+  if (!s.days[date]?.feature) { s.pending.feature = FEATURE_TEXT_2026_12_03; (s.lateOk ||= {}).feature = date; }
+  if (!s.days[date]?.jobs) s.pending.jobs = JOBS_TEXT_2026_12_02;
+  s.enabled.jobs = true;
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), slots: ['feature', 'jobs'] } };
+  await saveState(store);
+  return { ok: true, slots: ['feature', 'jobs'] };
+}
+
 // Claim-before-send, shared by the engine and the bot section's test send:
 // the claim is persisted AND backup-confirmed before the request; an
 // ambiguous outcome is 'uncertain' and never auto-resent.
@@ -184,7 +203,8 @@ export function createChannelSchedule({ store, getApi, channel, now = Date.now, 
       for (const slot of SCHEDULE_SLOTS) {
         if (!s.enabled[slot.key]) continue;
         const due = slot.hour * 60 + slot.minute;
-        if (c.minutes < due || c.minutes >= due + CATCH_UP_MIN) continue;
+        const late = s.lateOk?.[slot.key] === c.date && c.minutes < 21 * 60;
+        if (c.minutes < due || (c.minutes >= due + CATCH_UP_MIN && !late)) continue;
         if (s.days[c.date]?.[slot.key]) continue;
         const text = slotText(slot, s);
         if (!text) {

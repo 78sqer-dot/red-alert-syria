@@ -180,3 +180,18 @@ test('promo seeds Dec 2: feature 15:00 and jobs 19:00 publish the approved texts
   const w = fixture('2026-12-03T05:00:00Z');
   assert.equal((await seedPromoTexts20261202Once(w.store, { nowMs: Date.parse('2026-12-03T05:00:00Z') })).skipped, true);
 });
+
+test('promo seeds Dec 3: skipped feature slot is revived once as a late send, jobs posts at 19:00', async () => {
+  const m = await import('../server/channel-schedule.js');
+  const f = fixture('2026-12-03T12:00:00Z');
+  await f.sched.tick(); // no text: skipped
+  assert.equal(state(f).days['2026-12-03'].feature.status, 'skipped-no-text');
+  f.time = '2026-12-03T13:41:00Z';
+  assert.equal((await m.seedPromoTexts20261203Once(f.store, { nowMs: Date.parse('2026-12-03T13:41:00Z') })).ok, true);
+  assert.equal((await m.seedPromoTexts20261203Once(f.store, { nowMs: Date.parse('2026-12-03T13:42:00Z') })).skipped, true);
+  await f.sched.tick(); await f.sched.tick();
+  f.time = '2026-12-03T16:00:00Z'; await f.sched.tick(); await f.sched.tick();
+  assert.deepEqual(f.sends, [m.FEATURE_TEXT_2026_12_03, m.JOBS_TEXT_2026_12_02]);
+  f.time = '2026-12-04T12:30:00Z'; await f.sched.tick();
+  assert.equal(f.sends.length, 2);
+});
