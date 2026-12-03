@@ -202,3 +202,31 @@ export async function trimClippedPost({store,api,channel,caption,keyboard,post})
   m.state='edit-unverified';m.error=String(e.description||e.message).slice(0,120);store.persist();await store.flushBackup(true);return{state:'edit-unverified'};
  }
 }
+
+/** Post 1804: the country word "السعودية" matched a hamlet of that name in Hasakah. The venue is not stated, so the post goes to the Syria-wide place with no pin. */
+export async function correctForeignCountryPlace({store,api,channel,render,caption,keyboard,post,word='السعودية'}){
+ const key=`foreign-place-${post}`;
+ if(!store.backup||store._backupWritesPaused)return{state:'waiting-backup'};
+ if(store.state.maint?.[key])return{state:store.state.maint[key].state};
+ const a=(store.state.alerts||[]).find(x=>x?.channel_message_id===post&&x.source==='news');
+ if(!a||a.place?.name_ar!==word)return{state:'guard-conflict',post};
+ const b=structuredClone(a);
+ b.title=String(a.title||'').replace(new RegExp(`\\s*[—–-]\\s*${word}\\s*$`,'u'),'').trim()||a.title;
+ b.title_en=String(a.title_en||'').replace(/\s*[—–-]\s*As Suudiyah\s*$/i,'').trim()||a.title_en;
+ b.location=null;b.extra=[];b.zones=[];b.areas=[];b.scope='country';
+ b.place={scope:'country',name_ar:'سوريا',name_en:'Syria',short_ar:'سوريا',short_en:'Syria'};
+ b.meta={...b.meta,localityCorrection20261203:{from:word,to:'Syria-wide',reason:'country name matched a hamlet; venue not stated'}};
+ if(b.meta.approvedPublicCorrection)b.meta.approvedPublicCorrection={version:1,fingerprint:approvedCorrectionFingerprint(b)};
+ const d=draftOf(store,post);
+ const png=await render(b),before=structuredClone(a);
+ store.updateAlert(a.id,{title:b.title,title_en:b.title_en,location:null,extra:[],zones:[],areas:[],scope:'country',place:b.place,meta:b.meta});
+ if(d){d.loc=locationFrom({});d.extra=[];d.locationCorrection={at:Date.now(),kind:'country-word-not-place',post};}
+ (store.state.maint||={})[key]={state:'geometry-saved',at:Date.now(),post,before};store.persist();
+ if(!await store.flushBackup(true))return{state:'backup-unverified'};
+ store.state.maint[key].state='media-claimed';store.persist();if(!await store.flushBackup(true))return{state:'claim-backup-unverified'};
+ try{
+  const r=await api.editMessageMedia(channel,post,InputMediaBuilder.photo(new InputFile(png,`red-alert-syria-${post}-place.png`),{caption:caption(store.getAlert(a.id)),parse_mode:'HTML'}),{reply_markup:keyboard(store.getAlert(a.id))});
+  if(r?.message_id!==post)throw Error('media result unverified');
+  store.state.maint[key].state='done';store.persist();return{state:await store.flushBackup(true)?'done':'final-backup-unverified',post};
+ }catch{store.state.maint[key].state='media-unverified';store.persist();await store.flushBackup(true);return{state:'media-unverified',post};}
+}

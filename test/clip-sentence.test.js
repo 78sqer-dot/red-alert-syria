@@ -15,3 +15,8 @@ test('trimDanglingTail drops the clipped clause', () => {
   assert.ok(!f.includes('وعن إصابة'));
   assert.equal(trimDanglingTail('جملة كاملة.'), 'جملة كاملة.');
 });
+import { scanTextPlaces } from '../server/news-ai.js';
+test('a foreign country name is never read as a Syrian place', () => {
+  const t = 'وزارة الدفاع السورية تعلن عن وفاة وإصابة عدد من ضباطها خلال تمرين عسكري ضمن اتفاق التعاون مع السعودية.';
+  assert.deepEqual(scanTextPlaces(t, '01'), []);
+});

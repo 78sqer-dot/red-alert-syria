@@ -20,7 +20,7 @@ import {runImage1660Repair,image1660NeedsInspection} from './image-1660-repair.j
 import { runStatement1658Correction } from './statement-1658-correction.js';
 import { finalizeConfirmedPrivatePublication } from './private-publication-cleanup.js';
 import {newsIncidentLocations,assertNewsLanguageCopy} from './news-incident-location.js';
-import {correctDamascusLocality,removeDuplicatePost,removeWrongCategoryPost,cleanScraperJunkPosts,correctHamaCity,correctTitleTail,removeDuplicateSummary,trimClippedPost} from './owner-fixes-1201.js';
+import {correctDamascusLocality,removeDuplicatePost,removeWrongCategoryPost,cleanScraperJunkPosts,correctHamaCity,correctTitleTail,removeDuplicateSummary,trimClippedPost,correctForeignCountryPlace} from './owner-fixes-1201.js';
 import { ensureDraftCardLocation, ensureBuiltAlertLocation, MissingCardLocationError, LOCATION_TEXT_CONFLICT_REASON } from './publish-location-guard.js';
 import { rojCorrectionCandidate, ROJ_CORRECTION_KEY, mineCorrectionCandidate, MINE_CORRECTION_KEY } from './roj-photo-correction.js';
 import {createHash} from 'node:crypto';
@@ -4123,6 +4123,7 @@ export async function ownerChannelFixes1201Once(api){
  out.title1786=await correctTitleTail({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1786});
  out.dupsum1794=await removeDuplicateSummary({...base,post:1794,keep:1793});
  out.clip1798=await trimClippedPost({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1798});
+ out.place1804=await correctForeignCountryPlace({...base,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1804});
  out.junk=await cleanScraperJunkPosts({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
  return out;
 }
