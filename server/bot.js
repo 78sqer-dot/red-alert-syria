@@ -338,20 +338,10 @@ export function channelPost(alert, { ended = false } = {}) {
   if (desc || alert.type === 'breaking') sections.push(esc(desc || alert.title));
   // No quote block and no source-channel text on any post (owner order 2026-12-01 20:08/20:09, relayed by the
   // operator; supersedes the 2026-11-30 restoration). The news text stands alone.
-  if (alert.type === 'political') {
-    const meta = alert.meta?.political || {};
-    const category = POLITICAL_CATEGORIES[meta.category];
-    if (category) {
-      sections.push(`🏛 <b>الفئة:</b> ${esc(category.emoji)} «${esc(category.ar)}»`);
-    }
-  }
-  if (alert.type === 'political') {
-    sections.push(`📅 <b>التاريخ:</b> ${esc(fmtDate(postTimeIso))}`);
-    sections.push(`🕒 <b>الوقت:</b> ${esc(fmtClock(postTimeIso))}`);
-  } else {
-    sections.push(`تاريخ :  ${esc(fmtDate(postTimeIso))}`);
-    sections.push(`الساعة :  ${esc(fmtClock(postTimeIso))}`);
-  }
+  // Every channel post (political included) ends with the same two plain lines. The political branch used to add a
+  // category line and emoji date/time lines (post 1846, 2026-12-04, owner standing order: approved format only).
+  sections.push(`تاريخ :  ${esc(fmtDate(postTimeIso))}`);
+  sections.push(`الساعة :  ${esc(fmtClock(postTimeIso))}`);
   if (ended) sections.push(`انتهى :  ${esc(fmtClock(alert.ended_at || new Date().toISOString()))}`);
   const text=sections.join('\n\n');
   return alert.id==='230e4b3f-59e7-4750-bb6b-6f2103f3490f'&&alert.channel_message_id===1694&&alert.type==='breaking' ? text.replace('بحسب مراسل الشرقية، ','بحسب خبر محلي، ') : text;
@@ -4110,6 +4100,15 @@ export const repair1702Once=api=>correct1702({store,api,channel:config.channel,r
 
 export const repair1703Once=api=>correct1703({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
 
+/** One-time: re-render a published channel post with the approved formatter (edit in place, no repost). */
+export async function reformatPostOnce({store,api,key,id,post}){
+ if(store.state.maint?.[key]?.state==='done')return{state:'done'};
+ const a=store.getAlert(id);
+ if(!a||a.channel_message_id!==post)return{state:'skipped-mismatch'};
+ await refreshChannelPost(api,a,!a.is_active);
+ (store.state.maint||={})[key]={state:'done',at:Date.now(),post};store.persist();
+ return{state:await store.flushBackup(true)?'done':'backup-unverified',post};
+}
 export async function ownerChannelFixes1201Once(api){
  const base={store,api,channel:config.channel};
  const out={};
@@ -4124,6 +4123,7 @@ export async function ownerChannelFixes1201Once(api){
  out.title1786=await correctTitleTail({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1786});
  out.dupsum1794=await removeDuplicateSummary({...base,post:1794,keep:1793});
  out.promoFix1204=await fixPromoTexts20261204Once(base);
+ out.format1846=await reformatPostOnce({store,api,key:'reformat-1846-2026-12-04',id:'d2100c2c-578c-4130-912e-3a4fdcaa5532',post:1846});
  out.clip1798=await trimClippedPost({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1798});
  out.clip1834=await restoreClippedPost({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1834,id:'2bb6f687-38da-46f5-b6d2-b7c5a7e5dcf3',text:'توغلت قوة عسكرية إسرائيلية، اليوم الجمعة، انطلاقاً من ثكنة الجزيرة غربي قرية معرية بريف درعا الغربي، باتجاه الطريق الواقع شمالي القرية.\nوأفادت مصادر بأن نحو 15 عنصراً ترجلوا من الآليات العسكرية، وساروا في الشارع الرئيسي داخل القرية، قبل أن ينسحبوا باتجاه الثكنة.'});
  out.place1804=await correctForeignCountryPlace({...base,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1804});
