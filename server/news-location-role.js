@@ -16,11 +16,21 @@ export const RECEPTION_LOCATION_REASON='medical-reception-not-incident-location'
 
 // A road named after a city is not a point inside that city. Hold only when
 // that selected locality occurs solely in a road label, without a separate occurrence.
+const TITLES='(?:اللواء|العميد|العقيد|المقدم|الرائد|النقيب|الفريق|المشير|الشيخ|الدكتور|الاستاذ|الحاج|المهندس|السيد|الشهيد|المرحوم|الفقيد)';
+function personNameOnly(text,escaped){
+ const occ=new RegExp('(?:^|[^\\p{L}])(?:ال)?'+escaped+'(?=$|[^\\p{L}])','gu');
+ if(!occ.test(text))return false;
+ const person=new RegExp(TITLES+'(?: [^\\s.!؟،؛]+){1,2} (?:ال)?'+escaped+'(?=$|[^\\p{L}])','gu');
+ const rest=text.replace(person,' ');
+ return rest!==text&&!new RegExp('(?:^|[^\\p{L}])(?:ال)?'+escaped+'(?=$|[^\\p{L}])','u').test(rest);
+}
 export function roadOnlyLocalityDraft(d){
  if(!d?.type||['road','political','air_movement','civil_plane','weather'].includes(d.type))return false;
  const loc=d.loc||d.place||d.location;const name=N(loc?.name_ar||'');if(!name)return false;
  const text=N(d.sourceText||d.meta?.sourceText||d.details||d.description||d.headline||'');
  const escaped=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ // A locality whose name occurs only as part of a person's name (rank/title + given name + surname, e.g. «اللواء محمد السعود») is not the incident place (post 1830).
+ if(personNameOnly(text,escaped))return true;
  const road=new RegExp('(?:طريق|اوتوستراد) '+escaped+'(?=$|[^\\p{L}])','gu');
  const roadSpan=/(?:الطريق|طريق|اوتوستراد)(?: الدولي| السريع)?(?: الواصل)?(?: ما)? بين [^.!؟\n،؛]+? و[^\s.!؟،؛]+/gu;
  const spans=[...text.matchAll(roadSpan)].map(m=>m[0]);
