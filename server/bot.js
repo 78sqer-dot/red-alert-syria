@@ -2281,6 +2281,10 @@ export function startDailySummary(api0) {
     if (store.backup && config.telegramBackup && !await store.flushBackup(true)) { store.setWeekly({ last: prevLastW }); wbusy = false; return; }
     try {
       const st = collectStats('week');
+      // Post 1849 (2026-12-04) counted only the last day: the stored log starts later than the week, so the "week" was one day.
+      // Never post a weekly report whose window the log does not cover (a day of slack for the first partial day).
+      const logStart = Math.min(...(store.state.log || []).map((e) => Date.parse(e.ts)).filter(Number.isFinite));
+      if (!Number.isFinite(logStart) || logStart > st.from + 86400_000) { console.log(`[weekly] ${p.date}: log covers only from ${Number.isFinite(logStart) ? new Date(logStart).toISOString() : 'nothing'}, report not posted`); return; }
       if (!st.total) { console.log(`[weekly] ${p.date}: no alerts this week, nothing posted`); return; }
       const kb = new InlineKeyboard();
       kb.url('🗺 الخريطة الحية', `${(config.publicUrl || DEFAULT_PUBLIC_URL).replace(/\/$/, '')}/ar/`);
@@ -4100,6 +4104,14 @@ export const repair1702Once=api=>correct1702({store,api,channel:config.channel,r
 
 export const repair1703Once=api=>correct1703({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
 
+/** One-time: delete a channel post that has no alert record (statistics report), by exact post number. */
+export async function deletePlainPostOnce({store,api,channel,key,post}){
+ if(store.state.maint?.[key]?.state==='done')return{state:'done'};
+ if(!store.backup||store._backupWritesPaused)return{state:'waiting-backup'};
+ try{if(await api.deleteMessage(channel,post)!==true)return{state:'channel-deletion-unverified'};}catch(e){if(!/message to delete not found/i.test(String(e.description||e.message)))return{state:'channel-deletion-unverified'};}
+ (store.state.maint||={})[key]={state:'done',at:Date.now(),post};store.persist();
+ return{state:await store.flushBackup(true)?'done':'backup-unverified',post};
+}
 /** One-time: re-render a published channel post with the approved formatter (edit in place, no repost). */
 export async function reformatPostOnce({store,api,key,id,post}){
  if(store.state.maint?.[key]?.state==='done')return{state:'done'};
@@ -4123,6 +4135,7 @@ export async function ownerChannelFixes1201Once(api){
  out.title1786=await correctTitleTail({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1786});
  out.dupsum1794=await removeDuplicateSummary({...base,post:1794,keep:1793});
  out.promoFix1204=await fixPromoTexts20261204Once(base);
+ out.weekly1849=await deletePlainPostOnce({store,api,channel:config.channel,key:'owner-delete-weekly-1849-2026-12-04',post:1849});
  out.format1846=await reformatPostOnce({store,api,key:'reformat-1846-2026-12-04',id:'d2100c2c-578c-4130-912e-3a4fdcaa5532',post:1846});
  out.clip1798=await trimClippedPost({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1798});
  out.clip1834=await restoreClippedPost({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1834,id:'2bb6f687-38da-46f5-b6d2-b7c5a7e5dcf3',text:'توغلت قوة عسكرية إسرائيلية، اليوم الجمعة، انطلاقاً من ثكنة الجزيرة غربي قرية معرية بريف درعا الغربي، باتجاه الطريق الواقع شمالي القرية.\nوأفادت مصادر بأن نحو 15 عنصراً ترجلوا من الآليات العسكرية، وساروا في الشارع الرئيسي داخل القرية، قبل أن ينسحبوا باتجاه الثكنة.'});
