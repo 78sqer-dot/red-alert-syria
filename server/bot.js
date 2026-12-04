@@ -21,6 +21,7 @@ import { runStatement1658Correction } from './statement-1658-correction.js';
 import { finalizeConfirmedPrivatePublication } from './private-publication-cleanup.js';
 import {newsIncidentLocations,assertNewsLanguageCopy} from './news-incident-location.js';
 import {correctDamascusLocality,removeDuplicatePost,removeWrongCategoryPost,cleanScraperJunkPosts,correctHamaCity,correctTitleTail,removeDuplicateSummary,trimClippedPost,correctForeignCountryPlace,restoreClippedPost} from './owner-fixes-1201.js';
+import {fixPromoTexts20261204Once} from './channel-schedule.js';
 import { ensureDraftCardLocation, ensureBuiltAlertLocation, MissingCardLocationError, LOCATION_TEXT_CONFLICT_REASON } from './publish-location-guard.js';
 import { rojCorrectionCandidate, ROJ_CORRECTION_KEY, mineCorrectionCandidate, MINE_CORRECTION_KEY } from './roj-photo-correction.js';
 import {createHash} from 'node:crypto';
@@ -4122,6 +4123,7 @@ export async function ownerChannelFixes1201Once(api){
  out.loc1786=await correctHamaCity({...base,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1786});
  out.title1786=await correctTitleTail({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1786});
  out.dupsum1794=await removeDuplicateSummary({...base,post:1794,keep:1793});
+ out.promoFix1204=await fixPromoTexts20261204Once(base);
  out.clip1798=await trimClippedPost({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1798});
  out.clip1834=await restoreClippedPost({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1834,id:'2bb6f687-38da-46f5-b6d2-b7c5a7e5dcf3',text:'توغلت قوة عسكرية إسرائيلية، اليوم الجمعة، انطلاقاً من ثكنة الجزيرة غربي قرية معرية بريف درعا الغربي، باتجاه الطريق الواقع شمالي القرية.\nوأفادت مصادر بأن نحو 15 عنصراً ترجلوا من الآليات العسكرية، وساروا في الشارع الرئيسي داخل القرية، قبل أن ينسحبوا باتجاه الثكنة.'});
  out.place1804=await correctForeignCountryPlace({...base,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1804});

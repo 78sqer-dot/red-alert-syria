@@ -156,6 +156,32 @@ export async function seedPromoTexts20261204Once(store, { nowMs = Date.now() } =
   return { ok: true, slots: ['map-intro', 'feature', 'jobs'] };
 }
 
+// Dec 4 correction: the feature slot published the Dec 3 text (post 1832) because the slot still held it when the Dec 4 seed ran.
+// Deletes that exact duplicate, re-arms the owner-approved Dec 4 feature text with the late-send allowance, and makes sure the jobs slot
+// holds the approved Dec 4 jobs text. One time, Damascus date pinned, touches only a feature record that points at post 1832.
+export async function fixPromoTexts20261204Once({ store, api, channel, nowMs = Date.now() }) {
+  const key = 'fix-promo-2026-12-04', date = '2026-12-04';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (damascusClock(nowMs).date !== date) return { skipped: true, reason: 'not the fixed date' };
+  if (!store.backup || store._backupWritesPaused) return { state: 'waiting-backup' };
+  const s = scheduleState(store);
+  const day = (s.days[date] ||= {});
+  const f = day.feature;
+  let deleteDup = false;
+  if (f?.messageId === 1832) { delete day.feature; deleteDup = true; }
+  else if (f) return { skipped: true, reason: 'feature record is not post 1832', status: f.status };
+  s.pending.feature = FEATURE_TEXT_2026_12_04; (s.lateOk ||= {}).feature = date; s.enabled.feature = true;
+  if (!day.jobs) { s.pending.jobs = JOBS_TEXT_2026_12_04; s.enabled.jobs = true; }
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), deleteDup } };
+  await saveState(store);
+  let deleted = null;
+  if (deleteDup) {
+    try { deleted = (await api.deleteMessage(channel, 1832)) === true; }
+    catch (e) { deleted = /message to delete not found/i.test(String(e.description || e.message)); }
+  }
+  return { ok: true, deleteDup, deleted };
+}
+
 // Claim-before-send, shared by the engine and the bot section's test send:
 // the claim is persisted AND backup-confirmed before the request; an
 // ambiguous outcome is 'uncertain' and never auto-resent.
