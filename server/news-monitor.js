@@ -259,6 +259,10 @@ export function newsState() {
   if (!n.stats || n.stats.day !== dayKey()) n.stats = { day: dayKey(), posts: 0, drafts: 0, merged: 0, dupes: 0, published: 0, ignored: 0 };
   return n;
 }
+export function isSeismicBulletin(text) {
+  const t = N(text);
+  return /ريختر/.test(t) || (/(زلزال|هزه ارضيه)/.test(t) && /(عمق|درجه|بقوه)/.test(t) && /[\d٠-٩]/.test(t));
+}
 const save = (soon = true) => store.persist({ backupSoon: soon });
 
 // A manual cross-check for human-submitted reports. This is deliberately a source
@@ -1978,6 +1982,8 @@ async function handleResult(it, r, known, pmap) {
   // again here could let an unrelated secondary mention override that decision.
   if (!r.rule || isCheckpointReport(it.text) || isMineDiscoveryReport(it.text)) { const t2 = refineType(r.type, it.text); if (t2 !== r.type) { note(it, `type ${r.type} -> ${t2}`); r.type = t2; } }
   if (r.type === 'weather' && !weatherWarningInfo(it.text)) { note(it, 'not an explicit actionable weather warning'); return; }
+  // Seismology bulletins belong to the quake feed. A news draft of one was once typed as a drone overflight (post 1824), so they never become news drafts.
+  if (isSeismicBulletin(it.text)) { note(it, 'seismology bulletin: quake feed owns it'); return; }
   // the AI linked it to a known incident / an earlier post of this batch
   let target = null;
   const m = String(r.same_as || '').trim().match(/^([EP])(\d+)$/i);
