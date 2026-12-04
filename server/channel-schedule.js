@@ -101,6 +101,9 @@ export const seedVerse20261202Once = (store, o = {}) => seedVerseOnce(store, { d
 // Dec 4: the verse editorial's pick is 9:51 (2:186 already went out Dec 3). Text identical to data/verses.json 9:51; the slot adds the brackets.
 export const VERSE_2026_12_04 = 'قُل لَّن يُصِيبَنَآ إِلَّا مَا كَتَبَ ٱللَّهُ لَنَا هُوَ مَوْلَىٰنَا ۚ وَعَلَى ٱللَّهِ فَلْيَتَوَكَّلِ ٱلْمُؤْمِنُونَ';
 export const seedVerse20261204Once = (store, o = {}) => seedVerseOnce(store, { date: '2026-12-04', text: VERSE_2026_12_04, ...o });
+// Dec 5: 2:153, verse line only, text relayed by the parent from editorial.
+export const VERSE_2026_12_05 = 'يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱسْتَعِينُوا۟ بِٱلصَّبْرِ وَٱلصَّلَوٰةِ ۚ إِنَّ ٱللَّهَ مَعَ ٱلصَّٰبِرِينَ';
+export const seedVerse20261205Once = (store, o = {}) => seedVerseOnce(store, { date: '2026-12-05', text: VERSE_2026_12_05, ...o });
 export const seedVerse20261201Once = (store, o = {}) => seedVerseOnce(store, { date: '2026-12-01', text: VERSE_2026_12_01, ...o });
 
 // Owner-approved verbatim promo texts for 2026-12-02 (approval relayed by
