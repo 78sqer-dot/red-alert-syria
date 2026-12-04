@@ -780,6 +780,9 @@ const UAV_STRIKE_W = RX(['استهداف بمسيره', 'استهداف بطائ
 const HELI_W = RX(['طيران مروحي', 'الطيران المروحي', 'تحليق مروحي', 'تحليق طيران مروحي', 'مروحيه عسكريه', 'مروحيات عسكريه', 'مروحيه', 'مروحيات', 'helicopter', 'helicopters']);
 const HELI_ATTACK_W = RX(['غاره', 'غارات', 'قصف', 'هجوم', 'استهداف', 'اشتباك', 'اطلاق نار', 'اطلاق النار', 'انفجار', 'صاروخ', 'قذائف']);
 const PATROL_W = RX(['دوريه عسكريه', 'دوريات عسكريه', 'دوريه اسرائيليه', 'دوريات اسرائيليه', 'دوريه للجيش', 'دوريات للجيش', 'دوريه امنيه', 'دوريات امنيه', 'military patrol', 'military patrols', 'patrols']);
+const STATEMENT_VIOLENT_TYPES = new Set(['clashes', 'attack', 'shooting', 'brawl', 'explosion', 'artillery', 'airstrike', 'missile', 'warplane', 'uav', 'uav_strike', 'helicopter', 'targeted_strike', 'raid', 'assassination', 'arrest', 'kidnapping', 'breaking']);
+const STATEMENT_CUES = ['مصدر دبلوماسي', 'مصادر دبلوماسية', 'مصدر رسمي', 'وزارة الخارجية', 'قنوات اتصال', 'قنوات تواصل', 'بيان رسمي', 'مصدر حكومي'];
+const STATEMENT_VIOLENCE = ['اشتباك', 'قصف', 'اطلاق نار', 'إطلاق نار', 'هجوم', 'انفجار', 'تفجير', 'مقتل', 'قتل', 'إصابة', 'اصابة', 'أصيب', 'استهداف', 'غارة', 'غارات', 'صاروخ', 'مسيرة', 'مسيّرة', 'اعتقال', 'اختطاف', 'كمين', 'استشهاد', 'توغل', 'اقتحام'];
 export function refineType(type, text) {
   // The classifier sometimes puts only its selected button name in the generated
   // headline. Treat that standalone label as metadata, not as evidence from the source.
@@ -791,6 +794,8 @@ export function refineType(type, text) {
   const primaryType = primarySourceType(evidenceText);
   if (primaryType) return primaryType;
   const nt = ' ' + N(evidenceText) + ' ';
+  // A diplomatic or official statement with no field event in it is political, never a violent category (post 1841: "contact channels" read as clashes).
+  if (STATEMENT_VIOLENT_TYPES.has(type) && STATEMENT_CUES.some((w) => nt.includes(N(w))) && !STATEMENT_VIOLENCE.some((w) => nt.includes(N(w)))) return 'political';
   const any = (ws) => ws.some((w) => nt.includes(' ' + N(w) + ' ') || nt.includes(N(w)));
   if (isMineDiscoveryReport(evidenceText) && ['explosion','attack','breaking','civil','none'].includes(type)) return 'civil';
   if (isCheckpointReport(evidenceText) && ['patrol','military_incursion','breaking','civil','attack','none'].includes(type)) return 'military_incursion';
