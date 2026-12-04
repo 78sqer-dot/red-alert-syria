@@ -98,6 +98,9 @@ export async function seedVerseOnce(store, { date, text, nowMs = Date.now() }) {
 }
 export const VERSE_2026_12_02 = 'وَلَا تَهِنُوا۟ وَلَا تَحْزَنُوا۟ وَأَنتُمُ ٱلْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ';
 export const seedVerse20261202Once = (store, o = {}) => seedVerseOnce(store, { date: '2026-12-02', text: VERSE_2026_12_02, ...o });
+// Dec 4: the verse editorial's pick is 9:51 (2:186 already went out Dec 3). Text identical to data/verses.json 9:51; the slot adds the brackets.
+export const VERSE_2026_12_04 = 'قُل لَّن يُصِيبَنَآ إِلَّا مَا كَتَبَ ٱللَّهُ لَنَا هُوَ مَوْلَىٰنَا ۚ وَعَلَى ٱللَّهِ فَلْيَتَوَكَّلِ ٱلْمُؤْمِنُونَ';
+export const seedVerse20261204Once = (store, o = {}) => seedVerseOnce(store, { date: '2026-12-04', text: VERSE_2026_12_04, ...o });
 export const seedVerse20261201Once = (store, o = {}) => seedVerseOnce(store, { date: '2026-12-01', text: VERSE_2026_12_01, ...o });
 
 // Owner-approved verbatim promo texts for 2026-12-02 (approval relayed by
