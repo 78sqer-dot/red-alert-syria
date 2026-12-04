@@ -230,3 +230,25 @@ export async function correctForeignCountryPlace({store,api,channel,render,capti
   store.state.maint[key].state='done';store.persist();return{state:await store.flushBackup(true)?'done':'final-backup-unverified',post};
  }catch{store.state.maint[key].state='media-unverified';store.persist();await store.flushBackup(true);return{state:'media-unverified',post};}
 }
+
+/** Post 1834 (Maariya incursion): the caption was cut mid-sentence and credited an outlet. Restores the source's own full wording with the outlet name removed. */
+export async function restoreClippedPost({store,api,channel,caption,keyboard,post,id,text}){
+ const key=`clip-restore-${post}`;
+ if(!store.backup||store._backupWritesPaused)return{state:'waiting-backup'};
+ if(store.state.maint?.[key])return{state:store.state.maint[key].state};
+ const a=(store.state.alerts||[]).find(x=>x?.channel_message_id===post&&x.source==='news');
+ if(!a||a.id!==id||!a.description||a.description===text||!text.startsWith(a.description.slice(0,100)))return{state:'guard-conflict',post};
+ if(!a.description.includes('\n'))text=text.replace(/\n/g,' ');
+ const m=(store.state.maint||={})[key]={state:'claimed',at:Date.now(),post,before:a.description};
+ store.updateAlert(a.id,{description:text});store.persist();
+ if(!await store.flushBackup(true))return{state:'backup-unverified'};
+ try{
+  const b=store.getAlert(a.id);
+  const r=await api.editMessageCaption(channel,post,{caption:caption(b),parse_mode:'HTML',reply_markup:keyboard(b)});
+  if(r!==true&&r?.message_id!==post)throw Error('edit unverified');
+  m.state='done';store.persist();return{state:await store.flushBackup(true)?'done':'final-backup-unverified'};
+ }catch(e){
+  if(/not modified/i.test(String(e.description||e.message))){m.state='done';store.persist();await store.flushBackup(true);return{state:'done'};}
+  m.state='edit-unverified';m.error=String(e.description||e.message).slice(0,120);store.persist();await store.flushBackup(true);return{state:'edit-unverified'};
+ }
+}

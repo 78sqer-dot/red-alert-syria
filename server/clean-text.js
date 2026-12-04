@@ -85,6 +85,8 @@ export function cleanAttributedNewsText(raw, privateNames = []) {
     .replace(/(?:^|[\s(])(?:قناة|صفحة|مجموعة)\s+(?:[A-Za-z0-9_]{3,})(?=[\s،.:؛)]|$)/gu, ' ');
   s = s.replace(/(^|\n)\s*(?:المصدر|مصدر|source)\s*[:：]\s*(?=\n|$)/giu, '$1')
     .replace(/(^|\n)\s*[:：|•\-–—]+\s*/gmu, '$1');
+  // Owner rule: no outlet names in post text. «مصادر للعربية بأن» -> «مصادر بأن» (the report itself stays, the outlet goes).
+  s = s.replace(/(مصادر|مصدر|مصادرها)\s+(?:ل(?:ل)?(?:عربية|حدث|جزيرة|إخبارية|ميادين)|لـ?(?:رويترز|فرانس برس|سكاي نيوز عربية))(?=[\s،.:؛]|$)/gu, '$1');
   s = s.replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n');
   s = s.replace(/\s+([.،,:؛!؟])/g, '$1').trim();
   return s;

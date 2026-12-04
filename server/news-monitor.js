@@ -428,7 +428,7 @@ function repairOmittedFacts(d, reason) {
   if (!WORDING_ONLY_HOLDS.has(reason) || d.headlineRepair) return false;
   const raw = String(d.sourceText || '').replace(/https?:\/\/\S+|www\.\S+|t\.me\/\S+|@[A-Za-z0-9_]{3,}|#\S+/gi, ' ').replace(/\s+/g, ' ').trim();
   if (!raw) { console.log(`[news] headline restore skipped for ${d.id}: no sourceText (body=${String(d.body||'').length})`); return false; }
-  const candidate = raw.length <= 240 ? raw : truncateAtWordBoundary(raw, 240);
+  const candidate = raw.length <= 240 ? raw : clipAtSentence(raw, 240);
   if (!candidate || candidate === String(d.headline || '').trim()) return false;
   const before = { headline: d.headline, body: d.body };
   d.headline = candidate; d.body = '';
@@ -1482,13 +1482,13 @@ export function auditDraftForAutoPublish(d, mode = 'night') {
   }
   const cut = truncatedPrefixCut(headline, source);
   if (cut) {
-    const rebuilt = truncateAtWordBoundary(auditTidy(source.split('\n')[0] || ''), 240);
+    const rebuilt = clipAtSentence(auditTidy(source.split('\n')[0] || ''), 240);
     if (!rebuilt) return { ok: false, reason: 'headline-unusable' };
     headline = rebuilt;
     d.headlineRebuilt = cut;
     corrected.push('headline-rebuilt');
   }
-  const capped = truncateAtWordBoundary(headline, 240);
+  const capped = clipAtSentence(headline, 240);
   if (capped !== headline) { headline = capped; corrected.push('headline-truncated'); }
   if (headline !== String(d.headline || '').trim()) d.headline = headline;
   if (d.body) {
