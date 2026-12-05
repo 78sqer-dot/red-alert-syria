@@ -664,6 +664,7 @@ function reviewText(item, english = false) {
 }
 
 export async function notifyArmyPending(item, { force = false } = {}) {
+  if (item?.kind !== 'manual') return false; // owner 2026-12-05 13:14: monitor items resolve by the standing rules (army-auto.js), no open cards in his chat
   const j = armyState();
   const current = j.pending[item?.id];
   if (!current || (!force && current.notifiedAt)) return false;

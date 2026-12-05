@@ -33,6 +33,7 @@ import { config, DEFAULT_PUBLIC_URL } from './config.js';
 import { store, publicAlert } from './store.js';
 import { startNewsMonitor, stopNewsMonitor, newsDebug, sendTestDraft } from './news-monitor.js';
 import { startJobsMonitor, stopJobsMonitor, publicJobs } from './jobs.js';
+import { armyAutoResolve, armyBacklog1205Once } from './army-auto.js';
 import { startArmyMonitor, stopArmyMonitor, publicArmy } from './army.js';
 import { repairKnownPreSendReviewCards, applyOwnerStatsRewriteOnce, purgeStaleQueuesOnce } from './news-monitor.js';
 import { createBot, correctStatement1658Once, correctRojPhotoOnce, correctMineDiscoveryOnce, correctNewLocalityPostsOnce, correctSalihiyaRoundaboutOnce, correctRaqadWadiOnce, correctMaariya1708Once, correctEasternDaraa1711Once, deleteRoadAccident1707Once, deleteDuplicateSuwaydaPostsOnce, correctDamascus1722Once, imageTest, resyncChannelPosts, stripQuoteBlockOnce, stripQuoteBlockRetry, stripQuoteBlockFinal, retypeAlerts, startDailySummary, telegramBackupAdapter, BOT_COMMANDS, REPORT_COMMANDS, botInfo, runtimeHooks, fetchAlertMediaFile } from './bot.js';
@@ -696,6 +697,8 @@ async function start() {
       console.log('[army-diag]',JSON.stringify({pending:P.length,cat:P.reduce((m,x)=>(m[x.category]=(m[x.category]||0)+1,m),{}),kind:P.reduce((m,x)=>(m[x.kind]=(m[x.kind]||0)+1,m),{}),ageOver24:P.filter(x=>H(x.sourceAt||x.createdAt)>=24).length,notified:P.filter(x=>x.notifiedAt).length,published:Object.keys(j.published||{}).length}));
       for(const x of P)console.log('[army-item]',x.id,x.category,x.kind,'h'+H(x.sourceAt||x.createdAt),(x.sourceName||'').slice(0,20),String(x.text).replace(/\s+/g,' ').slice(0,110));
     }catch(e){console.log('[army-diag] err',e.message)}},75000).unref();
+    setTimeout(async()=>{try{console.log('[army-backlog-1205]',JSON.stringify(await armyBacklog1205Once(bots.admin.api)));}catch(e){console.log('[army-backlog-1205] err',e.message)}
+      setInterval(async()=>{try{const r=await armyAutoResolve(bots.admin.api);if(r.approved||r.deleted)console.log('[army-auto]',JSON.stringify(r));}catch(e){console.log('[army-auto] err',e.message)}},120000).unref();},90000).unref();
     let ownerFixes1201Attempts=0;
     const runOwnerFixes1201 = async () => {
       if (store._backupWritesPaused) { setTimeout(runOwnerFixes1201, 5000).unref(); return; }

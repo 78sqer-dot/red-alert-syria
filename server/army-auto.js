@@ -1,0 +1,57 @@
+// Army review queue follows the owner's standing rules by itself (owner voice notes 2026-12-05 13:04 and 13:14 Beirut:
+// nothing waits in the admin chat; clean items publish, duplicate/doubtful/stale ones are deleted).
+// Approving here only publishes to the website army section, exactly like the old button. It never posts to the channel.
+import { store } from './store.js';
+import { armyState, decideArmyItem, deleteArmyItem, inferArmyCategory, armyItemExpired, armyItemTime, publicArmy } from './army.js';
+
+const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u064b-\u065f\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
+const words = (t) => new Set(norm(t).replace(/[^\p{L}\p{N} ]/gu, ' ').split(' ').filter((w) => w.length >= 4));
+const jac = (a, b) => { let i = 0; for (const w of a) if (b.has(w)) i++; return i / (a.size + b.size - i || 1); };
+const DOUBT_RE = /(السلام عليكم|حياك الله|كلب|خنزير|حرامي|ابن\s*ال?[هح]رام|يلعن|شرموط|عميل|خائن)/u;
+export const DUP_JACCARD = 0.4;
+
+/** Pure decision for one pending item given what is already published/approved. Returns 'approve' or a delete reason. */
+export function armyAutoDecision(item, kept, now = Date.now()) {
+  const text = String(item?.text || '');
+  if (armyItemExpired(item, now)) return { del: 'stale' };
+  if (text.length < 30) return { del: 'too-short' };
+  if (DOUBT_RE.test(text)) return { del: 'doubtful-wording' };
+  const cat = inferArmyCategory(`${item.title || ''}\n${text}`, item.sourceName || '', item.links || []);
+  if (!cat) return { del: 'not-army' };
+  if (item.category !== cat && !item.categoryOverride) return { del: 'category-doubt' };
+  const w = words(text);
+  for (const k of kept) if (jac(w, k) >= DUP_JACCARD) return { del: 'duplicate' };
+  return { approve: true, w };
+}
+
+async function dropCards(item, api) {
+  for (const [chat, mid] of item?.cards || []) { try { await api.deleteMessage(chat, mid); } catch { /* already gone */ } }
+}
+
+export async function armyAutoResolve(api, { keepIds = null, reviewedIds = null, now = Date.now() } = {}) {
+  const j = armyState();
+  const kept = Object.values(j.published || {}).filter((x) => x && !armyItemExpired(x, now)).map((x) => words(x.text));
+  const out = { approved: 0, deleted: 0, reasons: {} };
+  const pend = Object.values(j.pending || {}).sort((a, b) => armyItemTime(a) - armyItemTime(b));
+  for (const item of pend) {
+    if (item.kind === 'manual') continue;
+    let d;
+    if (keepIds && reviewedIds?.has(item.id)) d = keepIds.has(item.id) ? { approve: true, w: words(item.text) } : { del: 'owner-sweep-duplicate-or-doubtful' };
+    else d = armyAutoDecision(item, kept, now);
+    if (d.approve) { if (decideArmyItem(item.id, 'approve', j, null, now).ok) { out.approved++; kept.push(d.w); } }
+    else if (deleteArmyItem(item.id, j, null, now).ok) { out.deleted++; out.reasons[d.del] = (out.reasons[d.del] || 0) + 1; }
+    else continue;
+    if (api) await dropCards(item, api);
+  }
+  if (out.approved || out.deleted) { store.persist({ broadcast: true }); store.emit('army', publicArmy(j)); }
+  return out;
+}
+
+export const BACKLOG_1205_REVIEWED = new Set(['388b8bbfa9c924','a5a71cc2414fb9','6aac2f02a1dbb7','646a16a17db1a9','45802436d487c8','c7d989cfe4d07a','0f410c8d22284c','c5b790b1aa6458','f55f9039b91823','d4e75bc8911442','d0918def70757d','f87e16505227d5','75729be9da3855','30778dd4e12897','5198a93d03c8aa','6b1ee79fb345c1','d7e88d9b878bd5','2a860bf48eebce','e1665b87674c7a','fab73bf6c1c98d','54075617d8cb66','1c642c2bea8109','6252c0dd141acc','47aae4bfbaa3da','1e2ab4cb1ad1ee','e0cf4f72bba005','dd38b14ca235bf','968848de7d1248','3ec02c158ba911','6e073787493a8f','357461737a20ec','629f215f40f79a','3be6ba1b6f22e3','bb81acbf45428a','8ca6724e07709d','6fac15595e25fb','ae417e35fd8f7b','8fb3f840131a3c','3e4fa8eb336a3f','290ab3e1e56189','f3da1659207a49','45ee13bc487af3','a8fac3bd3256c4','f177d3e0f444f4','ddd01a64718fd1','3e3b8df099680f','2dddd8e8c05263','a65c626a398437','0538ef5634fb11','cc3e0eb5657fdc',]);
+export const BACKLOG_1205_KEEP = new Set(['54075617d8cb66', '8fb3f840131a3c', '3be6ba1b6f22e3']);
+let sweepDone = false;
+export async function armyBacklog1205Once(api) {
+  if (sweepDone) return { skipped: true };
+  sweepDone = true;
+  return armyAutoResolve(api, { keepIds: BACKLOG_1205_KEEP, reviewedIds: BACKLOG_1205_REVIEWED });
+}
