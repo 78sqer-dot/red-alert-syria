@@ -69,12 +69,18 @@ function detectedSmugglingType(text) {
   const matches = SMUGGLING_GOODS.filter(([, words]) => words.some((w) => nt.includes(w))).map(([type]) => type);
   return matches.length === 1 ? matches[0] : null; // do not guess when a report names several contraband classes
 }
+// «مسيرة» (a march, no shadda) and «مسيّرة» (a drone, shadda) collapse to the same word once diacritics are stripped (post 1878: a popular
+// march in Busra al-Sham typed as a drone). A bare unmarked «مسيرة» with no drone context is a march, never a drone.
+export function marchNotDrone(text) {
+  const raw = String(text || '');
+  return /مسيرة/.test(raw) && !/مسيّرة|مسيّرات|مسيرات/.test(raw) && !/(طائر|تحليق|درون|استطلاع|مروحي|إسقاط|اسقاط|الطيران|الجو)/.test(raw);
+}
 /** which types' keywords appear in the (normalized) text */
 export function keywordTypes(text) {
   const nt = ' ' + N(text) + ' ';
   // words split by a space to dodge filters ("انفج ار", "لغ م"): long keywords are also looked for without spaces
   const tight = nt.replace(/\s+/g, '');
-  const protestMarch = /(?:مسيره|مسيرات) (?:شعبيه|احتجاجيه|تضامنيه|سلميه|حاشده|غضب)/.test(nt);
+  const protestMarch = /(?:مسيره|مسيرات) (?:شعبيه|احتجاجيه|تضامنيه|سلميه|حاشده|غضب)/.test(nt) || marchNotDrone(text);
   const found = Object.keys(KW_N).filter((k) => !(k === 'uav' && protestMarch) && KW_N[k].some((w) => has(nt, w) || (w.replace(/\s+/g, '').length >= 5 && tight.includes(w.replace(/\s+/g, '')))));
   const smuggling = detectedSmugglingType(text);
   return smuggling && !found.includes(smuggling) ? [...found, smuggling] : found;
@@ -793,6 +799,7 @@ export function refineType(type, text) {
   const evidenceText = labels.includes(N(firstLabel)) ? lines.slice(1).join('\n') : String(text || '');
   const primaryType = primarySourceType(evidenceText);
   if (primaryType) return primaryType;
+  if ((type === 'uav' || type === 'uav_strike') && marchNotDrone(evidenceText)) return 'protest';
   const nt = ' ' + N(evidenceText) + ' ';
   // A diplomatic or official statement with no field event in it is political, never a violent category (post 1841: "contact channels" read as clashes).
   if (STATEMENT_VIOLENT_TYPES.has(type) && STATEMENT_CUES.some((w) => nt.includes(N(w))) && !STATEMENT_VIOLENCE.some((w) => nt.includes(N(w)))) return 'political';
