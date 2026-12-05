@@ -33,7 +33,20 @@ function commonNounOnly(text,escaped){
  const rest=text.replace(phrase,' ');
  return rest!==text&&!occ.test(rest);
 }
+// A foreign capital/city name that is also a Syrian village (الدوحة in Latakia) is not the place when the text carries no Syrian
+// anchor (post 1861: "Doha Forum 2026" pinned to Doha village, Latakia). Applies to every type, political included.
+const FOREIGN_CITIES=['الدوحة','الرياض','جدة','مسقط','المنامة','الكويت','ابوظبي','دبي','عمان','القاهرة','بغداد','طهران','انقره','اسطنبول','باريس','جنيف','بروكسل','برلين','لندن','موسكو','واشنطن','نيويورك','مدريد','روما','فيينا','اوسلو'];
+const SYRIA_ANCHORS=['سوريا','سورية','دمشق','حلب','حمص','حماه','اللاذقيه','طرطوس','ادلب','درعا','السويداء','القنيطره','دير الزور','الرقه','الحسكه','ريف','قريه','بلده','محافظه'];
+export function foreignCityPlaceDraft(d){
+ const loc=d?.loc||d?.place||d?.location;const raw=N(loc?.name_ar||'');if(!raw)return false;
+ const name=raw.replace(/^ال/u,'');
+ if(!FOREIGN_CITIES.some(c=>N(c).replace(/^ال/u,'')===name))return false;
+ const text=N(d.sourceText||d.meta?.sourceText||d.details||d.description||d.headline||'');
+ return !SYRIA_ANCHORS.some(a=>text.includes(N(a)));
+}
+export const FOREIGN_CITY_REASON='foreign-city-not-syrian-place';
 export function roadOnlyLocalityDraft(d){
+ if(foreignCityPlaceDraft(d))return true;
  if(!d?.type||['road','political','air_movement','civil_plane','weather'].includes(d.type))return false;
  const loc=d.loc||d.place||d.location;const name=N(loc?.name_ar||'');if(!name)return false;
  const text=N(d.sourceText||d.meta?.sourceText||d.details||d.description||d.headline||'');
