@@ -44,9 +44,20 @@ export function foreignCityPlaceDraft(d){
  const text=N(d.sourceText||d.meta?.sourceText||d.details||d.description||d.headline||'');
  return !SYRIA_ANCHORS.some(a=>text.includes(N(a)));
 }
+// A claim about a place outside the pinned city is not an incident at the pin (post 1869: Israeli army on gunmen in the Golan,
+// pinned on Damascus because Damascus appeared as a diplomatic actor). Golan text needs a Quneitra pin; claims about other
+// countries' territory (south Lebanon, Gaza, West Bank, Galilee) never get a Syrian pin.
+const OUTSIDE_MARKERS=[{m:['الجولان'],gov:'القنيطره'},{m:['جنوب لبنان','قطاع غزه','الضفه الغربيه','الجليل'],gov:null}];
+export function outsidePinClaimDraft(d){
+ const loc=d?.loc||d?.place||d?.location;if(!loc||!(loc.name_ar||loc.governorate_ar))return false;
+ const text=N(d.sourceText||d.meta?.sourceText||d.details||d.description||d.headline||'');
+ const gov=N(loc.governorate_ar||'');
+ return OUTSIDE_MARKERS.some(o=>o.m.some(w=>text.includes(N(w)))&&(o.gov===null||gov!==N(o.gov)));
+}
+export const OUTSIDE_PIN_REASON='claim-outside-pinned-place';
 export const FOREIGN_CITY_REASON='foreign-city-not-syrian-place';
 export function roadOnlyLocalityDraft(d){
- if(foreignCityPlaceDraft(d))return true;
+ if(foreignCityPlaceDraft(d)||outsidePinClaimDraft(d))return true;
  if(!d?.type||['road','political','air_movement','civil_plane','weather'].includes(d.type))return false;
  const loc=d.loc||d.place||d.location;const name=N(loc?.name_ar||'');if(!name)return false;
  const text=N(d.sourceText||d.meta?.sourceText||d.details||d.description||d.headline||'');
