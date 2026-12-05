@@ -4135,7 +4135,7 @@ export async function ownerChannelFixes1201Once(api){
  out.title1786=await correctTitleTail({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1786});
  out.dupsum1794=await removeDuplicateSummary({...base,post:1794,keep:1793});
  out.promoFix1204=await fixPromoTexts20261204Once(base);
- out.march1878=await removeWrongCategoryPost({...base,post:1878,marker:['مسيرة شعبية','بصرى'],reason:'march-typed-as-drone'});
+ out.march1878=await removeWrongCategoryPost({...base,post:1878,marker:['بصرى'],reason:'march-typed-as-drone'});
  out.bundle1869=await removeWrongCategoryPost({...base,post:1869,marker:['مقتل 6 مسلحين','دبلوماسياً'],reason:'mixed-bundle-golan-claim-diplomatic-move'});
  out.dup1866=await removeDuplicatePostLenient({...base,post:1866,keep:1865,marker:['مشبوهة']});
  out.dup1863=await removeDuplicatePostLenient({...base,post:1863,keep:1856,marker:['الطائرات']});
