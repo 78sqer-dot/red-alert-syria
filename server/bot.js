@@ -20,7 +20,7 @@ import {runImage1660Repair,image1660NeedsInspection} from './image-1660-repair.j
 import { runStatement1658Correction } from './statement-1658-correction.js';
 import { finalizeConfirmedPrivatePublication } from './private-publication-cleanup.js';
 import {newsIncidentLocations,assertNewsLanguageCopy} from './news-incident-location.js';
-import {correctDamascusLocality,removeDuplicatePost,removeWrongCategoryPost,cleanScraperJunkPosts,correctHamaCity,correctTitleTail,removeDuplicateSummary,trimClippedPost,correctForeignCountryPlace,restoreClippedPost} from './owner-fixes-1201.js';
+import {correctDamascusLocality,removeDuplicatePost,removeDuplicatePostLenient,removeWrongCategoryPost,cleanScraperJunkPosts,correctHamaCity,correctTitleTail,removeDuplicateSummary,trimClippedPost,correctForeignCountryPlace,restoreClippedPost} from './owner-fixes-1201.js';
 import {fixPromoTexts20261204Once} from './channel-schedule.js';
 import { ensureDraftCardLocation, ensureBuiltAlertLocation, MissingCardLocationError, LOCATION_TEXT_CONFLICT_REASON } from './publish-location-guard.js';
 import { rojCorrectionCandidate, ROJ_CORRECTION_KEY, mineCorrectionCandidate, MINE_CORRECTION_KEY } from './roj-photo-correction.js';
@@ -4135,7 +4135,7 @@ export async function ownerChannelFixes1201Once(api){
  out.title1786=await correctTitleTail({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1786});
  out.dupsum1794=await removeDuplicateSummary({...base,post:1794,keep:1793});
  out.promoFix1204=await fixPromoTexts20261204Once(base);
- out.dup1863=await removeDuplicatePost({...base,post:1863,keep:1856,marker:['الطائرات','احتفالات عيد التحرير']});
+ out.dup1863=await removeDuplicatePostLenient({...base,post:1863,keep:1856,marker:['الطائرات']});
  out.foreign1861=await removeWrongCategoryPost({...base,post:1861,marker:['منتدى الدوحة'],reason:'foreign-city-doha-forum'});
  out.bundle1860=await removeWrongCategoryPost({...base,post:1860,marker:['مسلحين','قنوات تواصل'],reason:'mixed-bundle-shelling-statement'});
  out.weekly1849=await deletePlainPostOnce({store,api,channel:config.channel,key:'owner-delete-weekly-1849-2026-12-04',post:1849});

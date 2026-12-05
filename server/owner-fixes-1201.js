@@ -252,3 +252,24 @@ export async function restoreClippedPost({store,api,channel,caption,keyboard,pos
   m.state='edit-unverified';m.error=String(e.description||e.message).slice(0,120);store.persist();await store.flushBackup(true);return{state:'edit-unverified'};
  }
 }
+
+
+// Owner standing order (duplicates deleted directly). Lenient variant for a duplicate whose original may already be pruned
+// from the store (removeDuplicatePost needs both records): exact post number, the text markers must match whichever of the
+// alert/draft still exists, at least one must exist, and the duplicate is recorded before the channel delete.
+export async function removeDuplicatePostLenient({store,api,channel,post,keep,marker}){
+ const key=`duplicate-lenient-${post}-of-${keep}`;
+ if(!store.backup||store._backupWritesPaused)return{state:'waiting-backup'};
+ if(store.state.maint?.[key]?.state==='done')return{state:'done'};
+ const a=byPost(store,post),d=draftOf(store,post);
+ const has=x=>marker.every(m=>String(x?.meta?.sourceText||x?.sourceText||x?.description||x?.headline||'').includes(m));
+ if((!a&&!d)||(a&&!has(a))||(d&&!has(d)))return{state:'exact-post-conflict',post,hasAlert:!!a,hasDraft:!!d};
+ const durable=async()=>{store.persist();return !!await store.flushBackup(true);};
+ const m=(store.state.maint||={})[key]||={state:'claimed',at:Date.now(),post,keep,removed:a?.id};
+ if(d){d.status='duplicate';d.duplicateOf=d.duplicateOf||`channel-post-${keep}`;d.duplicateMarkedAt||=Date.now();d.undone||=Date.now();d.editorialDuplicateReason='owner-ordered-duplicate-removal-same-story';d.dayAutoAt=null;}
+ if(!await durable())return{state:'claim-backup-unverified'};
+ try{if(await api.deleteMessage(channel,post)!==true)return{state:'channel-deletion-unverified'};}catch(e){if(!/message to delete not found/i.test(String(e.description||e.message)))return{state:'channel-deletion-unverified'};}
+ m.channelDeletedAt=Date.now();
+ if(a){store.deleteAlert(a.id);store.state.news.alerts=(store.state.news.alerts||[]).filter(x=>x.id!==a.id);}
+ m.state='done';return{state:await durable()?'done':'final-backup-unverified',post,keep};
+}
