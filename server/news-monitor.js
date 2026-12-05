@@ -2237,6 +2237,15 @@ export function checkpointSourcePosts(n, src, posts) {
   return posts.filter((post) => post.id > last);
 }
 
+// Owner-approved slowdown (WhatsApp "أي بطئ", 2026-12-05 12:25) to save Render bandwidth: five general news feeds are read every
+// 3 minutes instead of every minute. Road/crossing feeds and every other source keep the 60 s cadence.
+export const SLOW_FEEDS = new Set(['enabbaladi', 'qasiounar1', 'abomosaabsharkea', 'syriancoast24', 'sweidagov1']);
+export const SLOW_FEED_GAP_MS = 175_000;
+export function dueForPoll(u, now, lastAt) {
+  const k = String(u || '').toLowerCase();
+  return !SLOW_FEEDS.has(k) || !lastAt[k] || now - lastAt[k] >= SLOW_FEED_GAP_MS;
+}
+const slowFeedLast = {};
 async function pollOnce() {
   if (!recoveryReady()) return;
   const n = newsState();
@@ -2246,6 +2255,8 @@ async function pollOnce() {
   const fresh = [];
   for (const src of n.sources.filter((s) => s.on)) {
     if (R.stopped) return;
+    if (!dueForPoll(src.u, Date.now(), slowFeedLast)) continue;
+    if (SLOW_FEEDS.has(String(src.u).toLowerCase())) slowFeedLast[String(src.u).toLowerCase()] = Date.now();
     try {
       const last = n.last[src.u];
       const r = await fetchChannel(src.u, { ...(last == null ? {} : { afterId: last }) });

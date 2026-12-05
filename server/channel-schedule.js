@@ -84,6 +84,28 @@ export async function seedMapIntroText20261201Once(store, { date = '2026-12-01',
 // verse slot and sets that day's verse text only; the rotating list stays
 // unapproved, so a day without a seed is skipped, never invented.
 export const VERSE_2026_12_01 = 'فَٱذْكُرُونِىٓ أَذْكُرْكُمْ وَٱشْكُرُوا۟ لِى وَلَا تَكْفُرُونِ';
+// Dec 5 owner-approved promo texts, verbatim (relayed by the parent from the attached files). Seeds set each slot's text
+// unconditionally for that Damascus date. The map intro is a late slot at 17:30 (notBefore), taken only if not already posted.
+export const FEATURE_TEXT_2026_12_05 = "🔴 Red Alert Syria 🔴\n\n💱 الأسعار على الخريطة\n\nصفحة الأسعار على خريطة Red Alert Syria فيها نشرة اليوم بسعر الدولار واليورو والتركية، مع تاريخ النشرة ووقت آخر تحقق.\n\nافتحها لما تحتاج رقماً سريعاً.\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/#prices\n\nالقناة https://t.me/Red_Alert_Syria";
+export const JOBS_TEXT_2026_12_05 = "🔴 Red Alert Syria 🔴\n\n💼 وظائف وخدمات\n\nقبل ما تسأل بالمجموعات، ارجع لقسم الوظائف والخدمات على خريطة Red Alert Syria. الإعلانات المنشورة مجمّعة هناك بمكان واحد.\n\nمرّ عليه وشوف إذا في شي يناسبك.\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/\n\nالقناة https://t.me/Red_Alert_Syria";
+export const MAPINTRO_TEXT_2026_12_05 = "🔴 Red Alert Syria 🔴\n\n🗺️ الخريطة\n\nخريطة Red Alert Syria تعرض كل خبر على مكانه، وتفتح منها تفاصيل الخبر مباشرة. اختر الخبر على الخريطة وشوف مكانه بدل ما تقرأ الاسم بس.\n\nجرّبها وقت ما بدك.\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/\n\nالقناة https://t.me/Red_Alert_Syria";
+export async function seedPromoTexts20261205Once(store, { nowMs = Date.now() } = {}) {
+  const key = 'seed-promo-texts-2026-12-05', date = '2026-12-05';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (damascusClock(nowMs).date !== date) return { skipped: true, reason: 'not the seeded date' };
+  const s = scheduleState(store);
+  // a slot skipped for lack of text (map-intro at 11:00) is not taken: clear that record so the late slot can run
+  if (s.days[date]?.['map-intro']?.status === 'skipped-no-text') delete s.days[date]['map-intro'];
+  const taken = (k) => !!s.days[date]?.[k];
+  const slots = [];
+  if (!taken('feature')) { s.pending.feature = FEATURE_TEXT_2026_12_05; s.enabled.feature = true; slots.push('feature'); }
+  if (!taken('jobs')) { s.pending.jobs = JOBS_TEXT_2026_12_05; s.enabled.jobs = true; slots.push('jobs'); }
+  if (!taken('map-intro')) { s.pending['map-intro'] = MAPINTRO_TEXT_2026_12_05; s.enabled['map-intro'] = true; (s.notBefore ||= {})['map-intro'] = { date, minutes: 17 * 60 + 30 }; slots.push('map-intro'); }
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), slots } };
+  await saveState(store);
+  return { ok: true, slots };
+}
+
 export async function seedVerseOnce(store, { date, text, nowMs = Date.now() }) {
   const key = `seed-verse-${date}`;
   if (store.state.maint?.[key]?.done) return { skipped: true };
@@ -254,7 +276,9 @@ export function createChannelSchedule({ store, getApi, channel, now = Date.now, 
       for (const slot of SCHEDULE_SLOTS) {
         if (!s.enabled[slot.key]) continue;
         const due = slot.hour * 60 + slot.minute;
-        const late = s.lateOk?.[slot.key] === c.date && c.minutes < 21 * 60;
+        const nb = s.notBefore?.[slot.key];
+        if (nb?.date === c.date && c.minutes < nb.minutes) continue; // timed late slot: not before its time
+        const late = (s.lateOk?.[slot.key] === c.date || nb?.date === c.date) && c.minutes < 21 * 60;
         if (c.minutes < due || (c.minutes >= due + CATCH_UP_MIN && !late)) continue;
         if (s.days[c.date]?.[slot.key]) continue;
         const text = slotText(slot, s);
