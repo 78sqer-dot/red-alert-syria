@@ -4135,6 +4135,7 @@ export async function ownerChannelFixes1201Once(api){
  out.title1786=await correctTitleTail({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1786});
  out.dupsum1794=await removeDuplicateSummary({...base,post:1794,keep:1793});
  out.promoFix1204=await fixPromoTexts20261204Once(base);
+ out.dup1866=await removeDuplicatePostLenient({...base,post:1866,keep:1865,marker:['مشبوهة']});
  out.dup1863=await removeDuplicatePostLenient({...base,post:1863,keep:1856,marker:['الطائرات']});
  out.foreign1861=await removeWrongCategoryPost({...base,post:1861,marker:['منتدى الدوحة'],reason:'foreign-city-doha-forum'});
  out.bundle1860=await removeWrongCategoryPost({...base,post:1860,marker:['مسلحين','قنوات تواصل'],reason:'mixed-bundle-shelling-statement'});
