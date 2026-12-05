@@ -685,6 +685,12 @@ async function start() {
       catch (error) { console.error('[private-review-recovery] inspection required', error?.message || error); }
     };
     setTimeout(runPrivateReviewRecovery, 45000).unref();
+    setTimeout(()=>{try{
+      const now=Date.now(),by=(a,f)=>a.reduce((m,x)=>{const k=f(x);m[k]=(m[k]||0)+1;return m;},{});
+      const reps=store.reportsList(),dr=Object.values(store.state.news?.drafts||{}).filter(d=>d&&!d.test&&d.status==='pending');
+      const age=t=>{const h=(now-(t||now))/3600e3;return h<6?'<6h':h<24?'<24h':h<72?'<3d':'>=3d'};
+      console.log('[pending-diag]',JSON.stringify({reports:reps.length,reportAge:by(reps,([,r])=>age(r.created)),reportCat:by(reps,([,r])=>r.draft?.category||r.draft?.type||'?'),drafts:dr.length,held:dr.filter(d=>d.editorialHold).length,draftAge:by(dr,d=>age(d.created)),holdReason:by(dr,d=>d.editorialHold?.reason||d.editorialHoldReason||(d.editorialHold?String(d.editorialHold).slice(0,40):'none')),draftCat:by(dr,d=>d.category||d.draft?.category||'?'),sample:dr.slice(0,5).map(d=>Object.keys(d).slice(0,25).join(','))}));
+    }catch(e){console.log('[pending-diag] err',e.message)}},70000).unref();
     let ownerFixes1201Attempts=0;
     const runOwnerFixes1201 = async () => {
       if (store._backupWritesPaused) { setTimeout(runOwnerFixes1201, 5000).unref(); return; }
