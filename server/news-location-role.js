@@ -54,10 +54,20 @@ export function outsidePinClaimDraft(d){
  const gov=N(loc.governorate_ar||'');
  return OUTSIDE_MARKERS.some(o=>o.m.some(w=>text.includes(N(w)))&&(o.gov===null||gov!==N(o.gov)));
 }
+// A statement made at a forum/conference/summit in a foreign city (post 1880: al-Sharaa at the Doha Forum, pinned on Damascus
+// because the text names Damascus) is not a Syrian field event and takes no Syrian pin.
+const EVENT_WORDS=['منتدى','مؤتمر','قمة','ندوة','هامش'];
+export function abroadStatementDraft(d){
+ const loc=d?.loc||d?.place||d?.location;if(!loc||!(loc.name_ar||loc.governorate_ar))return false;
+ if(FOREIGN_CITIES.some(c=>N(c).replace(/^ال/u,'')===N(loc.name_ar||'').replace(/^ال/u,'')))return false; // foreignCityPlaceDraft owns that
+ const text=' '+N(d.sourceText||d.meta?.sourceText||d.details||d.description||d.headline||'')+' ';
+ if(!EVENT_WORDS.some(w=>text.includes(N(w))))return false;
+ return FOREIGN_CITIES.some(c=>{const n=N(c);return text.includes(' '+n+' ')||text.includes(' ب'+n+' ')||text.includes(' ال'+n.replace(/^ال/u,'')+' ');});
+}
 export const OUTSIDE_PIN_REASON='claim-outside-pinned-place';
 export const FOREIGN_CITY_REASON='foreign-city-not-syrian-place';
 export function roadOnlyLocalityDraft(d){
- if(foreignCityPlaceDraft(d)||outsidePinClaimDraft(d))return true;
+ if(foreignCityPlaceDraft(d)||outsidePinClaimDraft(d)||abroadStatementDraft(d))return true;
  if(!d?.type||['road','political','air_movement','civil_plane','weather'].includes(d.type))return false;
  const loc=d.loc||d.place||d.location;const name=N(loc?.name_ar||'');if(!name)return false;
  const text=N(d.sourceText||d.meta?.sourceText||d.details||d.description||d.headline||'');
