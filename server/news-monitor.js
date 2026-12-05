@@ -266,7 +266,7 @@ export function isSeismicBulletin(text) {
 // An item that bundles a field event with an official/diplomatic statement is two stories in one pin (post 1860: shelling +
 // "6 gunmen killed" + foreign ministry channels; same pattern as 1841). Such items are not published; a statement that only
 // reacts to the violence (condemns, denounces, responds) is a single political story and stays.
-const BUNDLE_CUES = ['مصدر دبلوماسي', 'مصادر دبلوماسية', 'مصدر رسمي', 'وزارة الخارجية', 'الخارجية السورية', 'الخارجية', 'قنوات اتصال', 'قنوات تواصل', 'بيان رسمي', 'مصدر حكومي'];
+const BUNDLE_CUES = ['مصدر دبلوماسي', 'مصادر دبلوماسية', 'مصدر رسمي', 'وزارة الخارجية', 'الخارجية السورية', 'الخارجية', 'قنوات اتصال', 'قنوات تواصل', 'بيان رسمي', 'مصدر حكومي', 'دبلوماسي', 'دبلوماسيا', 'دبلوماسية', 'احتواء الموقف', 'احتواء التصعيد', 'احتواء الازمة'];
 const BUNDLE_VIOLENCE = ['قصف', 'اطلاق نار', 'هجوم', 'انفجار', 'تفجير', 'مقتل', 'استهداف', 'غارة', 'غارات', 'اشتباك', 'توغل', 'اقتحام', 'كمين'];
 const BUNDLE_REACTION = ['تدين', 'تستنكر', 'تندد', 'ادانه', 'استنكار', 'تنديد', 'ردا على', 'تعليقا على', 'ردا'];
 export function isMixedBundle(text) {
