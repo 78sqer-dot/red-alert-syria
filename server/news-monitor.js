@@ -263,6 +263,16 @@ export function isSeismicBulletin(text) {
   const t = N(text);
   return /ريختر/.test(t) || (/(زلزال|هزه ارضيه)/.test(t) && /(عمق|درجه|بقوه)/.test(t) && /[\d٠-٩]/.test(t));
 }
+// An item that bundles a field event with an official/diplomatic statement is two stories in one pin (post 1860: shelling +
+// "6 gunmen killed" + foreign ministry channels; same pattern as 1841). Such items are not published; a statement that only
+// reacts to the violence (condemns, denounces, responds) is a single political story and stays.
+const BUNDLE_CUES = ['مصدر دبلوماسي', 'مصادر دبلوماسية', 'مصدر رسمي', 'وزارة الخارجية', 'الخارجية السورية', 'الخارجية', 'قنوات اتصال', 'قنوات تواصل', 'بيان رسمي', 'مصدر حكومي'];
+const BUNDLE_VIOLENCE = ['قصف', 'اطلاق نار', 'هجوم', 'انفجار', 'تفجير', 'مقتل', 'استهداف', 'غارة', 'غارات', 'اشتباك', 'توغل', 'اقتحام', 'كمين'];
+const BUNDLE_REACTION = ['تدين', 'تستنكر', 'تندد', 'ادانه', 'استنكار', 'تنديد', 'ردا على', 'تعليقا على', 'ردا'];
+export function isMixedBundle(text) {
+  const t = N(text);
+  return BUNDLE_CUES.some((w) => t.includes(N(w))) && BUNDLE_VIOLENCE.some((w) => t.includes(N(w))) && !BUNDLE_REACTION.some((w) => t.includes(N(w)));
+}
 const save = (soon = true) => store.persist({ backupSoon: soon });
 
 // A manual cross-check for human-submitted reports. This is deliberately a source
@@ -1984,6 +1994,7 @@ async function handleResult(it, r, known, pmap) {
   if (r.type === 'weather' && !weatherWarningInfo(it.text)) { note(it, 'not an explicit actionable weather warning'); return; }
   // Seismology bulletins belong to the quake feed. A news draft of one was once typed as a drone overflight (post 1824), so they never become news drafts.
   if (isSeismicBulletin(it.text)) { note(it, 'seismology bulletin: quake feed owns it'); return; }
+  if (isMixedBundle(it.text)) { note(it, 'field event bundled with an official statement: two stories in one item'); return; }
   // the AI linked it to a known incident / an earlier post of this batch
   let target = null;
   const m = String(r.same_as || '').trim().match(/^([EP])(\d+)$/i);
