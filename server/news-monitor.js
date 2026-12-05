@@ -475,7 +475,7 @@ function editorialGate(d) {
   const reviewedRaqqa=d?.id==='e539b9811e' && d.ownerSourceReportRelease?.policy===SOURCE_REPORT_POLICY && d.headline==='تقرير محلي: شرطة غربي الرقة تلقي القبض على مشتبه به في مقتل طفل طعناً بسكين';
   const rawSource = String((reviewedRaqqa ? d.headline : '') || d?.sourceText || d?.body || '').trim();
   const rawHeadline = String(d?.headline || '').trim();
-  if (d?.possibleDuplicateOf || (d?.type==='accident' && knownEvents(12).some(k=>k.draftId!==d.id && routeAccidentReview({type:d.type,ts:d.ts||d.created,headline:d.headline,text:d.sourceText,geo:geoOf(locsOf(d.loc,d.extra))},k)))) return fail('cross-location-accident-review');
+  if (d?.possibleDuplicateOf || (d?.type==='accident' && knownEvents(24).some(k=>k.draftId!==d.id && routeAccidentReview({type:d.type,ts:d.ts||d.created,headline:d.headline,text:d.sourceText,geo:geoOf(locsOf(d.loc,d.extra))},k)))) return fail('cross-location-accident-review');
   if (publicDraftCopyIssue(d)) return fail('private-editorial-copy-not-public');
   const source = editorialNorm(rawSource.replace(/https?:\/\/\S+|www\.\S+|t\.me\/\S+/gi, ' '));
   const headline = editorialNorm(rawHeadline);
@@ -621,7 +621,7 @@ const whereOf = (locs) => (locs.length ? locs.map((l) => [l.name_ar, l.scope !==
 const AIR = new Set(['uav', 'warplane', 'helicopter', 'missile']);
 const STRIKE = new Set(['attack', 'artillery', 'airstrike', 'explosion']);
 const CIVIL = new Set(['civil', 'accident', 'fire', 'civil_plane', 'explosion']);
-const WINDOW_MIN = { uav: 120, uav_strike: 120, warplane: 120, helicopter: 120, airstrike: 180, missile: 180, attack: 360, assassination: 360, artillery: 360, explosion: 360, civil: 360, accident: 360, fire: 360, civil_plane: 240, protest: 480, breaking: 360, weather: 720 };
+const WINDOW_MIN = { uav: 120, uav_strike: 120, warplane: 120, helicopter: 120, airstrike: 180, missile: 180, attack: 360, assassination: 360, artillery: 360, explosion: 360, civil: 360, accident: 360, fire: 360, civil_plane: 240, protest: 480, breaking: 360, weather: 720, political: 1440 };
 const sameFamily = (a, b) => a === b || (AIR.has(a) && AIR.has(b)) || (STRIKE.has(a) && STRIKE.has(b)) || ((a === 'civil' || b === 'civil') && CIVIL.has(a) && CIVIL.has(b));
 // Canonical token form: glued prepositions are orthography, not content —
 // «بالحسكة» and «الحسكة» are the same token, «بمدينة» is «مدينة» (a single
@@ -749,7 +749,7 @@ export function sameIncident(c, k) {
   return (bothKnownAndNear && sim >= 0.2) || (locationMissing && sim >= 0.85);
 }
 /** every incident we already know of, newest first: drafts (any status), published alerts, pending human reports */
-function knownEvents(hours = 12) {
+function knownEvents(hours = 24) {
   const n = newsState();
   const since = Date.now() - hours * H_MS;
   const out = [];
@@ -1114,7 +1114,7 @@ function channelPublishedDuplicateDraft(d) {
     headline: d.headline, text: [d.headline, d.sourceText || ''].join('\n'),
     where: whereOf(locsOf(d.loc, d.extra)), geo: geoOf(locsOf(d.loc, d.extra)),
   };
-  return knownEvents(12).find((known) => {
+  return knownEvents(24).find((known) => {
     if (known.draftId === d.id || !known.alertId || !sameIncident(candidate, known)) return false;
     const alert = store.getAlert(known.alertId);
     if (!alert?.channel_message_id) return false;
@@ -1155,7 +1155,7 @@ function knownDuplicateDraft(d, { publishedOnly = false } = {}) {
     headline: d.headline, text: [d.headline, d.sourceText || ''].join('\n'),
     where: whereOf(locsOf(d.loc, d.extra)), geo: geoOf(locsOf(d.loc, d.extra)),
   };
-  return knownEvents(12).find((known) => known.draftId !== d.id && (!publishedOnly || known.kind === 'alert' || known.status === 'published') && sameIncident(candidate, known)) || null;
+  return knownEvents(24).find((known) => known.draftId !== d.id && (!publishedOnly || known.kind === 'alert' || known.status === 'published') && sameIncident(candidate, known)) || null;
 }
 
 // Held-duplicate sweep (owner order 2026-11-30): the one-event rule
@@ -2141,7 +2141,7 @@ async function processQueue() {
     if (!batch.length) return;
     batch.forEach((it, k) => { it.i = k + 1; });
     // Keep the complete in-window event set for deterministic local matching; only cap the AI context.
-    const known = knownEvents(12);
+    const known = knownEvents(24);
     const key = NEWS_CFG.aiKey();
     let results = null;
     let aiAttemptFailed = false;
