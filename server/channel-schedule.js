@@ -106,6 +106,26 @@ export async function seedPromoTexts20261205Once(store, { nowMs = Date.now() } =
   return { ok: true, slots };
 }
 
+// Dec 6 promos, exact texts relayed by the parent from /downloads/promo-2026-12-06-*.txt. Owner approval: WhatsApp "نعم" at 17:47:18
+// Beirut Dec 6, replying to the 15:22:49 question about today's promos. Dec 6 only, not a standing waiver. Tags = the feature slot,
+// published late right away; jobs = 20:00 Damascus (notBefore), late send allowed until 21:00.
+export const FEATURE_TEXT_2026_12_06 = "🔴 Red Alert Syria 🔴\n\n🏷️ شو معنى \"منسوب إلى المصدر\"؟\n\nكل خبر على خريطة Red Alert Syria عليه وسم يبيّن حالته. \"منسوب إلى المصدر\" يعني أن الخبر منقول عن جهة معلنة وليس مؤكداً من طرفنا.\n\nافتح أي خبر على الخريطة وشوف وسمه.\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/\n\nالقناة https://t.me/Red_Alert_Syria";
+export const JOBS_TEXT_2026_12_06 = "🔴 Red Alert Syria 🔴\n\n💼 فرصة عمل أو خدمة؟\n\nفي قسم للوظائف والخدمات على خريطة Red Alert Syria، وإعلاناته مجمّعة بمكان واحد. افتح القسم وقت ما فضيت وشوف الجديد.\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/\n\nالقناة https://t.me/Red_Alert_Syria";
+export async function seedPromoTexts20261206Once(store, { nowMs = Date.now() } = {}) {
+  const key = 'seed-promo-texts-2026-12-06', date = '2026-12-06';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (damascusClock(nowMs).date !== date) return { skipped: true, reason: 'not the seeded date' };
+  const s = scheduleState(store);
+  for (const k of ['feature', 'jobs']) if (s.days[date]?.[k]?.status === 'skipped-no-text') delete s.days[date][k];
+  const taken = (k) => !!s.days[date]?.[k];
+  const slots = [];
+  if (!taken('feature')) { s.pending.feature = FEATURE_TEXT_2026_12_06; s.enabled.feature = true; (s.lateOk ||= {}).feature = date; slots.push('feature'); }
+  if (!taken('jobs')) { s.pending.jobs = JOBS_TEXT_2026_12_06; s.enabled.jobs = true; (s.notBefore ||= {}).jobs = { date, minutes: 20 * 60 }; slots.push('jobs'); }
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), slots } };
+  await saveState(store);
+  return { ok: true, slots };
+}
+
 export async function seedVerseOnce(store, { date, text, nowMs = Date.now() }) {
   const key = `seed-verse-${date}`;
   if (store.state.maint?.[key]?.done) return { skipped: true };
