@@ -20,3 +20,11 @@ test('leader speech on 1974 / withdrawal with Damascus only as metonym takes no 
  assert.equal(unvenuedStatementDraft({sourceText:'الرئيس الشرع يؤكد خلال لقاء في دمشق تمسك سوريا باتفاق 1974',loc}),false);
  assert.equal(unvenuedStatementDraft({sourceText:'قصف على حي في دمشق',loc}),false);
 });
+test('الإدارة in إدارة مكافحة المخدرات is not a place',async()=>{
+ const m=await import('../server/news-location-role.js');
+ const N=s=>s;
+ const d={type:'smuggling',sourceText:'إدارة مكافحة المخدرات: القبض على 3 متورطين بتهريب المخدرات من لبنان إلى سوريا',loc:{name_ar:'الإدارة',governorate_ar:'ريف دمشق'}};
+ assert.equal(m.roadOnlyLocalityDraft(d),true);
+ const ok={type:'smuggling',sourceText:'ضبط مخدرات في بلدة الإدارة بريف دمشق',loc:{name_ar:'الإدارة',governorate_ar:'ريف دمشق'}};
+ assert.equal(m.roadOnlyLocalityDraft(ok),false);
+});

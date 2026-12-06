@@ -30,7 +30,10 @@ function commonNounOnly(text,escaped){
  const occ=new RegExp('(?:^|[^\\p{L}])(?:ال)?'+escaped+'(?=$|[^\\p{L}])','u');
  if(!occ.test(text))return false;
  const phrase=/(?:فتح )?قنوات (?:اتصال|تواصل|دبلوماسيه|حوار|تنسيق|رسميه)/gu;
- const rest=text.replace(phrase,' ');
+ // «إدارة مكافحة المخدرات» / «الإدارة الذاتية»: the word «الإدارة» is an office, not the Rif Dimashq locality (post 1893),
+ // unless the text introduces it as a place (بلدة / قرية / منطقة / حي الإدارة).
+ const office=/(?<!(?:بلده|قريه|منطقه|حي) )(?<![\p{L}])(?:ال)?اداره(?![\p{L}])/gu;
+ const rest=(escaped==='اداره'?text.replace(office,' '):text).replace(phrase,' ');
  return rest!==text&&!occ.test(rest);
 }
 // A foreign capital/city name that is also a Syrian village (الدوحة in Latakia) is not the place when the text carries no Syrian

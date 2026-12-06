@@ -4135,6 +4135,7 @@ export async function ownerChannelFixes1201Once(api){
  out.title1786=await correctTitleTail({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1786});
  out.dupsum1794=await removeDuplicateSummary({...base,post:1794,keep:1793});
  out.promoFix1204=await fixPromoTexts20261204Once(base);
+ out.place1893=await removeWrongCategoryPost({...base,post:1893,marker:[''],reason:'office-word-read-as-place-idarah'});
  out.dupAbroad1884=await removeWrongCategoryPost({...base,post:1884,marker:[''],reason:'doha-statement-repeat-pinned-damascus'});
  out.abroad1880=await removeWrongCategoryPost({...base,post:1880,marker:['الدوحة'],reason:'statement-abroad-doha-forum'});
  out.march1878=await removeWrongCategoryPost({...base,post:1878,marker:['بصرى'],reason:'march-typed-as-drone'});
