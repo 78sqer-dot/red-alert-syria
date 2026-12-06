@@ -791,7 +791,8 @@ const STATEMENT_CUES = ['مصدر دبلوماسي', 'مصادر دبلوماس�
 const STATEMENT_VIOLENCE = ['اشتباك', 'قصف', 'اطلاق نار', 'إطلاق نار', 'هجوم', 'انفجار', 'تفجير', 'مقتل', 'قتل', 'إصابة', 'اصابة', 'أصيب', 'استهداف', 'غارة', 'غارات', 'صاروخ', 'مسيرة', 'مسيّرة', 'اعتقال', 'اختطاف', 'كمين', 'استشهاد', 'توغل', 'اقتحام'];
 export function reenactmentNotArrest(text) {
   const nt = ' ' + N(text) + ' ';
-  return /(?:اعاده|اعادة|يعيدون|يعيد|اعادوا|اعادت)\s+تمثيل/.test(nt) && !ARREST_W.concat(RX(["يوقف", "القبض", "القاء القبض", "ضبط"])).some((w) => nt.includes(w));
+  const cue = /(?:اعاده|اعادة|يعيدون|يعيد|اعادوا|اعادت)\s+تمثيل/.test(nt) || /(?:يكشف|كشف|كشفت|تكشف|توضح|وضح|اوضح|اوضحت|يوضح)\s+(?:ال)?ملابسات/.test(nt);
+  return cue && !ARREST_W.concat(RX(["يوقف", "القبض", "القاء القبض", "ضبط"])).some((w) => nt.includes(w));
 }
 export function refineType(type, text) {
   // The classifier sometimes puts only its selected button name in the generated
