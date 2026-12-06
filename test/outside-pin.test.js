@@ -13,3 +13,10 @@ test('statement at a foreign forum takes no Syrian pin',async()=>{
  assert.equal(abroadStatementDraft({sourceText:'قصف على حي في دمشق',loc:{name_ar:'دمشق',governorate_ar:'دمشق'}}),false);
  assert.equal(abroadStatementDraft({sourceText:'مؤتمر صحفي في دمشق للوزير',loc:{name_ar:'دمشق',governorate_ar:'دمشق'}}),false);
 });
+test('leader speech on 1974 / withdrawal with Damascus only as metonym takes no Damascus pin',async()=>{
+ const {unvenuedStatementDraft}=await import('../server/news-location-role.js');
+ const loc={name_ar:'دمشق',governorate_ar:'دمشق'};
+ assert.equal(unvenuedStatementDraft({sourceText:'الرئيس السوري أحمد الشرع يؤكد تمسك دمشق باتفاق عام 1974 والانسحاب الإسرائيلي كشرط لأي اتفاق.',loc}),true);
+ assert.equal(unvenuedStatementDraft({sourceText:'الرئيس الشرع يؤكد خلال لقاء في دمشق تمسك سوريا باتفاق 1974',loc}),false);
+ assert.equal(unvenuedStatementDraft({sourceText:'قصف على حي في دمشق',loc}),false);
+});

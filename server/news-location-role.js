@@ -64,10 +64,22 @@ export function abroadStatementDraft(d){
  if(!EVENT_WORDS.some(w=>text.includes(N(w))))return false;
  return FOREIGN_CITIES.some(c=>{const n=N(c);return text.includes(' '+n+' ')||text.includes(' ب'+n+' ')||text.includes(' ال'+n.replace(/^ال/u,'')+' ');});
 }
+// Posts 1880/1884: the president's 1974-agreement / Israeli-withdrawal speech was said in Doha, but "تمسك دمشق" (Damascus as the
+// government) pinned it on Damascus. A leader's statement on these topics gets a Damascus pin only when the text itself says it
+// was said in Damascus (في دمشق / بدمشق / قصر ...). Damascus as a metonym for the state is not a venue.
+const SPEECH_TOPIC=['1974','انسحاب اسرائيل','الانسحاب الاسرائيل','انسحاب القوات الاسرائيل','فض الاشتباك','التوغل الاسرائيل'];
+const SPEECH_CUES=['يؤكد','اكد','قال','صرح','يصرح','كلمه','خطاب','تصريح','يشدد','شدد'];
+const LEADER_CUES=['الرئيس','الشرع','وزير الخارجيه','الشيباني'];
+export function unvenuedStatementDraft(d){
+ const loc=d?.loc||d?.place||d?.location;if(!loc||!/دمشق/.test(loc.name_ar||loc.governorate_ar||''))return false;
+ const text=' '+N(d.sourceText||d.meta?.sourceText||d.details||d.description||d.headline||'')+' ';
+ if(!SPEECH_TOPIC.some(w=>text.includes(N(w)))||!SPEECH_CUES.some(w=>text.includes(N(w)))||!LEADER_CUES.some(w=>text.includes(N(w))))return false;
+ return !/(?:في|ب|من|داخل|امام)\s?(?:ال)?(?:عاصمه\s)?دمشق|قصر|وزاره/.test(text);
+}
 export const OUTSIDE_PIN_REASON='claim-outside-pinned-place';
 export const FOREIGN_CITY_REASON='foreign-city-not-syrian-place';
 export function roadOnlyLocalityDraft(d){
- if(foreignCityPlaceDraft(d)||outsidePinClaimDraft(d)||abroadStatementDraft(d))return true;
+ if(foreignCityPlaceDraft(d)||outsidePinClaimDraft(d)||abroadStatementDraft(d)||unvenuedStatementDraft(d))return true;
  if(!d?.type||['road','political','air_movement','civil_plane','weather'].includes(d.type))return false;
  const loc=d.loc||d.place||d.location;const name=N(loc?.name_ar||'');if(!name)return false;
  const text=N(d.sourceText||d.meta?.sourceText||d.details||d.description||d.headline||'');
