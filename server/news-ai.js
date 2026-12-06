@@ -789,6 +789,10 @@ const PATROL_W = RX(['دوريه عسكريه', 'دوريات عسكريه', 'د
 const STATEMENT_VIOLENT_TYPES = new Set(['clashes', 'attack', 'shooting', 'brawl', 'explosion', 'artillery', 'airstrike', 'missile', 'warplane', 'uav', 'uav_strike', 'helicopter', 'targeted_strike', 'raid', 'assassination', 'arrest', 'kidnapping', 'breaking']);
 const STATEMENT_CUES = ['مصدر دبلوماسي', 'مصادر دبلوماسية', 'مصدر رسمي', 'وزارة الخارجية', 'قنوات اتصال', 'قنوات تواصل', 'بيان رسمي', 'مصدر حكومي'];
 const STATEMENT_VIOLENCE = ['اشتباك', 'قصف', 'اطلاق نار', 'إطلاق نار', 'هجوم', 'انفجار', 'تفجير', 'مقتل', 'قتل', 'إصابة', 'اصابة', 'أصيب', 'استهداف', 'غارة', 'غارات', 'صاروخ', 'مسيرة', 'مسيّرة', 'اعتقال', 'اختطاف', 'كمين', 'استشهاد', 'توغل', 'اقتحام'];
+export function reenactmentNotArrest(text) {
+  const nt = ' ' + N(text) + ' ';
+  return /(?:اعاده|اعادة|يعيدون|يعيد|اعادوا|اعادت)\s+تمثيل/.test(nt) && !ARREST_W.concat(RX(["يوقف", "القبض", "القاء القبض", "ضبط"])).some((w) => nt.includes(w));
+}
 export function refineType(type, text) {
   // The classifier sometimes puts only its selected button name in the generated
   // headline. Treat that standalone label as metadata, not as evidence from the source.
@@ -800,6 +804,8 @@ export function refineType(type, text) {
   const primaryType = primarySourceType(evidenceText);
   if (primaryType) return primaryType;
   if ((type === 'uav' || type === 'uav_strike') && marchNotDrone(evidenceText)) return 'protest';
+  // Post 1899: perpetrators re-enacting a crime before victims' families is not an arrest report.
+  if (type === 'arrest' && reenactmentNotArrest(evidenceText)) return 'breaking';
   const nt = ' ' + N(evidenceText) + ' ';
   // A diplomatic or official statement with no field event in it is political, never a violent category (post 1841: "contact channels" read as clashes).
   if (STATEMENT_VIOLENT_TYPES.has(type) && STATEMENT_CUES.some((w) => nt.includes(N(w))) && !STATEMENT_VIOLENCE.some((w) => nt.includes(N(w)))) return 'political';
