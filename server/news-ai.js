@@ -656,7 +656,7 @@ const DIRECT_VIOLENCE_CUES = ['قصف', 'غارة', 'اطلاق نار', 'اطل
 export function isMineDiscoveryReport(text) {
  const nt=N(String(text||''));
  // Finding mines, or engineering teams clearing / destroying / defusing them (owner 2026-12-02: controlled demining is not an explosion).
- const discovery=/(?:العثور|عثر|يعثر|اكتشاف)/.test(nt)&&/(?:لغم|الغام|عبوه|قنبله)/.test(nt);
+ const discovery=/(?:العثور|عثر|يعثر|اكتشاف)/.test(nt)&&/(?:لغم|الغام|عبوه|عبوات|قنبله|قنابل|مخلفات|ذخائر|ذخيره|قذيفه|قذائف|مقذوف|صاروخ غير منفجر)/.test(nt);
  const clearance=/(?:ازاله|ازالت|اتلاف|اتلفت|تفكيك|فككت|فكت|نزع|نزعت|تطهير|كسح)(?:\s+\S+){0,4}\s+(?:لغم|الغام|عبوه|عبوات|قنابل|قنبله|ذخائر|مخلفات)/.test(nt);
  return (discovery||clearance)&&!hasActualExplosion(text)&&!hasReportedDirectViolence(text);
 }
