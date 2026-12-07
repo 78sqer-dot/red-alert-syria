@@ -815,6 +815,12 @@ export function ceremonialMarchDrop(text) {
   const quiet = new Set(['protest', 'political', 'civil', 'breaking']);
   return keywordTypes(t).every((k) => quiet.has(k));
 }
+// Post 1917: "interception of celebrators" (إصابة عنصرين إثر اعتراض المحتفلين) was typed traffic accident with no vehicle or road wording.
+// An accident type needs traffic evidence in the text itself.
+export function accidentWithoutTrafficEvidence(text) {
+  const nt = ' ' + N(text) + ' ';
+  return !/(?:حادث|حوادث|سير|تصادم|اصطدام|دهس|انقلاب|سياره|سيارات|مركبه|مركبات|دراجه|حافله|شاحنه|باص|طريق|اوتوستراد|جسر|تدهور|انحراف|ميكروباص|عربه|قاطره|قطار|عبور)/.test(nt);
+}
 export function refineType(type, text) {
   // The classifier sometimes puts only its selected button name in the generated
   // headline. Treat that standalone label as metadata, not as evidence from the source.
@@ -826,6 +832,7 @@ export function refineType(type, text) {
   const primaryType = primarySourceType(evidenceText);
   if (primaryType) return primaryType;
   if (type === 'protest' && officialMarchNotProtest(evidenceText)) return 'breaking';
+  if (type === 'accident' && accidentWithoutTrafficEvidence(evidenceText)) return 'breaking';
   if ((type === 'uav' || type === 'uav_strike') && marchNotDrone(evidenceText)) return 'protest';
   // Post 1899: perpetrators re-enacting a crime before victims' families is not an arrest report.
   if (type === 'arrest' && reenactmentNotArrest(evidenceText)) return 'breaking';
