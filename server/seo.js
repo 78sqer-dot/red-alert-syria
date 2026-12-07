@@ -199,7 +199,7 @@ ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
 <a class="l" href="${esc(alt || `/${other}/`)}" hreflang="${other}">${lang === 'ar' ? 'English' : 'العربية'}</a></div></header>
 <main>${body}</main>
 <footer>${lang === 'ar'
-    ? `الإنذار الأحمر سوريا — خريطة مباشرة مجانية للتنبيهات في سوريا. الأوقات بتوقيت دمشق. تابعنا على <a href="${CHANNEL_URL}">تيليغرام @Red_Alert_Syria</a> · <a href="/ar/areas/">كل المناطق</a> · <a href="/ar/about/">عن المشروع</a> · <a href="/ar/glossary/">المصطلحات</a> · <a href="/ar/press/">للصحفيين</a> · <a href="/ar/">الخريطة المباشرة</a>`
+    ? `الإنذار الأحمر سوريا — خريطة مباشرة مجانية للتنبيهات في سوريا. الأوقات بتوقيت دمشق. تابعنا على <a href="${CHANNEL_URL}">تيليغرام @Red_Alert_Syria</a> · <a href="/ar/areas/">كل المناطق</a> · <a href="/ar/about/">من نحن</a> · <a href="/ar/glossary/">المصطلحات</a> · <a href="/ar/press/">للصحفيين</a> · <a href="/ar/">الخريطة المباشرة</a><br><small><a href="/ar/terms/">الشروط وإخلاء المسؤولية</a> · <a href="/ar/privacy/">الخصوصية</a> · <a href="/ar/contact/">تواصل / تصحيح</a></small>`
     : `Red Alert Syria — free live map of alerts across Syria. Times are Damascus time. Follow on <a href="${CHANNEL_URL}">Telegram @Red_Alert_Syria</a> · <a href="/en/areas/">All areas</a> · <a href="/en/about/">About</a> · <a href="/en/glossary/">Glossary</a> · <a href="/en/press/">For journalists</a> · <a href="/en/">Live map</a>`}</footer>
 </body></html>`;
 }
@@ -487,7 +487,7 @@ const FAQ = [
   { q: ['كيف تصلني التنبيهات فوراً؟', 'How do I get alerts instantly?'],
     a: ['اشترك بقناة تيليغرام أو قناة واتساب، أو فعّل إشعارات المتصفح من الخريطة المباشرة. لا تحتاج أي تسجيل أو حساب.', 'Join the Telegram channel or the WhatsApp channel, or enable browser notifications on the live map. No registration or account is needed.'] },
   { q: ['من أين تأتي الأخبار؟', 'Where does the news come from?'],
-    a: ['من بلاغات الجمهور عبر بوت البلاغات، ومن رصد قنوات ومصادر الأخبار السورية. كل تنبيه يراجعه فريق التحرير قبل نشره، ويُذكر مصدره معه.', 'From public reports sent through the reporting bot, and from monitoring Syrian news channels and sources. Every alert is reviewed by the editorial team before it is published, and its source is cited with it.'] },
+    a: ['من بلاغات الجمهور عبر بوت البلاغات، ومن رصد قنوات ومصادر الأخبار السورية. تمرّ التنبيهات بفلترة آلية وتحريرية قبل نشرها.', 'From public reports sent through the reporting bot, and from monitoring Syrian news channels and sources. Alerts pass automated and editorial filtering before they are published.'] },
   { q: ['ما الفرق بين «مؤكد» و«أولي»؟', 'What is the difference between “confirmed” and “preliminary”?'],
     a: ['«مؤكد» يعني أن الخبر تحقق من أكثر من مصدر أو من مصدر مباشر موثوق. «أولي» يعني أن الخبر وارد من مصدر واحد وما زال بانتظار التأكيد، ويُحدَّث فور توفر معلومات أدق.', '“Confirmed” means the report was verified by more than one source, or by one direct trusted source. “Preliminary” means it arrived from a single source and is still awaiting confirmation; it is updated as soon as firmer information arrives.'] },
   { q: ['هل الخدمة مجانية؟', 'Is the service free?'],
@@ -495,7 +495,7 @@ const FAQ = [
   { q: ['هل تغطّون محافظتي؟', 'Do you cover my governorate?'],
     a: ['نعم، التغطية تشمل كل المحافظات السورية. صفحة كل محافظة ومدينة رئيسية تعرض آخر تنبيهاتها لحظة بلحظة.', 'Yes, coverage spans every Syrian governorate. Each governorate and main town has its own page with its latest alerts, moment by moment.'] },
   { q: ['كيف أبلّغ عن حدث؟', 'How do I report an event?'],
-    a: ['عبر بوت البلاغات على تيليغرام. بلاغك يصل فريق التحرير للتحقق منه قبل أي نشر.', 'Through the reporting bot on Telegram. Your report reaches the editorial team, which verifies it before anything is published.'] },
+    a: ['عبر بوت البلاغات على تيليغرام. بلاغك يصل فريق المتابعة ويُراجَع قبل أي نشر، وإرساله لا يعني نشره تلقائياً.', 'Through the reporting bot on Telegram. Your report reaches the team and is reviewed before anything is published; sending it does not mean it will be published automatically.'] },
   { q: ['ماذا لو تبيّن أن خبراً غير دقيق؟', 'What happens if a report turns out to be inaccurate?'],
     a: ['يُحدَّث التنبيه ويُصحَّح في مكانه على الخريطة والقناة عند توفر معلومات أدق، فلا يبقى الخطأ متداولاً بصيغته الأولى.', 'The alert is updated and corrected in place, on the map and in the channel, as soon as firmer information is available, so the first version does not keep circulating.'] },
 ];
@@ -519,7 +519,7 @@ function aboutPage(lang) {
 <h2>${en ? 'How we work: sources and verification' : 'كيف منشتغل: المصادر والتحقق'}</h2>
 <div class="faq">
 <p><b>${en ? 'Two doors for every report.' : 'لكل خبر بابان.'}</b> ${en ? 'Reports reach us from the public through the reporting bot, and from continuous monitoring of Syrian news channels and sources.' : 'الأخبار بتوصلنا من الجمهور عبر بوت البلاغات، ومن رصد مستمر لقنوات ومصادر الأخبار السورية.'}</p>
-<p><b>${en ? 'Nothing is published unverified.' : 'ما بينتشر شي بلا تحقق.'}</b> ${en ? 'The editorial team reviews every alert before publication. When verification is still under way, the alert is labelled “preliminary”; once it is established by more than one source or a direct trusted source, it is labelled “confirmed”.' : 'فريق التحرير بيراجع كل تنبيه قبل النشر. وإذا كان التحقق لسه جاري، بيحمل التنبيه وسم «أولي»؛ ولما يثبت بأكتر من مصدر أو بمصدر مباشر موثوق، بيصير «مؤكد».'}</p>
+<p><b>${en ? 'We aim to publish accurate information.' : 'نبذل جهدنا لنشر معلومات دقيقة.'}</b> ${en ? 'Alerts pass automated and editorial filtering before publication, and we do not guarantee their accuracy or completeness. When verification is still under way, the alert is labelled “preliminary”; once it is established by more than one source or a direct trusted source, it is labelled “confirmed”.' : 'التنبيهات بتمرّ بفلترة آلية وتحريرية قبل النشر، ولا نضمن دقتها أو اكتمالها (راجع صفحة الشروط وإخلاء المسؤولية). وإذا كان التحقق لسه جاري، بيحمل التنبيه وسم «أولي»؛ ولما يثبت بأكتر من مصدر أو بمصدر مباشر موثوق، بيصير «مؤكد».'}</p>
 <p><b>${en ? 'Sources are cited, corrections are in place.' : 'المصدر مذكور، والتصحيح بمحله.'}</b> ${en ? 'Every alert names its source. If firmer information arrives, the alert is updated and corrected where it stands — on the map and in the channel — rather than left to circulate in its first form.' : 'كل تنبيه بيذكر مصدره. وإذا وصلت معلومات أدق، بيتم تحديث التنبيه وتصحيحه بمكانه — على الخريطة وبالقناة — بدل ما يضل متداول بصيغته الأولى.'}</p>
 </div>
 <h2>${en ? 'Why is it free?' : 'ليش مجاني؟'}</h2>
@@ -633,6 +633,67 @@ ${pages > 1 ? `<div class="cta">${cur > 1 ? `<a class="btn" href="${qs({ page: S
   return shell({ lang, title, desc, path, alt: `/${en ? 'ar' : 'en'}/archive/`, ogImage: `${site}/og/site-${lang}.png`, jsonld, body });
 }
 
+
+// ------------------------------------------------------------------ legal / contact pages (ar only)
+const LEGAL = {
+  terms: {
+    t: 'الشروط وإخلاء المسؤولية',
+    d: 'شروط استخدام الإنذار الأحمر سوريا وإخلاء المسؤولية: المحتوى لأغراض التوعية والمعلومات فقط.',
+    h: ['طبيعة الخدمة', 'إخلاء المسؤولية', 'الاستخدام المقبول', 'المحتوى والروابط', 'تعديل الشروط'],
+    b: [
+      ['الإنذار الأحمر سوريا خدمة مجانية تعرض تنبيهات وأخبار متعلقة بالأوضاع في سوريا على خريطة مباشرة وقناتي تيليغرام وواتساب. باستخدامك للموقع أو القنوات فإنك توافق على هذه الشروط.'],
+      ['المعلومات المعروضة لأغراض التوعية والإعلام فقط، وتُقدَّم «كما هي» دون أي ضمان لدقتها أو اكتمالها أو توقيتها. قد تصل الأخبار متأخرة أو ناقصة أو تتغير تفاصيلها لاحقاً.', 'لا تعتمد على هذه الخدمة وحدها في أي قرار يخص سلامتك أو سلامة غيرك، واتبع دائماً تعليمات الجهات الرسمية والدفاع المدني.', 'لا يتحمل القائمون على الخدمة أي مسؤولية عن أي ضرر ينتج عن استخدام المعلومات أو عن انقطاع الخدمة أو تأخرها.'],
+      ['يُمنع استخدام الموقع لغير الأغراض المشروعة، ومحاولة اختراقه أو تعطيله، وإرسال بلاغات كاذبة أو مضللة عمداً، وتحميله بطلبات آلية مفرطة.'],
+      ['قد تتضمن الخدمة صوراً أو نصوصاً أو روابط تعود لأطراف أخرى، ولا نتحكم بمحتوى المواقع الخارجية ولا نتحمل مسؤوليته. يمكنك مشاركة روابط الخريطة والتنبيهات بحرية مع الإشارة إلى الخدمة.'],
+      ['قد نعدّل هذه الشروط عند الحاجة، ويُعدّ استمرارك في الاستخدام موافقة على النسخة المنشورة. لأي ملاحظة أو تصحيح، راجع صفحة «تواصل / تصحيح».'],
+    ],
+  },
+  privacy: {
+    t: 'سياسة الخصوصية',
+    d: 'كيف يتعامل الإنذار الأحمر سوريا مع بياناتك: بلا حسابات وبلا إعلانات وبلا تتبع شخصي.',
+    h: ['لا حسابات', 'ما يُحفَظ على جهازك', 'إشعارات المتصفح', 'خدمات خارجية', 'البلاغات والمراسلات', 'تواصل'],
+    b: [
+      ['لا نطلب منك إنشاء حساب ولا نطلب اسمك أو بريدك أو رقم هاتفك لاستخدام الخريطة، ولا نعرض إعلانات.'],
+      ['تبقى إعدادات اللغة والمظهر ومنطقة المتابعة على جهازك داخل المتصفح. لا نطلب موقعك الجغرافي (GPS) تلقائياً، ولا نستخدم ملفات تعريف ارتباط للتتبع أو للإعلانات.'],
+      ['إذا فعّلت إشعارات المتصفح، يحفظ الخادم عنوان اشتراك الإشعارات ومفاتيحه وأنواع التنبيهات والمنطقة التي اخترتها، لغرض واحد هو إرسال التنبيهات إليك. يمكنك إلغاء الاشتراك في أي وقت من إعدادات المتصفح.'],
+      ['تُحمَّل طبقات الخريطة والخطوط من مزوّدين خارجيين (مثل OpenFreeMap وEsri)، وقد يرون عنوان IP الخاص بك عند التحميل، كما هو معتاد في أي موقع خرائط. قد نستخدم إحصاءات زيارات مجمّعة لتحسين الخدمة دون ربطها بهوية شخص.'],
+      ['إذا أرسلت بلاغاً أو رسالة عبر بوت تيليغرام أو واتساب، فإن محتواها وبيانات حسابك على تلك المنصة تخضع أيضاً لسياسات المنصة نفسها. نستخدم البلاغ لمراجعة الخبر فقط، ولا نبيع بياناتك ولا نشاركها لأغراض تجارية.'],
+      ['لطلب حذف بيانات اشتراك أو لأي استفسار عن الخصوصية، راجع صفحة «تواصل / تصحيح».'],
+    ],
+  },
+};
+
+function legalPage(lang, pg) {
+  const site = SITE();
+  const path = `/ar/${pg}/`;
+  
+  let title, desc, inner;
+  if (pg === 'contact') {
+    title = 'تواصل / تصحيح خبر | الإنذار الأحمر سوريا';
+    desc = 'تواصل مع الإنذار الأحمر سوريا، أبلغ عن خطأ في تنبيه، أو أرسل بلاغاً أو اقتراحاً.';
+    inner = `<h1>تواصل / تصحيح خبر</h1>
+<p class="lead">نرحّب بملاحظاتكم وتصحيحاتكم، وكل رسالة تصلنا نقرؤها.</p>
+<h2>أبلغ عن خطأ أو اطلب تصحيحاً</h2>
+<p>إذا وجدت تنبيهاً فيه خطأ في المكان أو التصنيف أو التفاصيل، أرسل لنا رابط التنبيه أو لقطة منه مع التصحيح المقترح عبر بوت البلاغات. نراجع الطلب ونصحّح أو نحذف عند الحاجة.</p>
+<h2>أرسل بلاغاً أو معلومة</h2>
+<p>يمكنك إرسال ما شاهدته أو سمعته عبر البوت نفسه. اذكر المكان والوقت بدقة قدر الإمكان. إرسال البلاغ لا يعني نشره تلقائياً.</p>
+<div class="cta"><a class="btn red" href="${REPORT_URL}" target="_blank" rel="noopener">بوت البلاغات والتصحيح</a><a class="btn tg" href="${CHANNEL_URL}" target="_blank" rel="noopener">قناة تيليغرام</a><a class="btn" href="${WA_CHANNEL_URL}" target="_blank" rel="noopener">قناة واتساب</a></div>
+<h2>استفسارات عامة</h2>
+<p>للاستفسارات العامة أو الإعلامية أو طلبات حذف بيانات الاشتراك، راسلنا عبر البوت أعلاه. أبو زهراء وفريق المتابعة يقرؤون الرسائل ويردّون حسب الإمكان، وقد يستغرق الرد بعض الوقت.</p>
+<p style="color:var(--mut);font-size:13px">لا نطلب منك أبداً كلمات مرور أو بيانات مصرفية. تجاهل أي رسالة تدّعي أنها منا وتطلب ذلك.</p>`;
+  } else if (pg === 'about') {
+    return null;
+  } else {
+    const L = LEGAL[pg];
+    title = `${L.t} | الإنذار الأحمر سوريا`;
+    desc = L.d;
+    inner = `<h1>${L.t}</h1><p class="lead">آخر تحديث: كانون الأول 2026</p>` + L.h.map((h, i) => `<h2>${i + 1}. ${h}</h2>${L.b[i].map((p) => `<p>${p}</p>`).join('')}`).join('');
+  }
+  const crumbT = pg === 'contact' ? 'تواصل / تصحيح' : LEGAL[pg].t;
+  const html = `${crumbsHtml('ar', [['الخريطة المباشرة', '/ar/'], [crumbT, path]])}${inner}`;
+  return shell({ lang: 'ar', title, desc, path, alt: null, ogImage: `${site}/og/site-ar.png`, jsonld: [], body: html });
+}
+
 // ------------------------------------------------------------------ sitemap / robots
 function sitemapXml() {
 
@@ -675,6 +736,10 @@ export function mountSeo(app, { limiter } = {}) {
       const lang = req.path.startsWith('/en') ? 'en' : 'ar';
       html(res, pg === 'about' ? aboutPage(lang) : pg === 'glossary' ? glossaryPage(lang) : pressPage(lang), 600);
     });
+  }
+  for (const pg of ['terms', 'privacy', 'contact']) {
+    app.get(`/ar/${pg}`, slash);
+    app.get(`/ar/${pg}/`, ...lim, (req, res) => html(res, legalPage('ar', pg), 600));
   }
   app.get(['/ar/archive', '/en/archive'], slash);
   app.get(['/ar/archive/', '/en/archive/'], ...lim, (req, res) => {
@@ -725,4 +790,4 @@ export function notFoundPage(lang) {
   });
 }
 
-export const _test = { AREAS, BY_SLUG, areaPage, hubPage, aboutPage, glossaryPage, pressPage, archivePage, notFoundPage, umamiScriptTag, alertInfo, alertLastUpdate, alertSharePage, sitemapXml, robotsTxt, areaOgPng, siteOgPng, summary };
+export const _test = { legalPage, AREAS, BY_SLUG, areaPage, hubPage, aboutPage, glossaryPage, pressPage, archivePage, notFoundPage, umamiScriptTag, alertInfo, alertLastUpdate, alertSharePage, sitemapXml, robotsTxt, areaOgPng, siteOgPng, summary };
