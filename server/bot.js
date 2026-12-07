@@ -20,8 +20,6 @@ import {runImage1660Repair,image1660NeedsInspection} from './image-1660-repair.j
 import { runStatement1658Correction } from './statement-1658-correction.js';
 import { finalizeConfirmedPrivatePublication } from './private-publication-cleanup.js';
 import {newsIncidentLocations,assertNewsLanguageCopy} from './news-incident-location.js';
-import {correctDamascusLocality,removeDuplicatePost,removeDuplicatePostLenient,removeWrongCategoryPost,cleanScraperJunkPosts,correctHamaCity,correctTitleTail,removeDuplicateSummary,trimClippedPost,correctForeignCountryPlace,restoreClippedPost} from './owner-fixes-1201.js';
-import {fixPromoTexts20261204Once} from './channel-schedule.js';
 import { ensureDraftCardLocation, ensureBuiltAlertLocation, MissingCardLocationError, LOCATION_TEXT_CONFLICT_REASON } from './publish-location-guard.js';
 import { rojCorrectionCandidate, ROJ_CORRECTION_KEY, mineCorrectionCandidate, MINE_CORRECTION_KEY } from './roj-photo-correction.js';
 import {createHash} from 'node:crypto';
@@ -336,12 +334,27 @@ export function channelPost(alert, { ended = false } = {}) {
   // the blockquote wrapping of the body (removed 2026-11-30, defect
   // 1707/1708/1711) made every post's text render as a quote again.
   if (desc || alert.type === 'breaking') sections.push(esc(desc || alert.title));
-  // No quote block and no source-channel text on any post (owner order 2026-12-01 20:08/20:09, relayed by the
-  // operator; supersedes the 2026-11-30 restoration). The news text stands alone.
-  // Every channel post (political included) ends with the same two plain lines. The political branch used to add a
-  // category line and emoji date/time lines (post 1846, 2026-12-04, owner standing order: approved format only).
-  sections.push(`تاريخ :  ${esc(fmtDate(postTimeIso))}`);
-  sections.push(`الساعة :  ${esc(fmtClock(postTimeIso))}`);
+  // NO quote block in channel posts (owner decision 2026-12-01 11:17:
+  // «إي، حذفته — شيلوه من المنشورات», asked directly by صادق). This
+  // reverses aa74eed's restoration of the 2026-11-30 10:49 decision: the
+  // owner confirmed HE removed the block himself. Do not restore it
+  // without his fresh order. The source text is still retained in the
+  // alert record (meta.sourceText) for the draft card and the audit; it
+  // simply no longer prints in the published post.
+  if (alert.type === 'political') {
+    const meta = alert.meta?.political || {};
+    const category = POLITICAL_CATEGORIES[meta.category];
+    if (category) {
+      sections.push(`🏛 <b>الفئة:</b> ${esc(category.emoji)} «${esc(category.ar)}»`);
+    }
+  }
+  if (alert.type === 'political') {
+    sections.push(`📅 <b>التاريخ:</b> ${esc(fmtDate(postTimeIso))}`);
+    sections.push(`🕒 <b>الوقت:</b> ${esc(fmtClock(postTimeIso))}`);
+  } else {
+    sections.push(`تاريخ :  ${esc(fmtDate(postTimeIso))}`);
+    sections.push(`الساعة :  ${esc(fmtClock(postTimeIso))}`);
+  }
   if (ended) sections.push(`انتهى :  ${esc(fmtClock(alert.ended_at || new Date().toISOString()))}`);
   const text=sections.join('\n\n');
   return alert.id==='230e4b3f-59e7-4750-bb6b-6f2103f3490f'&&alert.channel_message_id===1694&&alert.type==='breaking' ? text.replace('بحسب مراسل الشرقية، ','بحسب خبر محلي، ') : text;
@@ -1209,11 +1222,7 @@ function channelCaption(alert, opts) {
   if (approvedPublicCorrection(alert)) throw new Error('approved-channel-caption-too-long');
   const desc = String(alert.description || alert.title || '');
   for (let keep = desc.length - (visibleLen(s) - CAPTION_MAX) - 4; keep > 0; keep -= 40) {
-    let cut = desc.slice(0, keep).trimEnd();
-    const stop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('؟'), cut.lastIndexOf('!'), cut.lastIndexOf('.\n'));
-    // never leave a sentence cut mid-way: end at the last full stop when it keeps most of the text
-    cut = stop >= cut.length * 0.4 ? cut.slice(0, stop + 1) : cut + '…';
-    s = channelPost({ ...alert, description: cut }, opts);
+    s = channelPost({ ...alert, description: desc.slice(0, keep).trimEnd() + '…' }, opts);
     if (visibleLen(s) <= CAPTION_MAX) return s;
   }
   return channelPost({ ...alert, description: '' }, opts).slice(0, CAPTION_MAX);
@@ -2070,6 +2079,125 @@ export async function stripQuoteBlockFinal(api) {
   }
   return out;
 }
+// LIVE CORRECTION 2026-12-01 (owner decision 11:17 «إي، حذفته — شيلوه
+// من المنشورات»): strip the quote block in place from the three live
+// posts that still carry it and are not otherwise corrected (1734, 1735,
+// 1737 — post 1739 is handled by correctTargetedStrike1739Once, which
+// retypes and strips in one edit; 1738 is deleted by برق as a duplicate).
+// Re-renders each caption with the current quote-free channelPost; the
+// flip helper retries with the other message kind on failure.
+export const QUOTE_STRIP_2026_12_01_IDS = Object.freeze([1734, 1735, 1737]);
+export async function stripQuoteBlock1734_1739Once(api) {
+  const key = 'owner-strip-quote-1734-1737-2026-12-01';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  const out = [];
+  for (const a of alertsByChannelMessageIds(QUOTE_STRIP_2026_12_01_IDS)) {
+    out.push({ post: a.channel_message_id, ...(await editAlertPostFlipping(api, a)) });
+    await new Promise((r) => setTimeout(r, 4000));
+  }
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), posts: out } };
+  store.persist();
+  return out;
+}
+// LIVE CORRECTION 2026-12-01 (برق via صادق; post 1739): the robbery-
+// investigation text was misclassified «استهداف» — «استهدفت» describes
+// the crime's target (the gold shop), not an attack event. The event is
+// the investigation outcome + arrests. Retype to 'arrest' in place via
+// the established retypeAlerts helper, which also re-renders the card and
+// — with the quote now removed from channelPost — strips the quote block
+// in the same edit. Strict identity guards: only this exact record.
+export async function correctTargetedStrike1739Once(api) {
+  const key = 'barq-targeted-strike-1739-2026-12-01';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  const a = store.getAlert('61059740-d833-4a36-b9e9-2bfd0f713973');
+  if (!a || a.channel_message_id !== 1739 || a.type !== 'targeted_strike') return { skipped: true, reason: 'identity/state guard' };
+  const out = await retypeAlerts(api, [a.id], 'arrest', { gapMs: 4000 });
+  const ok = out?.[0]?.ok === true;
+  if (!ok) return { ok: false, why: out?.[0]?.why || 'retype failed' };
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), post: 1739 } };
+  store.persist();
+  if (store.backup) { store._backupPending = true; if (!await store.flushBackup(true)) throw Error('1739 retype backup not confirmed'); }
+  return { ok: true, post: 1739, from: 'targeted_strike', to: 'arrest' };
+}
+// LIVE DELETION 2026-12-01 (برق, channel owner, by the owner's order via
+// صادق 11:16; post 1738): classified «مداهمة / اقتحام» but in fact a
+// continuation of the indictment in post 1737 — the same case (ex-officer
+// دعاس حسن علي), the same charges (shelling and storming Deir ez-Zor)
+// already carried in full by 1737's text. «خبر واحد = منشور واحد»:
+// delete 1738 from the channel, keep 1737. The alert record is kept
+// (history) with its channel link cleared, as in the 1707 deletion, so
+// no refresh/retry path ever touches the deleted post. Strict identity
+// guards: only this exact record, only while it still points at 1738.
+export async function deleteIndictment1738Once(api) {
+  const key = 'barq-delete-indictment-1738-2026-12-01';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  const a = store.getAlert('03c9185b-e230-44aa-ada3-83aec1e65a8d');
+  if (!a || a.channel_message_id !== 1738 || a.type !== 'raid') return { skipped: true, reason: 'identity/state guard' };
+  try {
+    await api.deleteMessage(config.channel, 1738);
+  } catch (e) {
+    const msg = String(e?.description || e?.message || '');
+    if (!/message to delete not found|message_id_invalid|MESSAGE_ID_INVALID/i.test(msg)) throw e;
+  }
+  store.updateAlert(a.id, { channel_message_id: null, channel_media: null });
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), post: 1738, deleted: true, kept: 1737 } };
+  store.persist();
+  if (store.backup) { store._backupPending = true; if (!await store.flushBackup(true)) throw Error('1738 deletion backup not confirmed'); }
+  return { ok: true, post: 1738, deleted: true, kept: 1737 };
+}
+// LIVE CORRECTION 2026-12-01 (owner order via صادق, from صقر's 12:51
+// mail; posts 1740/1741): the defendant's name «عادل عيسى» was read as
+// the village «عدل» and both posts were pinned to that village's point
+// (35.34827, 40.5797) with the place line «عادل - دير الزور». A person's
+// name is not a place: remove the unproven coordinates from both
+// records — location, zones, place and areas all cleared, NO guessed
+// alternative (no re-binding to Damascus or anywhere else). The posts
+// are re-rendered and edited in place: the card loses the pin and the
+// place line becomes «الموقع: غير محدد — دون دبوس», and — with the quote
+// now removed from channelPost — the quote block is stripped in the same
+// edit. Strict identity guards per post: only these exact records, only
+// while they still carry the «عدل» point.
+export async function correctAdelIsa1740_1741Once(api) {
+  const key = 'owner-adel-isa-1740-1741-2026-12-01';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  const targets = [
+    { id: 'b584cc40-5d2a-4099-a66c-dfc372e6db54', post: 1740 },
+    { id: '6d9931ed-252a-4361-a31b-fd3fd6536f1e', post: 1741 },
+  ];
+  const out = [];
+  for (const { id, post } of targets) {
+    const a = store.getAlert(id);
+    if (!a || a.channel_message_id !== post || a.type !== 'political'
+      || Math.abs(Number(a.location?.latitude) - 35.34827) > 1e-6
+      || Math.abs(Number(a.location?.longitude) - 40.5797) > 1e-6) { out.push({ post, skipped: true, reason: 'identity/state guard' }); continue; }
+    const b = { ...a, place: null, location: null, zones: null, areas: null };
+    let media = 'none';
+    try {
+      if (a.channel_media === 'photo') {
+        const png = await withDeadline(alertImage(b, 'ar'), 30000);
+        await api.editMessageMedia(config.channel, post, InputMediaBuilder.photo(new InputFile(png, `red-alert-syria-corrected-${post}.png`), { caption: channelCaption(b, { ended: !b.is_active }), parse_mode: 'HTML' }), { reply_markup: channelKeyboard(b) });
+        media = 'photo';
+      } else {
+        await api.editMessageText(config.channel, post, channelPost(b, { ended: !b.is_active }), { parse_mode: 'HTML', link_preview_options: { is_disabled: true }, reply_markup: channelKeyboard(b) });
+        media = 'text';
+      }
+    } catch (e) {
+      const msg = String(e.description || e.message || '');
+      if (msg.includes('not modified')) { out.push({ post, ok: true, result: 'already-clean' }); continue; }
+      throw e;
+    }
+    store.updateAlert(a.id, { place: null, location: null, zones: null, areas: null });
+    store._logPatch(a.id, { g: '07', ga: 'دير الزور', ge: 'Deir ez-Zor', p: undefined, d: undefined, pa: undefined, pe: undefined, xd: undefined });
+    const d = Object.values(store.state.news?.drafts || {}).find((x) => x?.alertId === a.id && x?.status === 'published');
+    if (d) d.loc = null;
+    out.push({ post, ok: true, media });
+    await new Promise((r) => setTimeout(r, 4000));
+  }
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), posts: out } };
+  store.persist();
+  if (store.backup) { store._backupPending = true; if (!await store.flushBackup(true)) throw Error('1740/1741 correction backup not confirmed'); }
+  return out;
+}
 export async function resyncChannelPosts(api) {
   const list = store.recentAlerts().filter((a) => a.channel_message_id);
   for (const a of list) {
@@ -2250,10 +2378,7 @@ export function startDailySummary(api0) {
     const p = damascusParts();
     if (p.hm < d.time || d.last === p.date) return;
     busy = true;
-    const prevLast = d.last;
     store.setDaily({ last: p.date }); // mark first: never posts twice the same day
-    // The marker must survive a redeploy: confirm the pinned backup before posting, else retry next tick (2026-12-02: 1794 duplicated 1793).
-    if (store.backup && config.telegramBackup && !await store.flushBackup(true)) { store.setDaily({ last: prevLast }); busy = false; return; }
     try {
       const st = collectStats('day');
       if (!st.total) { console.log(`[daily] ${p.date}: no alerts, nothing posted`); return; }
@@ -2276,15 +2401,9 @@ export function startDailySummary(api0) {
     const p = damascusParts();
     if (p.wd !== w.day || p.hm < w.time || w.last === p.date) return;
     wbusy = true;
-    const prevLastW = w.last;
     store.setWeekly({ last: p.date });
-    if (store.backup && config.telegramBackup && !await store.flushBackup(true)) { store.setWeekly({ last: prevLastW }); wbusy = false; return; }
     try {
       const st = collectStats('week');
-      // Post 1849 (2026-12-04) counted only the last day: the stored log starts later than the week, so the "week" was one day.
-      // Never post a weekly report whose window the log does not cover (a day of slack for the first partial day).
-      const logStart = Math.min(...(store.state.log || []).map((e) => Date.parse(e.ts)).filter(Number.isFinite));
-      if (!Number.isFinite(logStart) || logStart > st.from + 86400_000) { console.log(`[weekly] ${p.date}: log covers only from ${Number.isFinite(logStart) ? new Date(logStart).toISOString() : 'nothing'}, report not posted`); return; }
       if (!st.total) { console.log(`[weekly] ${p.date}: no alerts this week, nothing posted`); return; }
       const kb = new InlineKeyboard();
       kb.url('🗺 الخريطة الحية', `${(config.publicUrl || DEFAULT_PUBLIC_URL).replace(/\/$/, '')}/ar/`);
@@ -4008,7 +4127,7 @@ export function telegramBackupAdapter(api0) {
       const api = APIS.admin || api0;
       const owner = config.ownerIds[0];
       const primary = await timedStage('backup.primary',()=>put(api, config.botToken, owner, json, { force }));
-      if (primary.uploaded) recordBackupTransfer(json, primary.payload, { force });
+      if (primary.uploaded) recordBackupTransfer(json, primary.payload);
       else recordIdenticalBackupSkip(primary.bytes);
       // After an in-bot hand-over (owner changed, same publishing bot) and until the Render env vars are
       // updated, a restart reads the backup from the env owner's chat: keep a copy there, without tokens.
@@ -4103,80 +4222,3 @@ export const repair1701Once=api=>correct1701({store,api,channel:config.channel,r
 export const repair1702Once=api=>correct1702({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
 
 export const repair1703Once=api=>correct1703({store,api,channel:config.channel,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
-
-/** One-time: delete a channel post that has no alert record (statistics report), by exact post number. */
-export async function deletePlainPostOnce({store,api,channel,key,post}){
- if(store.state.maint?.[key]?.state==='done')return{state:'done'};
- if(!store.backup||store._backupWritesPaused)return{state:'waiting-backup'};
- try{if(await api.deleteMessage(channel,post)!==true)return{state:'channel-deletion-unverified'};}catch(e){if(!/message to delete not found/i.test(String(e.description||e.message)))return{state:'channel-deletion-unverified'};}
- (store.state.maint||={})[key]={state:'done',at:Date.now(),post};store.persist();
- return{state:await store.flushBackup(true)?'done':'backup-unverified',post};
-}
-/** One-time: re-render a published channel post with the approved formatter (edit in place, no repost). */
-export async function reformatPostOnce({store,api,key,id,post}){
- if(store.state.maint?.[key]?.state==='done')return{state:'done'};
- const a=store.getAlert(id);
- if(!a||a.channel_message_id!==post)return{state:'skipped-mismatch'};
- await refreshChannelPost(api,a,!a.is_active);
- (store.state.maint||={})[key]={state:'done',at:Date.now(),post};store.persist();
- return{state:await store.flushBackup(true)?'done':'backup-unverified',post};
-}
-export async function ownerChannelFixes1201Once(api){
- const base={store,api,channel:config.channel};
- const out={};
- out.loc1760=await correctDamascusLocality({...base,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1760,needle:'أوراق اعتماد'});
- out.dup1758=await removeDuplicatePost({...base,post:1758,keep:1760,marker:['أوراق اعتماد']});
- out.dup1762=await removeDuplicatePost({...base,post:1762,keep:1760,marker:['أوراق اعتماد']});
-  out.dup1763=await removeDuplicatePost({...base,post:1763,keep:1760,marker:['أوراق اعتماد']});
- out.dup1759=await removeDuplicatePost({...base,post:1759,keep:1761,marker:['القيمة المتفق عليها']});
- out.dup1765=await removeDuplicatePost({...base,post:1765,keep:1761,marker:['الأردن','درعا']});
- out.demine1775=await removeWrongCategoryPost({...base,post:1775,marker:['ألغام','تل تمر'],reason:'demining-labelled-explosion'});
- out.loc1786=await correctHamaCity({...base,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1786});
- out.title1786=await correctTitleTail({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1786});
- out.dupsum1794=await removeDuplicateSummary({...base,post:1794,keep:1793});
- out.promoFix1204=await fixPromoTexts20261204Once(base);
- out.remnants1908=await removeWrongCategoryPost({...base,post:1908,marker:[''],reason:'war-remnants-found-typed-explosion'});
- out.place1907=await removeWrongCategoryPost({...base,post:1907,marker:[''],reason:'generic-square-word-read-as-place-sahah'});
- out.dup1906=await removeDuplicatePostLenient({...base,post:1906,keep:1898,marker:['الجلاب']});
- out.clarified1903=await removeWrongCategoryPost({...base,post:1903,marker:[''],reason:'circumstances-statement-typed-as-arrest'});
- out.reenact1899=await removeWrongCategoryPost({...base,post:1899,marker:[''],reason:'reenactment-typed-as-arrest'});
- out.place1893=await removeWrongCategoryPost({...base,post:1893,marker:[''],reason:'office-word-read-as-place-idarah'});
- out.dupAbroad1884=await removeWrongCategoryPost({...base,post:1884,marker:[''],reason:'doha-statement-repeat-pinned-damascus'});
- out.abroad1880=await removeWrongCategoryPost({...base,post:1880,marker:['الدوحة'],reason:'statement-abroad-doha-forum'});
- out.march1878=await removeWrongCategoryPost({...base,post:1878,marker:['بصرى'],reason:'march-typed-as-drone'});
- out.bundle1869=await removeWrongCategoryPost({...base,post:1869,marker:['مقتل 6 مسلحين','دبلوماسياً'],reason:'mixed-bundle-golan-claim-diplomatic-move'});
- out.dup1866=await removeDuplicatePostLenient({...base,post:1866,keep:1865,marker:['مشبوهة']});
- out.dup1863=await removeDuplicatePostLenient({...base,post:1863,keep:1856,marker:['الطائرات']});
- out.foreign1861=await removeWrongCategoryPost({...base,post:1861,marker:['منتدى الدوحة'],reason:'foreign-city-doha-forum'});
- out.bundle1860=await removeWrongCategoryPost({...base,post:1860,marker:['مسلحين','قنوات تواصل'],reason:'mixed-bundle-shelling-statement'});
- out.weekly1849=await deletePlainPostOnce({store,api,channel:config.channel,key:'owner-delete-weekly-1849-2026-12-04',post:1849});
- out.format1846=await reformatPostOnce({store,api,key:'reformat-1846-2026-12-04',id:'d2100c2c-578c-4130-912e-3a4fdcaa5532',post:1846});
- out.clip1798=await trimClippedPost({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1798});
- out.clip1834=await restoreClippedPost({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1834,id:'2bb6f687-38da-46f5-b6d2-b7c5a7e5dcf3',text:'توغلت قوة عسكرية إسرائيلية، اليوم الجمعة، انطلاقاً من ثكنة الجزيرة غربي قرية معرية بريف درعا الغربي، باتجاه الطريق الواقع شمالي القرية.\nوأفادت مصادر بأن نحو 15 عنصراً ترجلوا من الآليات العسكرية، وساروا في الشارع الرئيسي داخل القرية، قبل أن ينسحبوا باتجاه الثكنة.'});
- out.place1804=await correctForeignCountryPlace({...base,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1804});
- out.junk=await cleanScraperJunkPosts({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
- return out;
-}
-
-/** Posts whose channel text carried the quote block (monitor posts since the 2026-11-30 restoration). */
-export function quoteEraAlerts(alerts){
- return (alerts||[]).filter(a=>a?.source==='news'&&a.channel_message_id&&Date.parse(a.timestamp)>=Date.parse('2026-11-30T08:00:00Z')
-  &&String(a.meta?.sourceText||'').replace(/\s+/g,' ').trim()&&String(a.meta?.sourceText||'').replace(/\s+/g,' ').trim()!==String(a.title||'').replace(/\s+/g,' ').trim());
-}
-export async function stripQuoteBlock1201Once(api,{delayMs=3500}={}){
- const key='strip-quote-block-2026-12-01';
- if(store._backupWritesPaused)return{state:'waiting-backup'};
- const m=(store.state.maint||={})[key]||={done:[],failed:{}};
- const out={edited:0,already:0,failed:0,posts:[]};
- for(const a of quoteEraAlerts(store.state.alerts)){
-  if(m.done.includes(a.channel_message_id))continue;
-  const r=await editAlertPostFlipping(api,a);
-  if(r.ok){m.done.push(a.channel_message_id);delete m.failed[a.channel_message_id];r.result==='edited'?out.edited++:out.already++;}
-  else{m.failed[a.channel_message_id]=String(r.why||'').slice(0,100);out.failed++;}
-  out.posts.push(a.channel_message_id+':'+(r.ok?r.result:'fail'));
-  store.persist();
-  await new Promise(r=>setTimeout(r,delayMs));
- }
- try{await store.flushBackup(true);}catch{}
- return out;
-}

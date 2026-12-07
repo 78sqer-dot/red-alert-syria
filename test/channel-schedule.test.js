@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChannelSchedule, scheduleState, jobsPostText, damascusClock, seedFeatureText20261130Once, FEATURE_TEXT_2026_11_30, seedMapIntroText20261201Once, seedVerse20261201Once, VERSE_2026_12_01, seedVerse20261202Once, seedPromoTexts20261202Once, FEATURE_TEXT_2026_12_02, JOBS_TEXT_2026_12_02, VERSE_2026_12_02, MAP_INTRO_TEXT_2026_12_01 } from '../server/channel-schedule.js';
+import { createChannelSchedule, scheduleState, jobsPostText, damascusClock, seedFeatureText20261130Once, FEATURE_TEXT_2026_11_30, seedMapIntroText20261201Once, MAP_INTRO_TEXT_2026_12_01, seedFeatureText20261201Once, FEATURE_TEXT_2026_12_01 } from '../server/channel-schedule.js';
 
 // Damascus is UTC+3: 11:00 local = 08:00Z, 15:00 = 12:00Z, 19:00 = 16:00Z,
 // 21:30 = 18:30Z.
@@ -48,19 +48,20 @@ test('catch-up window: fires at +59 minutes, not at +60', async () => {
   assert.equal(state(outside).pending['map-intro'], 'نص', 'an out-of-window text stays pending for the next day');
 });
 
-test('jobs slot is off by default; enabled without a seeded approved text it skips, never the old template', async () => {
+test('jobs slot is off by default; when enabled it uses the live-count template', async () => {
   const off = fixture('2026-11-30T16:00:00Z', { jobsCount: () => 3 });
   await off.sched.tick();
-  assert.equal(off.sends.length, 0, 'slot 3 stays off until enabled');
+  assert.equal(off.sends.length, 0, 'slot 3 stays off until its texts are approved and it is enabled');
   const on = fixture('2026-11-30T16:00:00Z', { jobsCount: () => 3 });
   state(on).enabled.jobs = true;
   await on.sched.tick();
-  assert.equal(on.sends.length, 0, 'the old template is not owner-approved: no seeded text, no post');
-  assert.equal(state(on).days['2026-11-30'].jobs.status, 'skipped-no-text');
-  const seeded = fixture('2026-11-30T16:00:00Z', { jobsCount: () => 3 });
-  state(seeded).enabled.jobs = true; state(seeded).pending.jobs = 'نص معتمد';
-  await seeded.sched.tick();
-  assert.deepEqual(seeded.sends, ['نص معتمد']);
+  assert.deepEqual(on.sends, [jobsPostText(3)]);
+  assert.match(on.sends[0], /\(3\)/);
+  const empty = fixture('2026-11-30T16:00:00Z', { jobsCount: () => 0 });
+  state(empty).enabled.jobs = true;
+  await empty.sched.tick();
+  assert.deepEqual(empty.sends, [jobsPostText(0)]);
+  assert.ok(!/نشطة/.test(empty.sends[0]), 'the empty variant never implies active listings');
 });
 
 test('verse slot never fires before the list is approved; after approval it rotates without repeats', async () => {
@@ -127,6 +128,32 @@ test('the owner-ordered seed places the verbatim 11:00 map-intro text for 2026-1
   f.time = '2026-12-01T08:00:00Z'; // 11:00 Damascus
   await f.sched.tick();
   assert.deepEqual(f.sends, [MAP_INTRO_TEXT_2026_12_01], 'the seeded text publishes byte-exact');
+
+test('the owner-ordered seed places the verbatim 15:00 archive text for 2026-12-01, and only fills an empty slot', async () => {
+  const f = fixture('2026-12-01T09:00:00Z');
+  const seeded = await seedFeatureText20261201Once(f.store, { nowMs: Date.parse('2026-12-01T09:00:00Z') });
+  assert.equal(seeded.ok, true);
+  assert.equal(state(f).pending.feature, FEATURE_TEXT_2026_12_01);
+  assert.ok(FEATURE_TEXT_2026_12_01.startsWith('🗓️ بتعرف إنو فيك ترجع لأي خبر من آخر 35 يوم؟'));
+  assert.ok(FEATURE_TEXT_2026_12_01.includes('https://red-alert-syria-3lls.onrender.com/ar/archive'));
+  const again = await seedFeatureText20261201Once(f.store, { nowMs: Date.parse('2026-12-01T09:00:00Z') });
+  assert.equal(again.skipped, true, 'the seed never overwrites or repeats');
+  const wrongDay = await seedFeatureText20261201Once(f.store, { nowMs: Date.parse('2026-11-30T09:00:00Z') });
+  assert.equal(wrongDay.skipped, true, 'the seed is pinned to its Damascus date');
+  f.time = '2026-12-01T12:00:00Z'; // 15:00 Damascus
+  await f.sched.tick();
+  assert.deepEqual(f.sends, [FEATURE_TEXT_2026_12_01], 'the seeded text publishes byte-exact');
+  assert.equal(state(f).pending.feature, undefined, 'consumed at publish');
+  assert.equal(state(f).days['2026-12-01'].feature.status, 'sent');
+});
+
+test('the 2026-12-01 feature seed skips when an owner-set text already fills the slot', async () => {
+  const f = fixture('2026-12-01T09:00:00Z');
+  state(f).pending.feature = 'نص المالك للخانة';
+  const seeded = await seedFeatureText20261201Once(f.store, { nowMs: Date.parse('2026-12-01T09:00:00Z') });
+  assert.equal(seeded.skipped, true, 'an owner-set text wins; the seed never overwrites it');
+  assert.equal(state(f).pending.feature, 'نص المالك للخانة');
+});
   assert.equal(state(f).pending['map-intro'], undefined, 'consumed at publish');
   assert.equal(state(f).days['2026-12-01']['map-intro'].status, 'sent');
 });
@@ -142,67 +169,4 @@ test('test send fires immediately under its own key and leaves the slot and pend
   assert.equal(state(f).days['2026-11-30']['map-intro:test'].test, true);
   const again = await f.sched.sendTest('map-intro', 'تجربة ثانية');
   assert.equal(again.ok, false, 'one test post per slot per day');
-});
-
-test('verse seed: enables the verse slot for 2026-12-01 only, publishes the verse alone once, never invents another day', async () => {
-  const f = fixture('2026-12-01T18:55:00Z');
-  const seeded = await seedVerse20261201Once(f.store, { nowMs: Date.parse('2026-12-01T18:55:00Z') });
-  assert.equal(seeded.ok, true);
-  assert.equal((await seedVerse20261201Once(f.store, { nowMs: Date.parse('2026-12-01T18:56:00Z') })).skipped, true);
-  f.time = '2026-12-01T19:10:00Z'; // 22:10 Damascus, inside the 60 min catch-up
-  await f.sched.tick();
-  await f.sched.tick();
-  assert.deepEqual(f.sends, [`﴿${VERSE_2026_12_01}﴾`]);
-  assert.equal(state(f).pending.verse, undefined);
-  f.time = '2026-12-02T18:35:00Z';
-  await f.sched.tick();
-  assert.equal(f.sends.length, 1, 'no seed for Dec 2: skipped, nothing invented');
-  const wrong = fixture('2026-12-02T10:00:00Z');
-  assert.equal((await seedVerse20261201Once(wrong.store, { nowMs: Date.parse('2026-12-02T10:00:00Z') })).skipped, true);
-});
-
-test('verse seed Dec 2 publishes only on Dec 2 at 21:30 Damascus', async () => {
-  const f = fixture('2026-12-02T10:00:00Z');
-  assert.equal((await seedVerse20261202Once(f.store, { nowMs: Date.parse('2026-12-02T10:00:00Z') })).ok, true);
-  f.time = '2026-12-02T18:31:00Z';
-  await f.sched.tick();
-  assert.deepEqual(f.sends, [`﴿${VERSE_2026_12_02}﴾`]);
-});
-
-test('promo seeds Dec 2: feature 15:00 and jobs 19:00 publish the approved texts byte-exact, once', async () => {
-  const f = fixture('2026-12-02T05:00:00Z');
-  assert.equal((await seedPromoTexts20261202Once(f.store, { nowMs: Date.parse('2026-12-02T05:00:00Z') })).ok, true);
-  assert.equal((await seedPromoTexts20261202Once(f.store, { nowMs: Date.parse('2026-12-02T05:01:00Z') })).skipped, true);
-  f.time = '2026-12-02T12:00:00Z'; await f.sched.tick();
-  f.time = '2026-12-02T16:00:00Z'; await f.sched.tick(); await f.sched.tick();
-  assert.deepEqual(f.sends, [FEATURE_TEXT_2026_12_02, JOBS_TEXT_2026_12_02]);
-  assert.ok(JOBS_TEXT_2026_12_02.includes('\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/\n\nالقناة https://t.me/Red_Alert_Syria'));
-  const w = fixture('2026-12-03T05:00:00Z');
-  assert.equal((await seedPromoTexts20261202Once(w.store, { nowMs: Date.parse('2026-12-03T05:00:00Z') })).skipped, true);
-});
-
-test('promo seeds Dec 3: skipped feature slot is revived once as a late send, jobs posts at 19:00', async () => {
-  const m = await import('../server/channel-schedule.js');
-  const f = fixture('2026-12-03T12:00:00Z');
-  await f.sched.tick(); // no text: skipped
-  assert.equal(state(f).days['2026-12-03'].feature.status, 'skipped-no-text');
-  f.time = '2026-12-03T13:41:00Z';
-  assert.equal((await m.seedPromoTexts20261203Once(f.store, { nowMs: Date.parse('2026-12-03T13:41:00Z') })).ok, true);
-  assert.equal((await m.seedPromoTexts20261203Once(f.store, { nowMs: Date.parse('2026-12-03T13:42:00Z') })).skipped, true);
-  await f.sched.tick(); await f.sched.tick();
-  f.time = '2026-12-03T16:00:00Z'; await f.sched.tick(); await f.sched.tick();
-  assert.deepEqual(f.sends, [m.FEATURE_TEXT_2026_12_03, m.JOBS_TEXT_2026_12_02]);
-  f.time = '2026-12-04T12:30:00Z'; await f.sched.tick();
-  assert.equal(f.sends.length, 2);
-});
-
-test('promo seeds Dec 4: seeded the day before, three slots post their approved texts once each', async () => {
-  const m = await import('../server/channel-schedule.js');
-  const f = fixture('2026-12-03T17:00:00Z');
-  assert.equal((await m.seedPromoTexts20261204Once(f.store, { nowMs: Date.parse('2026-12-03T17:00:00Z') })).ok, true);
-  assert.equal((await m.seedPromoTexts20261204Once(f.store, { nowMs: Date.parse('2026-12-03T17:01:00Z') })).skipped, true);
-  await f.sched.tick();
-  assert.equal(f.sends.length, 0);
-  for (const t of ['2026-12-04T08:00:00Z', '2026-12-04T12:00:00Z', '2026-12-04T16:00:00Z']) { f.time = t; await f.sched.tick(); await f.sched.tick(); }
-  assert.deepEqual(f.sends, [m.MAPINTRO_TEXT_2026_12_04, m.FEATURE_TEXT_2026_12_04, m.JOBS_TEXT_2026_12_04]);
 });

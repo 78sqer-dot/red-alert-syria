@@ -1,12 +1,9 @@
 import {createEnergyMonitor} from './official-energy-monitor.js';
 import {bind1675SourcePeriods} from './source-warning-lifecycle.js';
 import {recoverMissingSnapshots} from './bot.js';
-import {repair1686Once,repair1687Once,repair1689Once,repair1690Once,repair1691Once,repair1694Once,repair1696Once,repair1701Once,repair1702Once,repair1703Once,ownerChannelFixes1201Once,stripQuoteBlock1201Once} from './bot.js';
+import {repair1686Once,repair1687Once,repair1689Once,repair1690Once,repair1691Once,repair1694Once,repair1696Once,repair1701Once,repair1702Once,repair1703Once} from './bot.js';
 import {correct1684Source} from './correct-1684-source.js';
 import {removeDuplicate1683} from './remove-duplicate-1683.js';
-import {removeMisclassified1824} from './remove-misclassified-1824.js';
-import {removeWrongplace1830} from './remove-wrongplace-1830.js';
-import {removeStatement1841} from './remove-statement-1841.js';
 import {removeMistakenWorkshopJob} from './remove-mistaken-workshop-job.js';
 import {bindWeather1675Once}from'./bot.js';
 import {removeDuplicate1668} from './remove-duplicate-1668.js';
@@ -16,10 +13,9 @@ import {wireMaintenanceUpdates} from './maintenance-update.js';
 import {runContext1660Correction} from './context-1660-correction.js';
 import { createFajrReminder } from './fajr-reminder.js';
 import { FAJR_REMINDER_TEXT } from './fajr-reminder-text.js';
-import { createChannelSchedule, seedFeatureText20261130Once, seedMapIntroText20261201Once, seedVerse20261201Once, seedVerse20261202Once, seedPromoTexts20261202Once, seedPromoTexts20261203Once, seedPromoTexts20261204Once, seedVerse20261204Once, seedVerse20261205Once, seedPromoTexts20261205Once, seedPromoTexts20261206Once, seedPromoTexts20261207Once } from './channel-schedule.js';
+import { createChannelSchedule, seedFeatureText20261130Once, seedMapIntroText20261201Once, seedFeatureText20261201Once } from './channel-schedule.js';
 import { migrateSiteHostOnce } from './migrate-site-host.js';
 import { transferCounters } from './transfer-counters.js';
-import { backupTransfer } from './backup-codec.js';
 import { startTranslations } from './translate.js';
 import express from 'express';
 import helmet from 'helmet';
@@ -33,10 +29,9 @@ import { config, DEFAULT_PUBLIC_URL } from './config.js';
 import { store, publicAlert } from './store.js';
 import { startNewsMonitor, stopNewsMonitor, newsDebug, sendTestDraft } from './news-monitor.js';
 import { startJobsMonitor, stopJobsMonitor, publicJobs } from './jobs.js';
-import { armyAutoResolve, armyBacklog1205Once } from './army-auto.js';
 import { startArmyMonitor, stopArmyMonitor, publicArmy } from './army.js';
 import { repairKnownPreSendReviewCards, applyOwnerStatsRewriteOnce, purgeStaleQueuesOnce } from './news-monitor.js';
-import { createBot, correctStatement1658Once, correctRojPhotoOnce, correctMineDiscoveryOnce, correctNewLocalityPostsOnce, correctSalihiyaRoundaboutOnce, correctRaqadWadiOnce, correctMaariya1708Once, correctEasternDaraa1711Once, deleteRoadAccident1707Once, deleteDuplicateSuwaydaPostsOnce, correctDamascus1722Once, imageTest, resyncChannelPosts, stripQuoteBlockOnce, stripQuoteBlockRetry, stripQuoteBlockFinal, retypeAlerts, startDailySummary, telegramBackupAdapter, BOT_COMMANDS, REPORT_COMMANDS, botInfo, runtimeHooks, fetchAlertMediaFile } from './bot.js';
+import { createBot, correctStatement1658Once, correctRojPhotoOnce, correctMineDiscoveryOnce, correctNewLocalityPostsOnce, correctSalihiyaRoundaboutOnce, correctRaqadWadiOnce, correctMaariya1708Once, correctEasternDaraa1711Once, deleteRoadAccident1707Once, deleteDuplicateSuwaydaPostsOnce, correctDamascus1722Once, imageTest, resyncChannelPosts, stripQuoteBlockOnce, stripQuoteBlockRetry, stripQuoteBlockFinal, stripQuoteBlock1734_1739Once, correctTargetedStrike1739Once, deleteIndictment1738Once, correctAdelIsa1740_1741Once, retypeAlerts, startDailySummary, telegramBackupAdapter, BOT_COMMANDS, REPORT_COMMANDS, botInfo, runtimeHooks, fetchAlertMediaFile } from './bot.js';
 import { applyProject } from './config.js';
 import { governorates, searchFollowPlaces } from './places.js';
 import { mountSeo, homeJsonLd, verifyMetaTags, umamiScriptTag, notFoundPage } from './seo.js';
@@ -288,25 +283,6 @@ app.get('/api/services', apiLimiter, (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=60');
   res.json({ prices: publicPrices(), roads: publicRoads(), power: publicPower(), borders: publicBorders(), jobs: publicJobs(), army: publicArmy(), server_time: new Date().toISOString() });
 });
-// Aggregate tally of every outgoing fetch by host (count, request body bytes, announced response bytes), logged with the
-// transfer snapshot. Read-only: it only counts, never alters a request. Added 2026-12-02 to explain the gap between
-// the Render meter and our own counters.
-const fetchTally = new Map();
-{
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = async function tallyFetch(input, init) {
-    let host = 'unknown';
-    try { host = new URL(typeof input === 'string' ? input : input?.url || String(input)).hostname; } catch { /* keep unknown */ }
-    const t = fetchTally.get(host) || { n: 0, reqB: 0, respB: 0 };
-    t.n++;
-    const body = init?.body;
-    if (typeof body === 'string') t.reqB += Buffer.byteLength(body); else if (body?.byteLength) t.reqB += body.byteLength; else if (body?.size) t.reqB += body.size;
-    fetchTally.set(host, t);
-    const res = await realFetch.call(this, input, init);
-    try { t.respB += Number(res.headers.get('content-length')) || 0; } catch { /* ignore */ }
-    return res;
-  };
-}
 // Aggregate-only measurements, never available without the existing private admin key.
 const transferAdminKeyOk = (req) => {
   const want = process.env.ADMIN_API_KEY || '';
@@ -314,38 +290,6 @@ const transferAdminKeyOk = (req) => {
   return Boolean(want && Buffer.byteLength(key) === Buffer.byteLength(want) && crypto.timingSafeEqual(Buffer.from(key), Buffer.from(want)));
 };
 transferCounters.mountPrivateStatus(app, transferAdminKeyOk, apiLimiter);
-// Aggregate-only outbound tally in the log every 30 min (same fixed categories as the private status; no identifiers),
-// so the biggest bandwidth source can be read from the Render logs without the admin key.
-setInterval(() => {
-  try {
-    const s = transferCounters.snapshot();
-    const mb = (n) => Math.round((n || 0) / 1048576 * 10) / 10;
-    const http = Object.fromEntries(Object.entries(s.http.byCategory).filter(([, v]) => v.requests).map(([k, v]) => [k, { n: v.requests, MB: mb(v.bodyBytes) }]));
-    const tg = Object.fromEntries(Object.entries(s.telegram.byCategory).filter(([, v]) => v.attempts).map(([k, v]) => [k, { n: v.attempts, MB: mb(v.knownFileBytes + v.estimatedNonFileJsonBytes) }]));
-    console.log('[transfer-snapshot]', JSON.stringify({ since: s.since, httpMB: mb(s.http.bodyBytes), http, tg, backup: { saves: backupTransfer.saves, upMB: mb(backupTransfer.uploadedBytes), lastKB: Math.round((backupTransfer.lastUploadedBytes || 0) / 1024), skipped: backupTransfer.skippedIdenticalSaves, forced: backupTransfer.forcedSaves } }));
-  } catch (e) { console.error('[transfer-snapshot]', e.message); }
-  try { console.log('[fetch-tally]', JSON.stringify(Object.fromEntries([...fetchTally].sort((a, b) => (b[1].reqB + b[1].respB) - (a[1].reqB + a[1].respB)).slice(0, 8).map(([h, v]) => [h, [v.n, Math.round(v.reqB / 1024), Math.round(v.respB / 1024)]])))); } catch { /* ignore */ }
-}, 30 * 60_000).unref();
-// Read-only size breakdown of the persisted state (what the pinned backup carries), to find lossless pruning targets.
-const logStateSize = () => {
-  try {
-    const sz = (v) => Buffer.byteLength(JSON.stringify(v) || '');
-    const st = store.state || {};
-    const top = Object.fromEntries(Object.entries(st).map(([k, v]) => [k, [sz(v), Array.isArray(v) ? v.length : (v && typeof v === 'object' ? Object.keys(v).length : 0)]]).sort((a, b) => b[1][0] - a[1][0]).slice(0, 8));
-    const news = Object.fromEntries(Object.entries(st.news || {}).map(([k, v]) => [k, [sz(v), Array.isArray(v) ? v.length : (v && typeof v === 'object' ? Object.keys(v).length : 0)]]).sort((a, b) => b[1][0] - a[1][0]).slice(0, 8));
-    const sub = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, [sz(v), Array.isArray(v) ? v.length : (v && typeof v === 'object' ? Object.keys(v).length : 0)]]).sort((a, b) => b[1][0] - a[1][0]).slice(0, 6));
-    console.log('[state-size-sub]', JSON.stringify({ jobs: sub(st.jobs), svc: sub(st.svc), army: sub(st.army), maint: sub(st.maint) }));
-    const drafts = Object.values(st.news?.drafts || {});
-    const byStatus = {}; for (const d of drafts) { const k = d?.status || '?'; (byStatus[k] ||= [0, 0]); byStatus[k][0]++; byStatus[k][1] += sz(d); }
-    // 24 h draft yield per news source (read-only): [drafts created, of which published], plus the sources that are on.
-    const since = Date.now() - 86_400_000, yieldBy = {};
-    for (const d of drafts) { if (!d || (d.created || 0) < since) continue; const u = d.srcs?.[0]?.u || '?'; const y = (yieldBy[u] ||= [0, 0]); y[0]++; if (d.status === 'published') y[1]++; }
-    console.log('[news-yield]', JSON.stringify({ sourcesOn: (st.news?.sources || []).filter((x) => x.on).map((x) => x.u), yield24h: yieldBy }));
-    console.log('[state-size]', JSON.stringify({ totalKB: Math.round(sz(st) / 1024), top, news, draftsByStatus: byStatus }));
-  } catch (e) { console.error('[state-size]', e.message); }
-};
-setTimeout(logStateSize, 4 * 60_000).unref();
-setInterval(logStateSize, 6 * 3600_000).unref();
 // Token-protected prices tools: status JSON, and a clearly marked preview of the bulletin sent to the
 // owner's private chat only (never the channel). key = sha256(BOT_TOKEN + ':prices').
 const pricesKeyOk = (req) => {
@@ -649,10 +593,8 @@ async function start() {
         console.log('[schedule-seed] feature-2026-11-30',JSON.stringify(seed1500));
         const seed1100 = await seedMapIntroText20261201Once(store);
         console.log('[schedule-seed] map-intro-2026-12-01',JSON.stringify(seed1100));
-        const seedVerse = await seedVerse20261201Once(store);
-        console.log('[schedule-seed] verse-2026-12-01',JSON.stringify(seedVerse));
-        console.log('[schedule-seed] verse-2026-12-02',JSON.stringify(await seedVerse20261202Once(store)));
-        console.log('[schedule-seed] promo-2026-12-02',JSON.stringify(await seedPromoTexts20261202Once(store)));
+        const seed1500today = await seedFeatureText20261201Once(store);
+        console.log('[schedule-seed] feature-2026-12-01',JSON.stringify(seed1500today));
         const statsRewrite = await applyOwnerStatsRewriteOnce();
         console.log('[owner-rewrite] stats-draft-2026-11-30',JSON.stringify(statsRewrite));
         // OWNER FRESH-START PURGE (2026-12-01): old pending reports (>24h)
@@ -672,6 +614,14 @@ async function start() {
         } catch (e) { console.error('[purge] reports', e.message); }
         const freshPurge = await purgeStaleQueuesOnce({ reportsPurged });
         console.log('[owner-purge] fresh-start-2026-12-01', JSON.stringify(freshPurge));
+        const quoteStrip = await stripQuoteBlock1734_1739Once(bots.admin.api);
+        console.log('[owner-quote-strip] 1734-1737', JSON.stringify(quoteStrip));
+        const strike1739 = await correctTargetedStrike1739Once(bots.admin.api);
+        console.log('[barq-correction] targeted-strike-1739', JSON.stringify(strike1739));
+        const del1738 = await deleteIndictment1738Once(bots.admin.api);
+        console.log('[barq-deletion] indictment-1738', JSON.stringify(del1738));
+        const adel1740 = await correctAdelIsa1740_1741Once(bots.admin.api);
+        console.log('[barq-correction] adel-isa-1740-1741', JSON.stringify(adel1740));
         console.log('[owner-post-corrections]', JSON.stringify({roj,mine}));
       } catch(e) {
         console.error('[owner-post-corrections]', e.description || e.message);
@@ -682,37 +632,10 @@ async function start() {
     // Isolated exact private-card recovery. Never joins/retries historical repairs.
     const runPrivateReviewRecovery = async () => {
       if (store._backupWritesPaused) { setTimeout(runPrivateReviewRecovery, 5000).unref(); return; }
-      try {console.log('[1703-title]',JSON.stringify(await repair1703Once(bots.admin.api)));console.log('[1702-resumed]',JSON.stringify(await repair1702Once(bots.admin.api)));console.log('[1701-transfer]',JSON.stringify(await repair1701Once(bots.admin.api)));console.log('[1696-road-location]',JSON.stringify(await repair1696Once(bots.admin.api)));console.log('[1694-investigation]',JSON.stringify(await repair1694Once(bots.admin.api)));console.log('[1691-road-location]',JSON.stringify(await repair1691Once(bots.admin.api)));console.log('[1690-administrative-zone]',JSON.stringify(await repair1690Once(bots.admin.api)));console.log('[1689-treatment-location]',JSON.stringify(await repair1689Once(bots.admin.api)));console.log('[1687-visit-location]',JSON.stringify(await repair1687Once(bots.admin.api)));console.log('[1686-road-reference]',JSON.stringify(await repair1686Once(bots.admin.api)));console.log('[1684-source-correction]',JSON.stringify(await correct1684Source({store,backupEnabled:config.telegramBackup})));console.log('[statement-1841]',JSON.stringify(await removeStatement1841({store,backupEnabled:config.telegramBackup,api:bots.admin.api,channel:config.channel})));console.log('[wrongplace-1830]',JSON.stringify(await removeWrongplace1830({store,backupEnabled:config.telegramBackup,api:bots.admin.api,channel:config.channel})));console.log('[misclassified-1824]',JSON.stringify(await removeMisclassified1824({store,backupEnabled:config.telegramBackup,api:bots.admin.api,channel:config.channel})));console.log('[duplicate-1683-removal]',JSON.stringify(await removeDuplicate1683({store,backupEnabled:config.telegramBackup,api:bots.admin.api,channel:config.channel})));console.log('[workshop-job-removal]',JSON.stringify(await removeMistakenWorkshopJob({store,backupEnabled:config.telegramBackup,api:bots.admin.api})));console.log('[weather-1675-binding]',JSON.stringify(await bindWeather1675Once(bots.admin.api))); console.log('[private-review-recovery]', JSON.stringify(await repairKnownPreSendReviewCards(bots.admin.api))); }
+      try {console.log('[1703-title]',JSON.stringify(await repair1703Once(bots.admin.api)));console.log('[1702-resumed]',JSON.stringify(await repair1702Once(bots.admin.api)));console.log('[1701-transfer]',JSON.stringify(await repair1701Once(bots.admin.api)));console.log('[1696-road-location]',JSON.stringify(await repair1696Once(bots.admin.api)));console.log('[1694-investigation]',JSON.stringify(await repair1694Once(bots.admin.api)));console.log('[1691-road-location]',JSON.stringify(await repair1691Once(bots.admin.api)));console.log('[1690-administrative-zone]',JSON.stringify(await repair1690Once(bots.admin.api)));console.log('[1689-treatment-location]',JSON.stringify(await repair1689Once(bots.admin.api)));console.log('[1687-visit-location]',JSON.stringify(await repair1687Once(bots.admin.api)));console.log('[1686-road-reference]',JSON.stringify(await repair1686Once(bots.admin.api)));console.log('[1684-source-correction]',JSON.stringify(await correct1684Source({store,backupEnabled:config.telegramBackup})));console.log('[duplicate-1683-removal]',JSON.stringify(await removeDuplicate1683({store,backupEnabled:config.telegramBackup,api:bots.admin.api,channel:config.channel})));console.log('[workshop-job-removal]',JSON.stringify(await removeMistakenWorkshopJob({store,backupEnabled:config.telegramBackup,api:bots.admin.api})));console.log('[weather-1675-binding]',JSON.stringify(await bindWeather1675Once(bots.admin.api))); console.log('[private-review-recovery]', JSON.stringify(await repairKnownPreSendReviewCards(bots.admin.api))); }
       catch (error) { console.error('[private-review-recovery] inspection required', error?.message || error); }
     };
     setTimeout(runPrivateReviewRecovery, 45000).unref();
-    setTimeout(()=>{try{
-      const now=Date.now(),by=(a,f)=>a.reduce((m,x)=>{const k=f(x);m[k]=(m[k]||0)+1;return m;},{});
-      const reps=store.reportsList(),dr=Object.values(store.state.news?.drafts||{}).filter(d=>d&&!d.test&&d.status==='pending');
-      const age=t=>{const h=(now-(t||now))/3600e3;return h<6?'<6h':h<24?'<24h':h<72?'<3d':'>=3d'};
-      console.log('[pending-diag]',JSON.stringify({reports:reps.length,reportAge:by(reps,([,r])=>age(r.created)),reportCat:by(reps,([,r])=>r.draft?.category||r.draft?.type||'?'),drafts:dr.length,held:dr.filter(d=>d.editorialHold).length,draftAge:by(dr,d=>age(d.created)),holdReason:by(dr,d=>d.editorialHold?.reason||d.editorialHoldReason||(d.editorialHold?String(d.editorialHold).slice(0,40):'none')),draftCat:by(dr,d=>d.category||d.draft?.category||'?'),sample:dr.slice(0,5).map(d=>Object.keys(d).slice(0,25).join(','))}));
-    }catch(e){console.log('[pending-diag] err',e.message)}},70000).unref();
-    setTimeout(()=>{try{
-      const j=store.state.army||{},P=Object.values(j.pending||{}),now=Date.now(),H=t=>Math.round((now-(t||now))/36e5);
-      console.log('[army-diag]',JSON.stringify({pending:P.length,cat:P.reduce((m,x)=>(m[x.category]=(m[x.category]||0)+1,m),{}),kind:P.reduce((m,x)=>(m[x.kind]=(m[x.kind]||0)+1,m),{}),ageOver24:P.filter(x=>H(x.sourceAt||x.createdAt)>=24).length,notified:P.filter(x=>x.notifiedAt).length,published:Object.keys(j.published||{}).length}));
-      for(const x of P)console.log('[army-item]',x.id,x.category,x.kind,'h'+H(x.sourceAt||x.createdAt),(x.sourceName||'').slice(0,20),String(x.text).replace(/\s+/g,' ').slice(0,110));
-    }catch(e){console.log('[army-diag] err',e.message)}},75000).unref();
-    setTimeout(async()=>{try{console.log('[army-backlog-1205]',JSON.stringify(await armyBacklog1205Once(bots.admin.api)));}catch(e){console.log('[army-backlog-1205] err',e.message)}
-      setInterval(async()=>{try{const r=await armyAutoResolve(bots.admin.api);if(r.approved||r.deleted)console.log('[army-auto]',JSON.stringify(r));}catch(e){console.log('[army-auto] err',e.message)}},120000).unref();},90000).unref();
-    let ownerFixes1201Attempts=0;
-    const runOwnerFixes1201 = async () => {
-      if (store._backupWritesPaused) { setTimeout(runOwnerFixes1201, 5000).unref(); return; }
-      try { const r=await ownerChannelFixes1201Once(bots.admin.api); console.log('[owner-fixes-1201]',JSON.stringify(r)); if(Object.values(r).some(x=>/waiting|unverified/.test(x?.state||''))&&++ownerFixes1201Attempts<4) setTimeout(runOwnerFixes1201,60000).unref(); }
-      catch (error) { console.error('[owner-fixes-1201] inspection required', error?.message || error); }
-    };
-    setTimeout(runOwnerFixes1201, 90000).unref();
-    const runQuoteStrip1201 = async () => {
-      if (store._backupWritesPaused) { setTimeout(runQuoteStrip1201, 10000).unref(); return; }
-      try { const r=await stripQuoteBlock1201Once(bots.admin.api); console.log('[quote-strip-1201]',JSON.stringify(r)); if(r.failed&&++quoteStrip1201Attempts<3) setTimeout(runQuoteStrip1201,120000).unref(); }
-      catch (error) { console.error('[quote-strip-1201] inspection required', error?.message || error); }
-    };
-    let quoteStrip1201Attempts=0;
-    setTimeout(runQuoteStrip1201, 200000).unref();
     let snapshotRecoveryBusy=false;
     const recoverMaps=async()=>{if(snapshotRecoveryBusy)return;snapshotRecoveryBusy=true;try{const r=await recoverMissingSnapshots(bots.admin.api);if(r.length)console.log('[snapshot-recovery]',JSON.stringify(r));}catch(e){console.error('[snapshot-recovery]',e.message);}finally{snapshotRecoveryBusy=false;}};
     setTimeout(()=>{recoverMaps();setInterval(recoverMaps,300000).unref();},120000).unref();
@@ -792,12 +715,7 @@ async function start() {
         jobsCount: () => publicJobs().length,
         notify: async (text) => { for (const id of config.ownerIds) { try { await bots.admin?.api.sendMessage(id, text); } catch { /* owner notice is best-effort */ } } },
       });
-      const scheduleTick = async () => {
-        // Date-pinned seeds are idempotent; re-run them every tick so a seed lands even when no boot happens on its date.
-        try { await seedVerse20261201Once(store); await seedVerse20261202Once(store); console.log('[schedule-seed] verse-2026-12-04',JSON.stringify(await seedVerse20261204Once(store))); console.log('[schedule-seed] verse-2026-12-05',JSON.stringify(await seedVerse20261205Once(store))); console.log('[schedule-seed] promo-2026-12-06',JSON.stringify(await seedPromoTexts20261206Once(store))); console.log('[schedule-seed] promo-2026-12-07',JSON.stringify(await seedPromoTexts20261207Once(store))); console.log('[schedule-seed] promo-2026-12-05',JSON.stringify(await seedPromoTexts20261205Once(store))); await seedPromoTexts20261202Once(store); console.log('[schedule-seed] promo-2026-12-03',JSON.stringify(await seedPromoTexts20261203Once(store))); console.log('[schedule-seed] promo-2026-12-04',JSON.stringify(await seedPromoTexts20261204Once(store))); } catch (e) { console.error('[schedule-seed]', e.message); }
-        await channelSchedule.tick();
-      };
-      setTimeout(() => { scheduleTick().catch((e) => console.error('[schedule]', e.message)); setInterval(() => scheduleTick().catch((e) => console.error('[schedule]', e.message)), 30_000).unref(); }, 110_000).unref();
+      setTimeout(() => { channelSchedule.tick().catch((e) => console.error('[schedule]', e.message)); setInterval(() => channelSchedule.tick().catch((e) => console.error('[schedule]', e.message)), 30_000).unref(); }, 110_000).unref();
     }
     startDailySummary(bots.admin.api);
     startWxBulletin(() => bots.admin?.api); // 🌤 morning weather bulletin (separate post, default 08:00)
