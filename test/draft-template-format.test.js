@@ -48,7 +48,7 @@ test('place format rule: card place line and record areas are short (place - gov
   assert.equal(built.location.district_ar, 'الصنمين', 'full precision is preserved on the record');
 });
 
-test('publish retains the source text, and the channel post carries the restored quote block but no feed names', () => {
+test('publish retains the source text, and the channel post carries no quote block and no feed names', () => {
   const built = buildAlertInput({
     type: 'explosion', ttlMin: 120,
     location: { scope: 'place', name_ar: 'صور', name_en: 'Sur', governorate_ar: 'درعا', governorate_en: 'Daraa', latitude: 33.06, longitude: 36.19 },
@@ -64,8 +64,8 @@ test('publish retains the source text, and the channel post carries the restored
     meta: { sourceText: draft.sourceText, newsSources: [{ name: 'قناة رصد خاصة', u: 'private_watch' }] },
   };
   const post = channelPost(alert);
-  assert.doesNotMatch(post, /اقتباس من المصدر/, 'no quote block in monitor posts (owner decision 2026-12-01 11:17)');
-  assert.doesNotMatch(post, /قناة رصد خاصة|private_watch/, 'feed names stay private');
+  assert.doesNotMatch(post, /اقتباس|💬/, 'no quote block on any post (owner order 2026-12-01 20:08)');
+  assert.doesNotMatch(post, /قناة رصد خاصة|private_watch/, 'feed names stay private even with the quote block');
 });
 
 test('post place lines: ONE primary place only — extra areas never print as place lines (owner order 2026-11-25, Dardara post)', () => {

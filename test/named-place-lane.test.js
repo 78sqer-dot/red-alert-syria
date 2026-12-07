@@ -127,7 +127,7 @@ test('the lane does not relax the confidence gate: a single local-source named-p
   } finally { _test.R.H = prevH; delete state.drafts[draft.id]; }
 });
 
-test('no quote block in monitor posts (owner decision 2026-12-01 11:17, reversing the 2026-11-30 restoration)', () => {
+test('no quote block on monitor posts (owner order 2026-12-01)', () => {
   const base = {
     id: 'lane-quote', type: 'explosion', channel_format: 2, timestamp: new Date().toISOString(),
     title: 'انفجار في صور بريف درعا', title_en: '', description: 'انفجار في صور بريف درعا',
@@ -136,7 +136,7 @@ test('no quote block in monitor posts (owner decision 2026-12-01 11:17, reversin
     meta: { sourceText: 'أفادت مصادر محلية بسماع دوي انفجار قوي في بلدة صور بريف درعا الشمالي فجر اليوم.' },
   };
   const news = channelPost({ ...base, source: 'news' });
-  assert.doesNotMatch(news, /اقتباس من المصدر/, 'no monitor post carries a quote block after the owner removed it');
+  assert.doesNotMatch(news, /اقتباس من المصدر|💬/, 'no quote block on any post (owner order 2026-12-01 20:08)');
   assert.match(news, /انفجار في صور بريف درعا/, 'the news text itself stays');
   const report = channelPost({ ...base, source: 'report' });
   assert.doesNotMatch(report, /اقتباس من المصدر/, 'reporter posts carry no quote block');

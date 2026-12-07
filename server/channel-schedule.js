@@ -79,20 +79,179 @@ export async function seedMapIntroText20261201Once(store, { date = '2026-12-01',
   return { ok: true, slot: 'map-intro', chars: text.length };
 }
 
-// One-shot seed (owner order 2026-12-01 via صادق): today's 15:00 feature
-// text (the 35-day archive), verbatim — fills the slot ONLY if it is
-// empty (an owner-set text via the bot section wins and the seed skips).
-export const FEATURE_TEXT_2026_12_01 = '🗓️ بتعرف إنو فيك ترجع لأي خبر من آخر 35 يوم؟ أرشيف Red Alert Syria بيخليك تفتش حسب المحافظة والنوع واليوم — كل خبر بمكانه ومصدره. جرّب الأرشيف: https://red-alert-syria-3lls.onrender.com/ar/archive شو أكتر خبر بترجع تفتش عليه؟';
-export async function seedFeatureText20261201Once(store, { date = '2026-12-01', text = FEATURE_TEXT_2026_12_01, nowMs = Date.now() } = {}) {
-  const key = 'seed-feature-text-2026-12-01';
+// Date-pinned verse seed (owner approved the verse-only daily post; text
+// supplied verbatim by the verse editorial via the parent). Enables the
+// verse slot and sets that day's verse text only; the rotating list stays
+// unapproved, so a day without a seed is skipped, never invented.
+export const VERSE_2026_12_01 = 'فَٱذْكُرُونِىٓ أَذْكُرْكُمْ وَٱشْكُرُوا۟ لِى وَلَا تَكْفُرُونِ';
+// Dec 5 owner-approved promo texts, verbatim (relayed by the parent from the attached files). Seeds set each slot's text
+// unconditionally for that Damascus date. The map intro is a late slot at 17:30 (notBefore), taken only if not already posted.
+export const FEATURE_TEXT_2026_12_05 = "🔴 Red Alert Syria 🔴\n\n💱 الأسعار على الخريطة\n\nصفحة الأسعار على خريطة Red Alert Syria فيها نشرة اليوم بسعر الدولار واليورو والتركية، مع تاريخ النشرة ووقت آخر تحقق.\n\nافتحها لما تحتاج رقماً سريعاً.\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/#prices\n\nالقناة https://t.me/Red_Alert_Syria";
+export const JOBS_TEXT_2026_12_05 = "🔴 Red Alert Syria 🔴\n\n💼 وظائف وخدمات\n\nقبل ما تسأل بالمجموعات، ارجع لقسم الوظائف والخدمات على خريطة Red Alert Syria. الإعلانات المنشورة مجمّعة هناك بمكان واحد.\n\nمرّ عليه وشوف إذا في شي يناسبك.\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/\n\nالقناة https://t.me/Red_Alert_Syria";
+export const MAPINTRO_TEXT_2026_12_05 = "🔴 Red Alert Syria 🔴\n\n🗺️ الخريطة\n\nخريطة Red Alert Syria تعرض كل خبر على مكانه، وتفتح منها تفاصيل الخبر مباشرة. اختر الخبر على الخريطة وشوف مكانه بدل ما تقرأ الاسم بس.\n\nجرّبها وقت ما بدك.\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/\n\nالقناة https://t.me/Red_Alert_Syria";
+export async function seedPromoTexts20261205Once(store, { nowMs = Date.now() } = {}) {
+  const key = 'seed-promo-texts-2026-12-05', date = '2026-12-05';
   if (store.state.maint?.[key]?.done) return { skipped: true };
   if (damascusClock(nowMs).date !== date) return { skipped: true, reason: 'not the seeded date' };
   const s = scheduleState(store);
-  if (s.pending.feature) return { skipped: true, reason: 'feature text already set' };
-  s.pending.feature = text;
-  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), slot: 'feature', chars: text.length } };
+  // a slot skipped for lack of text (map-intro at 11:00) is not taken: clear that record so the late slot can run
+  if (s.days[date]?.['map-intro']?.status === 'skipped-no-text') delete s.days[date]['map-intro'];
+  const taken = (k) => !!s.days[date]?.[k];
+  const slots = [];
+  if (!taken('feature')) { s.pending.feature = FEATURE_TEXT_2026_12_05; s.enabled.feature = true; slots.push('feature'); }
+  if (!taken('jobs')) { s.pending.jobs = JOBS_TEXT_2026_12_05; s.enabled.jobs = true; slots.push('jobs'); }
+  if (!taken('map-intro')) { s.pending['map-intro'] = MAPINTRO_TEXT_2026_12_05; s.enabled['map-intro'] = true; (s.notBefore ||= {})['map-intro'] = { date, minutes: 17 * 60 + 30 }; slots.push('map-intro'); }
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), slots } };
   await saveState(store);
-  return { ok: true, slot: 'feature', chars: text.length };
+  return { ok: true, slots };
+}
+
+// Dec 6 promos, exact texts relayed by the parent from /downloads/promo-2026-12-06-*.txt. Owner approval: WhatsApp "نعم" at 17:47:18
+// Beirut Dec 6, replying to the 15:22:49 question about today's promos. Dec 6 only, not a standing waiver. Tags = the feature slot,
+// published late right away; jobs = 20:00 Damascus (notBefore), late send allowed until 21:00.
+export const FEATURE_TEXT_2026_12_06 = "🔴 Red Alert Syria 🔴\n\n🏷️ شو معنى \"منسوب إلى المصدر\"؟\n\nكل خبر على خريطة Red Alert Syria عليه وسم يبيّن حالته. \"منسوب إلى المصدر\" يعني أن الخبر منقول عن جهة معلنة وليس مؤكداً من طرفنا.\n\nافتح أي خبر على الخريطة وشوف وسمه.\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/\n\nالقناة https://t.me/Red_Alert_Syria";
+export const JOBS_TEXT_2026_12_06 = "🔴 Red Alert Syria 🔴\n\n💼 فرصة عمل أو خدمة؟\n\nفي قسم للوظائف والخدمات على خريطة Red Alert Syria، وإعلاناته مجمّعة بمكان واحد. افتح القسم وقت ما فضيت وشوف الجديد.\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/\n\nالقناة https://t.me/Red_Alert_Syria";
+export async function seedPromoTexts20261206Once(store, { nowMs = Date.now() } = {}) {
+  const key = 'seed-promo-texts-2026-12-06', date = '2026-12-06';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (damascusClock(nowMs).date !== date) return { skipped: true, reason: 'not the seeded date' };
+  const s = scheduleState(store);
+  for (const k of ['feature', 'jobs']) if (s.days[date]?.[k]?.status === 'skipped-no-text') delete s.days[date][k];
+  const taken = (k) => !!s.days[date]?.[k];
+  const slots = [];
+  if (!taken('feature')) { s.pending.feature = FEATURE_TEXT_2026_12_06; s.enabled.feature = true; (s.lateOk ||= {}).feature = date; slots.push('feature'); }
+  if (!taken('jobs')) { s.pending.jobs = JOBS_TEXT_2026_12_06; s.enabled.jobs = true; (s.notBefore ||= {}).jobs = { date, minutes: 20 * 60 }; slots.push('jobs'); }
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), slots } };
+  await saveState(store);
+  return { ok: true, slots };
+}
+
+// Dec 7 promos, exact texts relayed by the parent from /downloads/promo-2026-12-07-*.txt (editorial). Owner approval: WhatsApp "نعم"
+// 11:20:24 Beirut Dec 7, replying to the 10:50:12 / 11:19:35 question about today's promos. Dec 7 only, not a standing waiver.
+// Slot keys are reused as carriers (text is slot-agnostic): map-intro slot = map 13:00, feature slot = jobs 16:30, jobs slot = map 19:30
+// (Damascus, notBefore; late send allowed until 21:00).
+export const PROMO_MAP_1300_2026_12_07 = "🔴 Red Alert Syria 🔴\n\n📍 كل خبر بمكانه\n\nكل خبر على خريطة Red Alert Syria مربوط بمنطقته ومحافظته. افتح الخريطة وشوف شو نُشر قريب منك.\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/\n\nالقناة https://t.me/Red_Alert_Syria";
+export const PROMO_JOBS_1630_2026_12_07 = "🔴 Red Alert Syria 🔴\n\n💼 تدوّر على شغل أو خدمة؟\n\nقسم الوظائف والخدمات على خريطة Red Alert Syria يجمع الإعلانات المنشورة بمكان واحد. ادخل عليه وشوف إذا في شي يناسبك.\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/\n\nالقناة https://t.me/Red_Alert_Syria";
+export const PROMO_MAP_1930_2026_12_07 = "🔴 Red Alert Syria 🔴\n\n🗺️ الأخبار مرتبة على الخريطة\n\nبدل ما تفتش بالقناة عن خبر مرّ عليك، افتح خريطة Red Alert Syria وشوف الأخبار موزعة على أماكنها واختر اللي يهمك.\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/\n\nالقناة https://t.me/Red_Alert_Syria";
+export async function seedPromoTexts20261207Once(store, { nowMs = Date.now() } = {}) {
+  const key = 'seed-promo-texts-2026-12-07', date = '2026-12-07';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (damascusClock(nowMs).date !== date) return { skipped: true, reason: 'not the seeded date' };
+  const s = scheduleState(store);
+  const plan = [['map-intro', PROMO_MAP_1300_2026_12_07, 13 * 60], ['feature', PROMO_JOBS_1630_2026_12_07, 16 * 60 + 30], ['jobs', PROMO_MAP_1930_2026_12_07, 19 * 60 + 30]];
+  for (const [k] of plan) if (s.days[date]?.[k]?.status === 'skipped-no-text') delete s.days[date][k];
+  const slots = [];
+  for (const [k, text, minutes] of plan) {
+    if (s.days[date]?.[k]) continue;
+    s.pending[k] = text; s.enabled[k] = true; (s.notBefore ||= {})[k] = { date, minutes }; slots.push(k);
+  }
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), slots } };
+  await saveState(store);
+  return { ok: true, slots };
+}
+
+export async function seedVerseOnce(store, { date, text, nowMs = Date.now() }) {
+  const key = `seed-verse-${date}`;
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (damascusClock(nowMs).date !== date) return { skipped: true, reason: 'not the seeded date' };
+  const s = scheduleState(store);
+  if (s.days[date]?.verse) return { skipped: true, reason: 'verse slot already recorded' };
+  s.enabled.verse = true;
+  s.pending.verse = text;
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), slot: 'verse', chars: text.length } };
+  await saveState(store);
+  return { ok: true, slot: 'verse', chars: text.length };
+}
+export const VERSE_2026_12_02 = 'وَلَا تَهِنُوا۟ وَلَا تَحْزَنُوا۟ وَأَنتُمُ ٱلْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ';
+export const seedVerse20261202Once = (store, o = {}) => seedVerseOnce(store, { date: '2026-12-02', text: VERSE_2026_12_02, ...o });
+// Dec 4: the verse editorial's pick is 9:51 (2:186 already went out Dec 3). Text identical to data/verses.json 9:51; the slot adds the brackets.
+export const VERSE_2026_12_04 = 'قُل لَّن يُصِيبَنَآ إِلَّا مَا كَتَبَ ٱللَّهُ لَنَا هُوَ مَوْلَىٰنَا ۚ وَعَلَى ٱللَّهِ فَلْيَتَوَكَّلِ ٱلْمُؤْمِنُونَ';
+export const seedVerse20261204Once = (store, o = {}) => seedVerseOnce(store, { date: '2026-12-04', text: VERSE_2026_12_04, ...o });
+// Dec 5: 2:153, verse line only, text relayed by the parent from editorial.
+export const VERSE_2026_12_05 = 'يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱسْتَعِينُوا۟ بِٱلصَّبْرِ وَٱلصَّلَوٰةِ ۚ إِنَّ ٱللَّهَ مَعَ ٱلصَّٰبِرِينَ';
+export const seedVerse20261205Once = (store, o = {}) => seedVerseOnce(store, { date: '2026-12-05', text: VERSE_2026_12_05, ...o });
+export const seedVerse20261201Once = (store, o = {}) => seedVerseOnce(store, { date: '2026-12-01', text: VERSE_2026_12_01, ...o });
+
+// Owner-approved verbatim promo texts for 2026-12-02 (approval relayed by
+// the parent). Date-pinned; the jobs seed also switches the jobs slot on.
+const PROMO_TAIL = '\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/\n\nالقناة https://t.me/Red_Alert_Syria';
+export const FEATURE_TEXT_2026_12_02 = '🔴 Red Alert Syria 🔴\n\n🗺️ الخبر بمكانه ع الخريطة\n\nاضغط على أي أيقونة على خريطة Red Alert Syria وبتفتح معك بطاقة الخبر مباشرة: نوع الخبر، مكانه، وقته، ونصه الكامل.\n\nجرّبها على أي خبر من أخبار اليوم.' + PROMO_TAIL;
+export const JOBS_TEXT_2026_12_02 = '🔴 Red Alert Syria 🔴\n\n💼 قسم الوظائف والخدمات\n\nخريطة Red Alert Syria فيها قسم مخصص للوظائف والخدمات: كل إعلان وظيفة أو خدمة بينشر على الخريطة بينزل ضمن هالقسم بمكان واحد.\n\nتابع القسم لتشوف الإعلانات الجديدة أول ما تنزل.' + PROMO_TAIL;
+export async function seedPromoTexts20261202Once(store, { nowMs = Date.now() } = {}) {
+  const key = 'seed-promo-texts-2026-12-02', date = '2026-12-02';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (damascusClock(nowMs).date !== date) return { skipped: true, reason: 'not the seeded date' };
+  const s = scheduleState(store);
+  if (!s.pending.feature) s.pending.feature = FEATURE_TEXT_2026_12_02;
+  if (!s.pending.jobs) s.pending.jobs = JOBS_TEXT_2026_12_02;
+  s.enabled.jobs = true;
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), slots: ['feature', 'jobs'] } };
+  await saveState(store);
+  return { ok: true, slots: ['feature', 'jobs'] };
+}
+
+// Owner approved on WhatsApp 2026-12-03 15:44:55 Beirut ("تمام حب", reply to the preview of these exact texts): feature text B plus the Dec 2 jobs text verbatim. Date-pinned.
+// The feature slot was already marked skipped-no-text and its 60 min catch-up window had passed, so this seed clears that
+// skip record and allows ONE late send for the feature slot today (until 21:00 Damascus). Engine posts it; nothing manual.
+export const FEATURE_TEXT_2026_12_03 = '🔴 Red Alert Syria 🔴\n\n🗺️ كل خبر إله مكان\n\nافتح الخريطة واضغط على أي أيقونة: بتطلعلك بطاقة الخبر بنوعه ومكانه ووقته ونصه الكامل.' + PROMO_TAIL;
+export async function seedPromoTexts20261203Once(store, { nowMs = Date.now() } = {}) {
+  const key = 'seed-promo-texts-2026-12-03', date = '2026-12-03';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (damascusClock(nowMs).date !== date) return { skipped: true, reason: 'not the seeded date' };
+  const s = scheduleState(store);
+  const f = s.days[date]?.feature;
+  if (f && f.status === 'skipped-no-text') delete s.days[date].feature;
+  if (!s.days[date]?.feature) { s.pending.feature = FEATURE_TEXT_2026_12_03; (s.lateOk ||= {}).feature = date; }
+  if (!s.days[date]?.jobs) s.pending.jobs = JOBS_TEXT_2026_12_02;
+  s.enabled.jobs = true;
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), slots: ['feature', 'jobs'] } };
+  await saveState(store);
+  return { ok: true, slots: ['feature', 'jobs'] };
+}
+
+// Dec 4 promos. Owner approved all three on WhatsApp 2026-12-03 19:53:41 Beirut ("موافق عليهن", reply to the drafts below).
+// Seeded the day before: the pending texts wait for their slots (11:00 map-intro, 15:00 feature, 19:00 jobs, Damascus).
+export const MAPINTRO_TEXT_2026_12_04 = '🔴 Red Alert Syria 🔴\n\n📍 محافظتك أو مدينتك بصفحة لحالها\n\nالتغطية بتشمل كل المحافظات السورية، ولكل محافظة ومدينة رئيسية صفحة بتعرض آخر تنبيهاتها لحظة بلحظة.\n\nجرّب تفتح صفحة منطقتك.' + PROMO_TAIL;
+export const FEATURE_TEXT_2026_12_04 = '🔴 Red Alert Syria 🔴\n\n✅ مؤكد أو أولي: بتعرف قديش الخبر موثوق\n\nكل تنبيه على الخريطة عليه وسم. «أولي» يعني الخبر وارد من مصدر واحد وبانتظار التأكيد، و«مؤكد» يعني تحقق من أكثر من مصدر أو من مصدر مباشر موثوق.\n\nوإذا وصلت معلومة أدق، بيتحدّث التنبيه ويتصحّح بمكانه.' + PROMO_TAIL;
+export const JOBS_TEXT_2026_12_04 = '🔴 Red Alert Syria 🔴\n\n💼 دوّر على شغل أو خدمة؟\n\nعلى خريطة Red Alert Syria قسم للوظائف والخدمات، وكل إعلان بينشر بينزل فيه، فبتلاقيهم كلهم بمكان واحد.\n\nافتح القسم وشوف الجديد.' + PROMO_TAIL;
+export async function seedPromoTexts20261204Once(store, { nowMs = Date.now() } = {}) {
+  const key = 'seed-promo-texts-2026-12-04', date = '2026-12-04';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (damascusClock(nowMs).date > date) return { skipped: true, reason: 'seeded date has passed' };
+  const s = scheduleState(store);
+  if (!s.pending['map-intro']) s.pending['map-intro'] = MAPINTRO_TEXT_2026_12_04;
+  if (!s.pending.feature) s.pending.feature = FEATURE_TEXT_2026_12_04;
+  if (!s.pending.jobs) s.pending.jobs = JOBS_TEXT_2026_12_04;
+  s.enabled['map-intro'] = true; s.enabled.feature = true; s.enabled.jobs = true;
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), slots: ['map-intro', 'feature', 'jobs'] } };
+  await saveState(store);
+  return { ok: true, slots: ['map-intro', 'feature', 'jobs'] };
+}
+
+// Dec 4 correction: the feature slot published the Dec 3 text (post 1832) because the slot still held it when the Dec 4 seed ran.
+// Deletes that exact duplicate, re-arms the owner-approved Dec 4 feature text with the late-send allowance, and makes sure the jobs slot
+// holds the approved Dec 4 jobs text. One time, Damascus date pinned, touches only a feature record that points at post 1832.
+export async function fixPromoTexts20261204Once({ store, api, channel, nowMs = Date.now() }) {
+  const key = 'fix-promo-2026-12-04', date = '2026-12-04';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (damascusClock(nowMs).date !== date) return { skipped: true, reason: 'not the fixed date' };
+  if (!store.backup || store._backupWritesPaused) return { state: 'waiting-backup' };
+  const s = scheduleState(store);
+  const day = (s.days[date] ||= {});
+  const f = day.feature;
+  let deleteDup = false;
+  if (f?.messageId === 1832) { delete day.feature; deleteDup = true; }
+  else if (f) return { skipped: true, reason: 'feature record is not post 1832', status: f.status };
+  s.pending.feature = FEATURE_TEXT_2026_12_04; (s.lateOk ||= {}).feature = date; s.enabled.feature = true;
+  if (!day.jobs) { s.pending.jobs = JOBS_TEXT_2026_12_04; s.enabled.jobs = true; }
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), deleteDup } };
+  await saveState(store);
+  let deleted = null;
+  if (deleteDup) {
+    try { deleted = (await api.deleteMessage(channel, 1832)) === true; }
+    catch (e) { deleted = /message to delete not found/i.test(String(e.description || e.message)); }
+  }
+  return { ok: true, deleteDup, deleted };
 }
 
 // Claim-before-send, shared by the engine and the bot section's test send:
@@ -141,8 +300,10 @@ export function createChannelSchedule({ store, getApi, channel, now = Date.now, 
 
   function slotText(slot, s) {
     if (slot.kind === 'intake') return String(s.pending[slot.key] || '').trim() || null;
-    if (slot.kind === 'jobs') return jobsPostText(Math.max(0, Number(jobsCount()) || 0));
+    if (slot.kind === 'jobs') return String(s.pending.jobs || '').trim() || null; // owner: the old template is not approved; skip without a seeded text
     if (slot.kind === 'verse') {
+      const seeded = String(s.pending.verse || '').trim();
+      if (seeded) return `﴿${seeded}﴾`;
       if (!s.versesApproved || !verses.length) return null;
       const v = verses[s.verseIndex % verses.length];
       return v ? `﴿${v.text}﴾` : null;
@@ -159,7 +320,10 @@ export function createChannelSchedule({ store, getApi, channel, now = Date.now, 
       for (const slot of SCHEDULE_SLOTS) {
         if (!s.enabled[slot.key]) continue;
         const due = slot.hour * 60 + slot.minute;
-        if (c.minutes < due || c.minutes >= due + CATCH_UP_MIN) continue;
+        const nb = s.notBefore?.[slot.key];
+        if (nb?.date === c.date && c.minutes < nb.minutes) continue; // timed late slot: not before its time
+        const late = (s.lateOk?.[slot.key] === c.date || nb?.date === c.date) && c.minutes < 21 * 60;
+        if (c.minutes < due || (c.minutes >= due + CATCH_UP_MIN && !late)) continue;
         if (s.days[c.date]?.[slot.key]) continue;
         const text = slotText(slot, s);
         if (!text) {
@@ -176,12 +340,14 @@ export function createChannelSchedule({ store, getApi, channel, now = Date.now, 
         // the consumption: nothing was published, nothing is lost.
         const prevPending = s.pending[slot.key];
         const prevVerseIndex = s.verseIndex;
-        if (slot.kind === 'intake') delete s.pending[slot.key];
-        if (slot.kind === 'verse') s.verseIndex = (s.verseIndex + 1) % Math.max(1, verses.length);
+        if (slot.kind === 'intake' || (slot.kind === 'jobs' && prevPending)) delete s.pending[slot.key];
+        const prevSeededVerse = s.pending.verse;
+        if (slot.kind === 'verse' && prevSeededVerse) delete s.pending.verse;
+        else if (slot.kind === 'verse') s.verseIndex = (s.verseIndex + 1) % Math.max(1, verses.length);
         await fire(slot, c.date, text);
         if (!s.days[c.date]?.[slot.key]) {
-          if (slot.kind === 'intake' && prevPending !== undefined) s.pending[slot.key] = prevPending;
-          if (slot.kind === 'verse') s.verseIndex = prevVerseIndex;
+          if ((slot.kind === 'intake' || slot.kind === 'jobs') && prevPending !== undefined) s.pending[slot.key] = prevPending;
+          if (slot.kind === 'verse') { s.verseIndex = prevVerseIndex; if (prevSeededVerse) s.pending.verse = prevSeededVerse; }
           await save().catch(() => {});
         }
       }
