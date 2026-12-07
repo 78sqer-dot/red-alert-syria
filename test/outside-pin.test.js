@@ -28,3 +28,10 @@ test('الإدارة in إدارة مكافحة المخدرات is not a place'
  const ok={type:'smuggling',sourceText:'ضبط مخدرات في بلدة الإدارة بريف دمشق',loc:{name_ar:'الإدارة',governorate_ar:'ريف دمشق'}};
  assert.equal(m.roadOnlyLocalityDraft(ok),false);
 });
+test('ساحة الجندي المجهول is not the locality الساحة',async()=>{
+ const {roadOnlyLocalityDraft}=await import('../server/news-location-role.js');
+ const d={type:'breaking',sourceText:'بدء الاستعدادات لعرض عسكري لوزارة الداخلية في ساحة الجندي المجهول بدمشق.',loc:{name_ar:'الساحة',governorate_ar:'دمشق'}};
+ assert.equal(roadOnlyLocalityDraft(d),true);
+ const ok={type:'breaking',sourceText:'انفجار في قرية الساحة بريف دمشق',loc:{name_ar:'الساحة',governorate_ar:'ريف دمشق'}};
+ assert.equal(roadOnlyLocalityDraft(ok),false);
+});

@@ -33,7 +33,9 @@ function commonNounOnly(text,escaped){
  // «إدارة مكافحة المخدرات» / «الإدارة الذاتية»: the word «الإدارة» is an office, not the Rif Dimashq locality (post 1893),
  // unless the text introduces it as a place (بلدة / قرية / منطقة / حي الإدارة).
  const office=/(?<!(?:بلده|قريه|منطقه|حي) )(?<![\p{L}])(?:ال)?اداره(?![\p{L}])/gu;
- const rest=(escaped==='اداره'?text.replace(office,' '):text).replace(phrase,' ');
+ // «ساحة الجندي المجهول» / «الساحة»: a square or yard is a generic noun, not the locality «الساحة» (post 1907), unless introduced as a place.
+ const yard=/(?<!(?:بلده|قريه|منطقه|حي) )(?<![\p{L}])(?:ال)?ساحه(?![\p{L}])/gu;
+ const rest=(escaped==='اداره'?text.replace(office,' '):escaped==='ساحه'?text.replace(yard,' '):text).replace(phrase,' ');
  return rest!==text&&!occ.test(rest);
 }
 // A foreign capital/city name that is also a Syrian village (الدوحة in Latakia) is not the place when the text carries no Syrian
