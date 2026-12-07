@@ -187,6 +187,7 @@ export function mentionsSyria(text) {
 export function prefilter(text, { general = false, breaking = false } = {}) {
   const t = String(text || '');
   if (t.replace(/\s/g, '').length < 25) return { ok: false, why: 'short' };
+  if (ceremonialMarchDrop(t)) return { ok: false, why: 'ceremonial-march' };
   const kt = keywordTypes(t);
   const nt = N(t);
   // Apply the Syria-only source gate before the weather shortcut: an official foreign warning is still foreign.
@@ -802,6 +803,17 @@ export function officialMarchNotProtest(text) {
   const occasion = /(?:بمناسبه|ذكري|احتفال|احتفالا|احتفاء|عيد|اليوم الوطني|الاستقلال|التحرير|النصر)/.test(nt);
   const protest = /(?:احتجاج|مظاهر|اعتصام|غضب|تنديد|ضد |للمطالبه|مطالب|تضامن|منددين|رافضين|شعارات)/.test(nt);
   return official && occasion && !protest;
+}
+// Posts 1910/1913/1914: ceremonial national-day / anniversary marches and parades by official bodies are not alerts at all.
+// Dropped before classification unless the text also carries a violent or incident type.
+export function ceremonialMarchDrop(text) {
+  const t = String(text || '');
+  const nt = ' ' + N(t) + ' ';
+  if (!/(?:مسير|مسيرا|مسيره|استعراض|عرض عسكري|موكب احتفالي)/.test(nt)) return false;
+  if (/(?:طائر|مسيّر|درون|تحليق|استطلاع)/.test(t)) return false;
+  if (!officialMarchNotProtest(t)) return false;
+  const quiet = new Set(['protest', 'political', 'civil', 'breaking']);
+  return keywordTypes(t).every((k) => quiet.has(k));
 }
 export function refineType(type, text) {
   // The classifier sometimes puts only its selected button name in the generated
