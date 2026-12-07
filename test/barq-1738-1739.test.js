@@ -32,6 +32,14 @@ test('1739 retype corrects the type in place via the established helper', () => 
   assert.match(bot, /barq-targeted-strike-1739-2026-12-01/);
 });
 
+test('the 2026-12-07 follow-up deletes 1738 by message id when the record is gone', () => {
+  assert.match(bot, /export async function deleteIndictment1738ByMessageIdOnce\(api\) \{/);
+  assert.match(bot, /barq-delete-indictment-1738-byid-2026-12-07/);
+  assert.match(bot, /via: 'message-id'/);
+  assert.match(index, /deleteIndictment1738ByMessageIdOnce,/);
+  assert.match(index, /await deleteIndictment1738ByMessageIdOnce\(bots\.admin\.api\)/);
+});
+
 test('both one-shots run from the owner-corrections runner on boot', () => {
   assert.match(index, /correctTargetedStrike1739Once, deleteIndictment1738Once,/);
   assert.match(index, /await correctTargetedStrike1739Once\(bots\.admin\.api\)/);
