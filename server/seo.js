@@ -489,7 +489,7 @@ const FAQ = [
   { q: ['من أين تأتي الأخبار؟', 'Where does the news come from?'],
     a: ['من بلاغات الجمهور عبر بوت البلاغات، ومن رصد قنوات ومصادر الأخبار السورية. تمرّ التنبيهات بفلترة آلية وتحريرية قبل نشرها.', 'From public reports sent through the reporting bot, and from monitoring Syrian news channels and sources. Alerts pass automated and editorial filtering before they are published.'] },
   { q: ['ما الفرق بين «مؤكد» و«أولي»؟', 'What is the difference between “confirmed” and “preliminary”?'],
-    a: ['«مؤكد» يعني أن الخبر تحقق من أكثر من مصدر أو من مصدر مباشر موثوق. «أولي» يعني أن الخبر وارد من مصدر واحد وما زال بانتظار التأكيد، ويُحدَّث فور توفر معلومات أدق.', '“Confirmed” means the report was verified by more than one source, or by one direct trusted source. “Preliminary” means it arrived from a single source and is still awaiting confirmation; it is updated as soon as firmer information arrives.'] },
+    a: ['لا نستخدم وسوم «مؤكد» و«أولي» على التنبيهات العامة. المعلومات للعلم والتوعية وقد تتغير تفاصيلها، ونحدّثها أو نصحّحها عند توفر معلومات أدق.', 'We do not use “confirmed” or “preliminary” labels on general alerts. Information is for awareness and details may change; we update or correct it when firmer information arrives.'] },
   { q: ['هل الخدمة مجانية؟', 'Is the service free?'],
     a: ['نعم، مجانية بالكامل: بلا اشتراك وبلا إعلانات وبلا تسجيل.', 'Yes, completely free: no subscription, no ads and no registration.'] },
   { q: ['هل تغطّون محافظتي؟', 'Do you cover my governorate?'],
@@ -497,15 +497,15 @@ const FAQ = [
   { q: ['كيف أبلّغ عن حدث؟', 'How do I report an event?'],
     a: ['عبر بوت البلاغات على تيليغرام. بلاغك يصل فريق المتابعة ويُراجَع قبل أي نشر، وإرساله لا يعني نشره تلقائياً.', 'Through the reporting bot on Telegram. Your report reaches the team and is reviewed before anything is published; sending it does not mean it will be published automatically.'] },
   { q: ['ماذا لو تبيّن أن خبراً غير دقيق؟', 'What happens if a report turns out to be inaccurate?'],
-    a: ['يُحدَّث التنبيه ويُصحَّح في مكانه على الخريطة والقناة عند توفر معلومات أدق، فلا يبقى الخطأ متداولاً بصيغته الأولى.', 'The alert is updated and corrected in place, on the map and in the channel, as soon as firmer information is available, so the first version does not keep circulating.'] },
+    a: ['نحدّث التنبيه أو نصحّحه أو نحذفه قدر الإمكان عند توفر معلومات أدق.', 'We update, correct or remove the alert where we can once firmer information is available.'] },
 ];
 
 function aboutPage(lang) {
   const en = lang === 'en';
   const site = SITE();
   const path = `/${lang}/about/`;
-  const title = en ? 'About Red Alert Syria — what it is, how we verify, and FAQ' : 'عن الإنذار الأحمر سوريا — شو هو المشروع، كيف منتحقق، وأسئلة شائعة';
-  const desc = en ? 'Red Alert Syria is a free live map and alert service covering every Syrian governorate: how it works, how reports are verified (confirmed vs preliminary), and who runs it.' : 'الإنذار الأحمر سوريا خدمة خريطة وتنبيهات حية مجانية بتغطي كل المحافظات السورية: كيف بتشتغل، وكيف بيتحقق من الأخبار (مؤكد وأولي)، ومين بيديرها.';
+  const title = en ? 'About Red Alert Syria — what it is, how it works, and FAQ' : 'عن الإنذار الأحمر سوريا — شو هو المشروع، كيف بتشتغل، وأسئلة شائعة';
+  const desc = en ? 'Red Alert Syria is a free live map and alert service covering every Syrian governorate: how it works, how it works, and who runs it.' : 'الإنذار الأحمر سوريا خدمة خريطة وتنبيهات حية مجانية بتغطي كل المحافظات السورية: كيف بتشتغل، ومين بيديرها.';
   const faqHtml = FAQ.map((f) => `<p><b>${esc(en ? f.q[1] : f.q[0])}</b><br>${esc(en ? f.a[1] : f.a[0])}</p>`).join('');
   const body = `${crumbsHtml(lang, [[en ? 'Live map' : 'الخريطة المباشرة', `/${lang}/`], [en ? 'About' : 'عن المشروع', path]])}
 <h1>${en ? 'About Red Alert Syria' : 'عن الإنذار الأحمر سوريا'}</h1>
@@ -519,13 +519,13 @@ function aboutPage(lang) {
 <h2>${en ? 'How we work: sources and verification' : 'كيف منشتغل: المصادر والتحقق'}</h2>
 <div class="faq">
 <p><b>${en ? 'Two doors for every report.' : 'لكل خبر بابان.'}</b> ${en ? 'Reports reach us from the public through the reporting bot, and from continuous monitoring of Syrian news channels and sources.' : 'الأخبار بتوصلنا من الجمهور عبر بوت البلاغات، ومن رصد مستمر لقنوات ومصادر الأخبار السورية.'}</p>
-<p><b>${en ? 'We aim to publish accurate information.' : 'نبذل جهدنا لنشر معلومات دقيقة.'}</b> ${en ? 'Alerts pass automated and editorial filtering before publication, and we do not guarantee their accuracy or completeness. When verification is still under way, the alert is labelled “preliminary”; once it is established by more than one source or a direct trusted source, it is labelled “confirmed”.' : 'التنبيهات بتمرّ بفلترة آلية وتحريرية قبل النشر، ولا نضمن دقتها أو اكتمالها (راجع صفحة الشروط وإخلاء المسؤولية). وإذا كان التحقق لسه جاري، بيحمل التنبيه وسم «أولي»؛ ولما يثبت بأكتر من مصدر أو بمصدر مباشر موثوق، بيصير «مؤكد».'}</p>
-<p><b>${en ? 'Sources are cited, corrections are in place.' : 'المصدر مذكور، والتصحيح بمحله.'}</b> ${en ? 'Every alert names its source. If firmer information arrives, the alert is updated and corrected where it stands — on the map and in the channel — rather than left to circulate in its first form.' : 'كل تنبيه بيذكر مصدره. وإذا وصلت معلومات أدق، بيتم تحديث التنبيه وتصحيحه بمكانه — على الخريطة وبالقناة — بدل ما يضل متداول بصيغته الأولى.'}</p>
+<p><b>${en ? 'We aim to publish accurate information.' : 'نبذل جهدنا لنشر معلومات دقيقة.'}</b> ${en ? 'Alerts pass automated and editorial filtering before publication, and we do not guarantee their accuracy or completeness. Alerts are informational and may change as more information arrives.' : 'التنبيهات بتمرّ بفلترة آلية وتحريرية قبل النشر، ولا نضمن دقتها أو اكتمالها (راجع صفحة الشروط وإخلاء المسؤولية). والتنبيهات للعلم والتوعية وقد تتغير تفاصيلها مع وصول معلومات أدق.'}</p>
+<p><b>${en ? 'Corrections.' : 'التصحيح.'}</b> ${en ? 'If we find an error or firmer information arrives, we update or remove the alert where we can.' : 'إذا لاحظنا خطأ أو وصلت معلومات أدق، منحدّث التنبيه أو منحذفه قدر الإمكان.'}</p>
 </div>
 <h2>${en ? 'Why is it free?' : 'ليش مجاني؟'}</h2>
 <p>${en ? 'Because a warning that arrives late, or sits behind a paywall, does not protect anyone. The service is completely free: no subscription, no ads and no registration — open the map or join a channel and the alerts reach you.' : 'لأن التحذير يلي بيوصل متأخر، أو يلي ورا جدار دفع، ما بيحمي حدا. الخدمة مجانية بالكامل: بلا اشتراك وبلا إعلانات وبلا تسجيل — افتح الخريطة أو اشترك بقناة وبيوصلك التنبيه.'}</p>
 <h2>${en ? 'Who runs it?' : 'مين بيدير المشروع؟'}</h2>
-<p>${en ? 'Red Alert Syria is an independent Syrian media project, founded and run by its owner together with a small editorial team working around the clock. It has no affiliation with any official body, and its only commitment is to the accuracy of what it publishes.' : 'الإنذار الأحمر سوريا مشروع إعلامي سوري مستقل، أسّسه ويديره صاحبه مع فريق تحرير صغير بيشتغل على مدار الساعة. ما إلو تبعية لأي جهة رسمية، والتزامه الوحيد هو دقة يلي بينشره.'}</p>
+<p>${en ? 'Red Alert Syria is an independent Syrian media project, run by its owner. It has no affiliation with any official body.' : 'الإنذار الأحمر سوريا مشروع إعلامي سوري مستقل، يديره صاحبه. ما إلو تبعية لأي جهة رسمية.'}</p>
 <h2>${en ? 'Frequently asked questions' : 'الأسئلة الشائعة'}</h2>
 <div class="faq">${faqHtml}</div>`;
   const jsonld = [{ '@context': 'https://schema.org', '@graph': [ORG(),
@@ -563,9 +563,9 @@ function pressPage(lang) {
 <h2>${en ? 'Downloadable assets' : 'أصول قابلة للتنزيل'}</h2>
 <div class="cta">${dl('/img/icon.svg', en ? 'Logo (SVG)' : 'الشعار (SVG)', '')}${dl('/img/logo-wordmark.svg', en ? 'Wordmark (SVG)' : 'الشعار الكتابي (SVG)', '')}${dl('/img/icon-512.png', en ? 'App icon 512px (PNG)' : 'أيقونة التطبيق ٥١٢ (PNG)', '')}${dl('/img/icon-192.png', en ? 'App icon 192px (PNG)' : 'أيقونة التطبيق ١٩٢ (PNG)', '')}${dl(`/og/site-${lang}.png`, en ? 'Share image (PNG)' : 'صورة المشاركة (PNG)', '')}</div>
 <h2>${en ? 'Using our material' : 'استخدام موادنا'}</h2>
-<p>${en ? 'Journalists may quote the map and the alerts with attribution to “Red Alert Syria” and a link to the live map or the Telegram channel. Times shown are Damascus time, and every alert cites its source.' : 'فين الصحفيين يقتبسوا من الخريطة والتنبيهات مع الإشارة إلى «الإنذار الأحمر سوريا» وربط الخريطة المباشرة أو قناة تيليغرام. الأوقات المعروضة بتوقيت دمشق، وكل تنبيه بيذكر مصدره.'}</p>
+<p>${en ? 'Journalists may quote the map and the alerts with attribution to “Red Alert Syria” and a link to the live map or the Telegram channel. Times shown are Damascus time.' : 'فين الصحفيين يقتبسوا من الخريطة والتنبيهات مع الإشارة إلى «الإنذار الأحمر سوريا» وربط الخريطة المباشرة أو قناة تيليغرام. الأوقات المعروضة بتوقيت دمشق،'}</p>
 <h2>${en ? 'Press contact' : 'تواصل للصحافة'}</h2>
-<p>${en ? 'The project’s working contact channel is the reporting bot on Telegram — press inquiries sent there reach the editorial team directly. You can also follow and message via the Telegram channel.' : 'قناة التواصل العاملة للمشروع هي بوت البلاغات على تيليغرام — الاستفسارات الصحفية المرسلة هناك بتوصل فريق التحرير مباشرة. وفينكم تتابعوا وتتواصلوا عبر قناة تيليغرام كمان.'}</p>
+<p>${en ? 'The project’s working contact channel is the reporting bot on Telegram — press inquiries can be sent there. You can also follow and message via the Telegram channel.' : 'قناة التواصل العاملة للمشروع هي بوت البلاغات على تيليغرام — وفين ترسلوا الاستفسارات الصحفية هناك. وفينكم تتابعوا وتتواصلوا عبر قناة تيليغرام كمان.'}</p>
 <div class="cta"><a class="btn tg" href="${REPORT_URL}" target="_blank" rel="noopener">${en ? 'Contact via the reporting bot' : 'تواصل عبر بوت البلاغات'}</a>
 <a class="btn" href="${CHANNEL_URL}" target="_blank" rel="noopener">${en ? 'Telegram channel' : 'قناة تيليغرام'}</a>
 <a class="btn" href="/${lang}/about/">${en ? 'About the project' : 'عن المشروع'}</a></div>`;
