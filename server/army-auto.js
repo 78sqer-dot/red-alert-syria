@@ -47,7 +47,7 @@ export function armyChannelText(item) {
   if (body.length < 30 || body.length > 1500) return null;
   if (DOUBT_RE.test(body) || ceremonialMarchDrop(body)) return null;
   const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return `${cat.icon} <b>${esc(cat.ar)}</b>\n\n${esc(body)}`;
+  return `🫒 <b>${esc(cat.ar)}</b>\n\n${esc(body)}`;
 }
 export async function armyChannelPublish(api, item, j, { now = Date.now(), channel = config.channel, flush = () => store.flushBackup(true) } = {}) {
   if (!api || !channel || !item || item.channelPost || item.kind === 'manual') return { skipped: 'n/a' };

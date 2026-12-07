@@ -5,7 +5,7 @@ const { store } = await import('../server/store.js');
 const mk = (o) => ({ id: 'x1', kind: 'official_source', category: 'units', sourceName: 'تجمع أحرار حوران', createdAt: Date.now(), text: '', ...o });
 test('channel text strips source name, hashtags, handles', () => {
   const t = armyChannelText(mk({ text: 'حضر وزير الداخلية مجالس العزاء بالضباط الشهداء، مقدمين واجب العزاء ومواسين أسرهم.\n#الجمهورية_العربية_السورية\nتجمع أحرار حوران\n@some_channel' }));
-  assert.ok(t.includes('مجالس العزاء'));
+  assert.ok(t.includes('مجالس العزاء')); assert.ok(t.startsWith('🫒 '));
   assert.doesNotMatch(t, /#|تجمع أحرار|@some/);
 });
 test('accusation against a named person is doubtful, never channel text', () => {
