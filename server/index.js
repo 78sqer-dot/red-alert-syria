@@ -31,7 +31,7 @@ import { startNewsMonitor, stopNewsMonitor, newsDebug, sendTestDraft } from './n
 import { startJobsMonitor, stopJobsMonitor, publicJobs } from './jobs.js';
 import { startArmyMonitor, stopArmyMonitor, publicArmy } from './army.js';
 import { repairKnownPreSendReviewCards, applyOwnerStatsRewriteOnce, purgeStaleQueuesOnce } from './news-monitor.js';
-import { createBot, correctStatement1658Once, correctRojPhotoOnce, correctMineDiscoveryOnce, correctNewLocalityPostsOnce, correctSalihiyaRoundaboutOnce, correctRaqadWadiOnce, correctMaariya1708Once, correctEasternDaraa1711Once, deleteRoadAccident1707Once, deleteDuplicateSuwaydaPostsOnce, correctDamascus1722Once, imageTest, resyncChannelPosts, stripQuoteBlockOnce, stripQuoteBlockRetry, stripQuoteBlockFinal, stripQuoteBlock1734_1739Once, correctTargetedStrike1739Once, deleteIndictment1738Once, deleteIndictment1738ByMessageIdOnce, correctAdelIsa1740_1741Once, retypeAlerts, startDailySummary, telegramBackupAdapter, BOT_COMMANDS, REPORT_COMMANDS, botInfo, runtimeHooks, fetchAlertMediaFile } from './bot.js';
+import { createBot, correctStatement1658Once, correctRojPhotoOnce, correctMineDiscoveryOnce, correctNewLocalityPostsOnce, correctSalihiyaRoundaboutOnce, correctRaqadWadiOnce, correctMaariya1708Once, correctEasternDaraa1711Once, deleteRoadAccident1707Once, deleteDuplicateSuwaydaPostsOnce, correctDamascus1722Once, imageTest, resyncChannelPosts, stripQuoteBlockOnce, stripQuoteBlockRetry, stripQuoteBlockFinal, stripQuoteBlock1734_1739Once, correctTargetedStrike1739Once, deleteIndictment1738Once, correctAdelIsa1740_1741Once, retypeAlerts, startDailySummary, telegramBackupAdapter, BOT_COMMANDS, REPORT_COMMANDS, botInfo, runtimeHooks, fetchAlertMediaFile } from './bot.js';
 import { applyProject } from './config.js';
 import { governorates, searchFollowPlaces } from './places.js';
 import { mountSeo, homeJsonLd, verifyMetaTags, umamiScriptTag, notFoundPage } from './seo.js';
@@ -620,8 +620,6 @@ async function start() {
         console.log('[barq-correction] targeted-strike-1739', JSON.stringify(strike1739));
         const del1738 = await deleteIndictment1738Once(bots.admin.api);
         console.log('[barq-deletion] indictment-1738', JSON.stringify(del1738));
-        const del1738ById = await deleteIndictment1738ByMessageIdOnce(bots.admin.api);
-        console.log('[barq-deletion] indictment-1738-byid', JSON.stringify(del1738ById));
         const adel1740 = await correctAdelIsa1740_1741Once(bots.admin.api);
         console.log('[barq-correction] adel-isa-1740-1741', JSON.stringify(adel1740));
         console.log('[owner-post-corrections]', JSON.stringify({roj,mine}));

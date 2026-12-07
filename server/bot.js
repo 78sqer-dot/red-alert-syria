@@ -2145,26 +2145,6 @@ export async function deleteIndictment1738Once(api) {
   if (store.backup) { store._backupPending = true; if (!await store.flushBackup(true)) throw Error('1738 deletion backup not confirmed'); }
   return { ok: true, post: 1738, deleted: true, kept: 1737 };
 }
-// FOLLOW-UP 2026-12-07 (owner «أدفع»): the record-guarded deletion above
-// can no longer run — the live store's alert history now starts
-// 2026-12-04 (the public archive lists 54 alerts, the oldest dated
-// 4 Dec), so the 1 Dec record the guard pins is gone and the guard skips
-// forever. The deletion itself needs no record: برق's decision (delete
-// the duplicate 1738, keep 1737) is executed by message id alone,
-// maint-keyed, tolerating an already-deleted post.
-export async function deleteIndictment1738ByMessageIdOnce(api) {
-  const key = 'barq-delete-indictment-1738-byid-2026-12-07';
-  if (store.state.maint?.[key]?.done) return { skipped: true };
-  try {
-    await api.deleteMessage(config.channel, 1738);
-  } catch (e) {
-    const msg = String(e?.description || e?.message || '');
-    if (!/message to delete not found|message_id_invalid|MESSAGE_ID_INVALID/i.test(msg)) throw e;
-  }
-  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), post: 1738, deleted: true, kept: 1737, via: 'message-id' } };
-  store.persist();
-  return { ok: true, post: 1738, deleted: true, kept: 1737 };
-}
 // LIVE CORRECTION 2026-12-01 (owner order via صادق, from صقر's 12:51
 // mail; posts 1740/1741): the defendant's name «عادل عيسى» was read as
 // the village «عدل» and both posts were pinned to that village's point
