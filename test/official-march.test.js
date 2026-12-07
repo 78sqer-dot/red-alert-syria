@@ -8,3 +8,9 @@ test('official anniversary march by security forces is not a protest',()=>{
  assert.equal(officialMarchNotProtest('مظاهرة أمام مبنى المحافظة تطالب بالكهرباء'),false);
  assert.equal(refineType('protest','مظاهرة أمام مبنى المحافظة تطالب بالكهرباء'),'protest');
 });
+test('civil defense national-day march is not a protest',()=>{
+ const t='تنظيم مسير لفرق الدفاع المدني في حي غويران بمدينة الحسكة احتفاءً باليوم الوطني السوري';
+ assert.equal(officialMarchNotProtest(t),true);
+ assert.equal(refineType('protest',t),'breaking');
+ assert.equal(officialMarchNotProtest('مسيرة بلدية احتجاجية ضد قرار الاستقلال المالي'),false);
+});
