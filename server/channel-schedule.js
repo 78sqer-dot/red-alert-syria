@@ -126,6 +126,30 @@ export async function seedPromoTexts20261206Once(store, { nowMs = Date.now() } =
   return { ok: true, slots };
 }
 
+// Dec 7 promos, exact texts relayed by the parent from /downloads/promo-2026-12-07-*.txt (editorial). Owner approval: WhatsApp "نعم"
+// 11:20:24 Beirut Dec 7, replying to the 10:50:12 / 11:19:35 question about today's promos. Dec 7 only, not a standing waiver.
+// Slot keys are reused as carriers (text is slot-agnostic): map-intro slot = map 13:00, feature slot = jobs 16:30, jobs slot = map 19:30
+// (Damascus, notBefore; late send allowed until 21:00).
+export const PROMO_MAP_1300_2026_12_07 = "🔴 Red Alert Syria 🔴\n\n📍 كل خبر بمكانه\n\nكل خبر على خريطة Red Alert Syria مربوط بمنطقته ومحافظته. افتح الخريطة وشوف شو نُشر قريب منك.\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/\n\nالقناة https://t.me/Red_Alert_Syria";
+export const PROMO_JOBS_1630_2026_12_07 = "🔴 Red Alert Syria 🔴\n\n💼 تدوّر على شغل أو خدمة؟\n\nقسم الوظائف والخدمات على خريطة Red Alert Syria يجمع الإعلانات المنشورة بمكان واحد. ادخل عليه وشوف إذا في شي يناسبك.\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/\n\nالقناة https://t.me/Red_Alert_Syria";
+export const PROMO_MAP_1930_2026_12_07 = "🔴 Red Alert Syria 🔴\n\n🗺️ الأخبار مرتبة على الخريطة\n\nبدل ما تفتش بالقناة عن خبر مرّ عليك، افتح خريطة Red Alert Syria وشوف الأخبار موزعة على أماكنها واختر اللي يهمك.\n\nالخريطة https://red-alert-syria-3lls.onrender.com/ar/\n\nالقناة https://t.me/Red_Alert_Syria";
+export async function seedPromoTexts20261207Once(store, { nowMs = Date.now() } = {}) {
+  const key = 'seed-promo-texts-2026-12-07', date = '2026-12-07';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (damascusClock(nowMs).date !== date) return { skipped: true, reason: 'not the seeded date' };
+  const s = scheduleState(store);
+  const plan = [['map-intro', PROMO_MAP_1300_2026_12_07, 13 * 60], ['feature', PROMO_JOBS_1630_2026_12_07, 16 * 60 + 30], ['jobs', PROMO_MAP_1930_2026_12_07, 19 * 60 + 30]];
+  for (const [k] of plan) if (s.days[date]?.[k]?.status === 'skipped-no-text') delete s.days[date][k];
+  const slots = [];
+  for (const [k, text, minutes] of plan) {
+    if (s.days[date]?.[k]) continue;
+    s.pending[k] = text; s.enabled[k] = true; (s.notBefore ||= {})[k] = { date, minutes }; slots.push(k);
+  }
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), slots } };
+  await saveState(store);
+  return { ok: true, slots };
+}
+
 export async function seedVerseOnce(store, { date, text, nowMs = Date.now() }) {
   const key = `seed-verse-${date}`;
   if (store.state.maint?.[key]?.done) return { skipped: true };
