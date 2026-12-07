@@ -794,6 +794,15 @@ export function reenactmentNotArrest(text) {
   const cue = /(?:اعاده|اعادة|يعيدون|يعيد|اعادوا|اعادت)\s+تمثيل/.test(nt) || /(?:يكشف|كشف|كشفت|تكشف|توضح|وضح|اوضح|اوضحت|يوضح)\s+(?:ال)?ملابسات/.test(nt);
   return cue && !ARREST_W.concat(RX(["يوقف", "القبض", "القاء القبض", "ضبط"])).some((w) => nt.includes(w));
 }
+// Post 1910: an official or anniversary march by security forces / army (مسير لقوى الأمن بمناسبة ذكرى التحرير) is a ceremony, not a protest.
+export function officialMarchNotProtest(text) {
+  const nt = ' ' + N(text) + ' ';
+  if (!/(?:مسير|مسيره|مسيرات|استعراض|عرض عسكري|عرض)/.test(nt)) return false;
+  const official = /(?:قوي الامن|قوات الامن|الامن الداخلي|الامن العام|وزاره الداخليه|الجيش|وزاره الدفاع|الشرطه)/.test(nt);
+  const occasion = /(?:بمناسبه|ذكري|احتفال|احتفالا|احتفاء|عيد)/.test(nt);
+  const protest = /(?:احتجاج|مظاهر|اعتصام|غضب|تنديد|ضد |للمطالبه|مطالب|تضامن|منددين|رافضين|شعارات)/.test(nt);
+  return official && occasion && !protest;
+}
 export function refineType(type, text) {
   // The classifier sometimes puts only its selected button name in the generated
   // headline. Treat that standalone label as metadata, not as evidence from the source.
@@ -804,6 +813,7 @@ export function refineType(type, text) {
   const evidenceText = labels.includes(N(firstLabel)) ? lines.slice(1).join('\n') : String(text || '');
   const primaryType = primarySourceType(evidenceText);
   if (primaryType) return primaryType;
+  if (type === 'protest' && officialMarchNotProtest(evidenceText)) return 'breaking';
   if ((type === 'uav' || type === 'uav_strike') && marchNotDrone(evidenceText)) return 'protest';
   // Post 1899: perpetrators re-enacting a crime before victims' families is not an arrest report.
   if (type === 'arrest' && reenactmentNotArrest(evidenceText)) return 'breaking';
