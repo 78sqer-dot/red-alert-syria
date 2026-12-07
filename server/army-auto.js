@@ -35,7 +35,9 @@ async function dropCards(item, api) {
 export const ARMY_CHANNEL_MAX_AGE_MS = 6 * 3600_000;
 export function armyChannelText(item) {
   const cat = ARMY_CATEGORIES[item.category];
-  if (!cat || cat.public === false || item.category === 'official_links') return null;
+  if (!cat || cat.public === false || ['official_links', 'special'].includes(item.category)) return null;
+  // post 1920: an Interior-security arrest over the flag typed 'special missions' is crime news, not an army item
+  if (/(?:القبض على|تلقي القبض|ألقت القبض|إلقاء القبض|اعتقال|توقيف)/u.test(String(item.text || ''))) return null;
   const src = norm(item.sourceName || '');
   const lines = String(item.text || '').split(/\n+/).map((l) => l.trim()).filter(Boolean)
     .filter((l) => !/^(?:#\S+\s*)+$/u.test(l))
@@ -98,4 +100,19 @@ export async function armyBacklog1205Once(api) {
   if (sweepDone) return { skipped: true };
   sweepDone = true;
   return armyAutoResolve(api, { keepIds: BACKLOG_1205_KEEP, reviewedIds: BACKLOG_1205_REVIEWED });
+}
+
+/** Owner order 2026-12-07 (post 1920): remove one army channel post and its item. Idempotent through store.state.maint. */
+export async function armyChannelDeleteOnce(api, post) {
+  const key = `army-channel-delete-${post}`;
+  if (!store.backup || store._backupWritesPaused) return { state: 'waiting-backup' };
+  if (store.state.maint?.[key]?.state === 'done') return { state: 'done' };
+  const j = armyState();
+  const item = [...Object.values(j.published || {}), ...Object.values(j.pending || {})].find((x) => x?.channelPost?.messageId === post);
+  const m = (store.state.maint ||= {})[key] ||= { state: 'claimed', at: Date.now(), post, item: item?.id || null };
+  try { await api.deleteMessage(config.channel, post); }
+  catch (e) { if (!/message to delete not found/i.test(String(e.description || e.message))) { m.state = 'channel-deletion-unverified'; store.persist(); return { state: m.state }; } }
+  if (item) deleteArmyItem(item.id, j, null, Date.now());
+  m.state = 'done'; store.persist({ broadcast: true }); store.emit('army', publicArmy(j));
+  return { state: (await store.flushBackup(true)) ? 'done' : 'final-backup-unverified', post, item: item?.id || null };
 }

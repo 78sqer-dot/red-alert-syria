@@ -32,3 +32,12 @@ test('publish: claim before send, old items and repeats skipped, no source name 
   assert.equal((await armyChannelPublish(api, nf, {}, { channel: '@c', flush: async () => false })).skipped, 'claim-not-durable');
   assert.equal(sent.length, 1); assert.equal(nf.channelPost, undefined);
 });
+test('arrest / special-missions items never go to the channel (post 1920)', () => {
+  assert.equal(armyChannelText(mk({ category: 'special', text: 'المهام الخاصة التابعة لقيادة الأمن الداخلي في محافظة الحسكة تلقي القبض على شخص حاول إهانة العلم السوري.' })), null);
+  assert.equal(armyChannelText(mk({ category: 'units', text: 'ألقت وحدة من الجيش القبض على مجموعة خارجة عن القانون في ريف حمص ضمن عملية أمنية.' })), null);
+});
+test('historical liberation recap is dropped (post 1921)', async () => {
+  const { prefilter } = await import('../server/news-ai.js');
+  const t = 'ويوجه رسالة للمجاهدين - حمص القائد أحمد الشرع يعلن تحرير مدينة حمص ويوجه رسالة للمجاهدين تاريخ : ٧ كانون الأول الساعة : ١١:٥٠ م';
+  assert.equal(prefilter(t).ok, false); assert.equal(prefilter(t).why, 'historical-recap');
+});

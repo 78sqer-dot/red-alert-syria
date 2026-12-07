@@ -183,11 +183,18 @@ export function mentionsSyria(text) {
   }
   return false;
 }
+// Post 1921: the Dec 2024 "leader announces the liberation of Homs" item resurfaced on its anniversary (Dec 7) and was published
+// as a fresh political alert. A leader's announcement that a Syrian city was liberated is a historical recap, not a live alert.
+export function historicalLiberationRecap(text) {
+  const t = String(text || '').replace(/[\u064b-\u065f\u0670\u0640]/g, '');
+  return /(?:يعلن|اعلن|أعلن|إعلان|اعلان)\s+(?:القائد\s+|الرئيس\s+)?.{0,40}?تحرير\s+(?:مدينه|مدينة)?\s*(?:حمص|حماه|حماة|حلب|دمشق|درعا|ادلب|إدلب)/.test(t);
+}
 /** decide whether a post is worth a look by the AI at all */
 export function prefilter(text, { general = false, breaking = false } = {}) {
   const t = String(text || '');
   if (t.replace(/\s/g, '').length < 25) return { ok: false, why: 'short' };
   if (ceremonialMarchDrop(t)) return { ok: false, why: 'ceremonial-march' };
+  if (historicalLiberationRecap(t)) return { ok: false, why: 'historical-recap' };
   const kt = keywordTypes(t);
   const nt = N(t);
   // Apply the Syria-only source gate before the weather shortcut: an official foreign warning is still foreign.
