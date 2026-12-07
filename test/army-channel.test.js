@@ -41,3 +41,14 @@ test('historical liberation recap is dropped (post 1921)', async () => {
   const t = 'ويوجه رسالة للمجاهدين - حمص القائد أحمد الشرع يعلن تحرير مدينة حمص ويوجه رسالة للمجاهدين تاريخ : ٧ كانون الأول الساعة : ١١:٥٠ م';
   assert.equal(prefilter(t).ok, false); assert.equal(prefilter(t).why, 'historical-recap');
 });
+test('anniversary regime-fall recaps are dropped in the window (post 1922)', async () => {
+  const { prefilter, anniversaryRecapDrop } = await import('../server/news-ai.js');
+  const dec8 = Date.parse('2026-12-08T00:10:00+02:00'), june = Date.parse('2026-06-10T12:00:00+03:00');
+  for (const t of ['إسقاط تمثال حافظ الأسد في مدينة حمص. تاريخ : ٨ كانون الأول الساعة : ١٢:٥٦ ص', 'دخول الفصائل إلى مدينة حماة والسيطرة على مبنى المحافظة تاريخ : ٥ كانون الأول', 'فرار بشار الأسد من دمشق وسقوط النظام']) {
+    assert.equal(prefilter(t, { now: dec8 }).ok, false, t); assert.equal(prefilter(t, { now: dec8 }).why, 'historical-recap');
+  }
+  assert.equal(anniversaryRecapDrop('إسقاط تمثال حافظ الأسد في مدينة حمص', june), true);
+  assert.equal(anniversaryRecapDrop('دخول الفصائل إلى مدينة حماة والسيطرة على المبنى', june), false);
+  assert.equal(anniversaryRecapDrop('انفجار سيارة مفخخة في حي الوعر بمدينة حمص ومقتل شخصين', dec8), false);
+  assert.equal(anniversaryRecapDrop('غارة جوية على ريف إدلب وإصابة مدنيين', dec8), false);
+});

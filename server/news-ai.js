@@ -189,12 +189,25 @@ export function historicalLiberationRecap(text) {
   const t = String(text || '').replace(/[\u064b-\u065f\u0670\u0640]/g, '');
   return /(?:يعلن|اعلن|أعلن|إعلان|اعلان)\s+(?:القائد\s+|الرئيس\s+)?.{0,40}?تحرير\s+(?:مدينه|مدينة)?\s*(?:حمص|حماه|حماة|حلب|دمشق|درعا|ادلب|إدلب)/.test(t);
 }
+// Post 1922: sources replay the Dec 2024 fall-of-regime timeline hour by hour on its anniversary (statue of Hafez al-Assad toppled, etc.).
+// Inside the anniversary window (Damascus Nov 27 to Dec 12) any regime-fall / liberation-recap wording is a historical recap, not a live alert.
+// Outside the window only the strict patterns apply (statue toppled, leader announcing a city's liberation).
+const REGIME_FALL_RE = /(?:اسقاط|إسقاط|سقوط|تحطيم|تحطّم|هدم|اقتلاع)\s+(?:ال)?(?:تمثال|تماثيل|صور[ةه]?|نظام|بشار|الاسد|الأسد|حافظ)|تمثال\s+(?:الرئيس\s+)?(?:حافظ|بشار|الاسد|الأسد)|(?:هروب|فرار|رحيل|هرب|فر)\s+(?:الرئيس\s+)?(?:بشار|الاسد|الأسد)|(?:تحرير|فتح|دخول)\s+(?:مدينه|مدينة|مطار|سجن)?\s*(?:حمص|حماه|حماة|حلب|دمشق|درعا|ادلب|إدلب|صيدنايا)|ردع\s+العدوان|(?:دخول|سيطرة|سيطره)\s+(?:ال)?(?:فصائل|مجاهدين|ثوار)|(?:الفصائل|المجاهدين|المجاهدون|الثوار)\s+(?:تدخل|يدخلون|تسيطر|يسيطرون|تحرر|يحررون)|(?:القائد|الشرع)\s+.{0,25}?(?:يعلن|يوجه|اعلن|أعلن)|الاسد\s+(?:يغادر|هرب|فر)|الأسد\s+(?:يغادر|هرب|فر)/;
+const STRICT_RECAP_RE = /(?:اسقاط|إسقاط|سقوط|تحطيم|هدم|اقتلاع)\s+(?:ال)?تمثال|تمثال\s+(?:الرئيس\s+)?(?:حافظ|بشار)|(?:يعلن|اعلن|أعلن)\s+(?:القائد\s+)?.{0,40}?تحرير\s+(?:مدينه|مدينة)?\s*(?:حمص|حماه|حماة|حلب|دمشق|درعا|ادلب|إدلب)/;
+export function anniversaryRecapDrop(text, now = Date.now()) {
+  const t = String(text || '').replace(/[\u064b-\u065f\u0670\u0640]/g, '');
+  const d = new Date(now + 3 * 3600_000);
+  const m = d.getUTCMonth() + 1, day = d.getUTCDate();
+  const inWindow = (m === 11 && day >= 27) || (m === 12 && day <= 12);
+  if (STRICT_RECAP_RE.test(t)) return true;
+  return inWindow && REGIME_FALL_RE.test(t);
+}
 /** decide whether a post is worth a look by the AI at all */
-export function prefilter(text, { general = false, breaking = false } = {}) {
+export function prefilter(text, { general = false, breaking = false, now = Date.now() } = {}) {
   const t = String(text || '');
   if (t.replace(/\s/g, '').length < 25) return { ok: false, why: 'short' };
   if (ceremonialMarchDrop(t)) return { ok: false, why: 'ceremonial-march' };
-  if (historicalLiberationRecap(t)) return { ok: false, why: 'historical-recap' };
+  if (historicalLiberationRecap(t) || anniversaryRecapDrop(t, now)) return { ok: false, why: 'historical-recap' };
   const kt = keywordTypes(t);
   const nt = N(t);
   // Apply the Syria-only source gate before the weather shortcut: an official foreign warning is still foreign.
