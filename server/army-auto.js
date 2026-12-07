@@ -2,12 +2,14 @@
 // nothing waits in the admin chat; clean items publish, duplicate/doubtful/stale ones are deleted).
 // Approving here only publishes to the website army section, exactly like the old button. It never posts to the channel.
 import { store } from './store.js';
-import { armyState, decideArmyItem, deleteArmyItem, inferArmyCategory, armyItemExpired, armyItemTime, publicArmy } from './army.js';
+import { config } from './config.js';
+import { ceremonialMarchDrop } from './news-ai.js';
+import { ARMY_CATEGORIES, armyState, decideArmyItem, deleteArmyItem, inferArmyCategory, armyItemExpired, armyItemTime, publicArmy } from './army.js';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u064b-\u065f\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
 const words = (t) => new Set(norm(t).replace(/[^\p{L}\p{N} ]/gu, ' ').split(' ').filter((w) => w.length >= 4));
 const jac = (a, b) => { let i = 0; for (const w of a) if (b.has(w)) i++; return i / (a.size + b.size - i || 1); };
-const DOUBT_RE = /(السلام عليكم|حياك الله|كلب|خنزير|حرامي|ابن\s*ال?[هح]رام|يلعن|شرموط|عميل|خائن)/u;
+const DOUBT_RE = /(السلام عليكم|حياك الله|كلب|خنزير|حرامي|ابن\s*ال?[هح]رام|يلعن|شرموط|عميل|خائن|رسائل المتابعين|شبيح|شبّيح|الشبيحة|مجرم|رفعت بحقه|دعاوي|دعاوى|تورط)/u;
 export const DUP_JACCARD = 0.4;
 
 /** Pure decision for one pending item given what is already published/approved. Returns 'approve' or a delete reason. */
@@ -28,17 +30,59 @@ async function dropCards(item, api) {
   for (const [chat, mid] of item?.cards || []) { try { await api.deleteMessage(chat, mid); } catch { /* already gone */ } }
 }
 
-export async function armyAutoResolve(api, { keepIds = null, reviewedIds = null, now = Date.now() } = {}) {
+// Channel copy: owner order 2026-12-07 20:42 (army-monitor items also go to the channel). Neutral text only:
+// no source names, hashtags, links or handles, and the same duplicate/category/doubt gates already ran.
+export const ARMY_CHANNEL_MAX_AGE_MS = 6 * 3600_000;
+export function armyChannelText(item) {
+  const cat = ARMY_CATEGORIES[item.category];
+  if (!cat || cat.public === false || item.category === 'official_links') return null;
+  const src = norm(item.sourceName || '');
+  const lines = String(item.text || '').split(/\n+/).map((l) => l.trim()).filter(Boolean)
+    .filter((l) => !/^(?:#\S+\s*)+$/u.test(l))
+    .filter((l) => !(src.length >= 3 && norm(l).length <= src.length + 12 && norm(l).includes(src)))
+    .filter((l) => !/^(?:وزارة الدفاع(?: السورية)?|الجيش العربي السوري|وزارة الداخلية(?: السورية)?|سانا|sana)$/u.test(l.replace(/[:.،\s]+$/u, '')))
+    .map((l) => l.replace(/https?:\/\/\S+|(?:t\.me|wa\.me)\/\S+|@[A-Za-z0-9_]{3,}|#\S+/g, '').replace(/[ \t]{2,}/g, ' ').trim())
+    .filter(Boolean);
+  const body = lines.join('\n\n').trim();
+  if (body.length < 30 || body.length > 1500) return null;
+  if (DOUBT_RE.test(body) || ceremonialMarchDrop(body)) return null;
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return `${cat.icon} <b>${esc(cat.ar)}</b>\n\n${esc(body)}`;
+}
+export async function armyChannelPublish(api, item, j, { now = Date.now(), channel = config.channel, flush = () => store.flushBackup(true) } = {}) {
+  if (!api || !channel || !item || item.channelPost || item.kind === 'manual') return { skipped: 'n/a' };
+  if (now - armyItemTime(item) > ARMY_CHANNEL_MAX_AGE_MS) return { skipped: 'old' };
+  const text = armyChannelText(item);
+  if (!text) return { skipped: 'text-gate' };
+  item.channelPost = { status: 'claimed', at: now };
+  store.persist();
+  let ok = false;
+  try { ok = !!(await flush()); } catch { ok = false; }
+  if (!ok) { delete item.channelPost; return { skipped: 'claim-not-durable' }; }
+  try {
+    const m = await api.sendMessage(channel, text, { parse_mode: 'HTML', link_preview_options: { is_disabled: true } });
+    if (!m?.message_id) throw Error('no message id');
+    Object.assign(item.channelPost, { status: 'sent', messageId: m.message_id });
+  } catch (e) { Object.assign(item.channelPost, { status: 'uncertain', error: String(e.description || e.message).slice(0, 120) }); }
+  store.persist();
+  return { posted: item.channelPost.status === 'sent', status: item.channelPost.status };
+}
+
+
+export async function armyAutoResolve(api, { keepIds = null, reviewedIds = null, now = Date.now(), postApi = null } = {}) {
   const j = armyState();
+  const out0 = { approved: 0, deleted: 0, reasons: {} };
+  // permanent guard: a published item that now trips the doubt gate (accusations about named people) is removed
+  for (const x of Object.values(j.published || {})) if (x && x.kind !== 'manual' && DOUBT_RE.test(String(x.text || ''))) { if (deleteArmyItem(x.id, j, null, now).ok) { out0.deleted++; out0.reasons['doubtful-published'] = (out0.reasons['doubtful-published'] || 0) + 1; } }
   const kept = Object.values(j.published || {}).filter((x) => x && !armyItemExpired(x, now)).map((x) => words(x.text));
-  const out = { approved: 0, deleted: 0, reasons: {} };
+  const out = out0;
   const pend = Object.values(j.pending || {}).sort((a, b) => armyItemTime(a) - armyItemTime(b));
   for (const item of pend) {
     if (item.kind === 'manual') continue;
     let d;
     if (keepIds && reviewedIds?.has(item.id)) d = keepIds.has(item.id) ? { approve: true, w: words(item.text) } : { del: 'owner-sweep-duplicate-or-doubtful' };
     else d = armyAutoDecision(item, kept, now);
-    if (d.approve) { if (decideArmyItem(item.id, 'approve', j, null, now).ok) { out.approved++; kept.push(d.w); } }
+    if (d.approve) { if (decideArmyItem(item.id, 'approve', j, null, now).ok) { out.approved++; kept.push(d.w); if (postApi && !keepIds) { const r = await armyChannelPublish(postApi, j.published[item.id], j, { now }); out.channel = (out.channel || 0) + (r.posted ? 1 : 0); } } }
     else if (deleteArmyItem(item.id, j, null, now).ok) { out.deleted++; out.reasons[d.del] = (out.reasons[d.del] || 0) + 1; }
     else continue;
     if (api) await dropCards(item, api);

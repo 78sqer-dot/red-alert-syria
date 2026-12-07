@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+const { armyChannelText, armyChannelPublish, armyAutoDecision } = await import('../server/army-auto.js');
+const { store } = await import('../server/store.js');
+const mk = (o) => ({ id: 'x1', kind: 'official_source', category: 'units', sourceName: 'تجمع أحرار حوران', createdAt: Date.now(), text: '', ...o });
+test('channel text strips source name, hashtags, handles', () => {
+  const t = armyChannelText(mk({ text: 'حضر وزير الداخلية مجالس العزاء بالضباط الشهداء، مقدمين واجب العزاء ومواسين أسرهم.\n#الجمهورية_العربية_السورية\nتجمع أحرار حوران\n@some_channel' }));
+  assert.ok(t.includes('مجالس العزاء'));
+  assert.doesNotMatch(t, /#|تجمع أحرار|@some/);
+});
+test('accusation against a named person is doubtful, never channel text', () => {
+  const x = mk({ text: 'من رسائل المتابعين\nبرسم وزارة الداخلية\nالشبيح فلان من أخطر الشبيحة المخبرين وتورط بدماء الأبرياء وسرقة الأموال وتهريب الضباط' });
+  assert.equal(armyChannelText(x), null);
+  assert.equal(armyAutoDecision(x, []).del, 'doubtful-wording');
+});
+test('ceremonial march and too-short are not posted', () => {
+  assert.equal(armyChannelText(mk({ text: 'تنظيم مسير لفرق الدفاع المدني في حي غويران بمدينة الحسكة احتفاءً باليوم الوطني السوري' })), null);
+  assert.equal(armyChannelText(mk({ text: 'خبر قصير' })), null);
+});
+test('publish: claim before send, old items and repeats skipped, no source name sent', async () => {
+  const sent = [];
+  const api = { sendMessage: async (c, t) => { sent.push([c, t]); return { message_id: 77 }; } };
+  const item = mk({ text: 'قدّم وفد من وجهاء المحافظة واجب العزاء لذوي الضباط الذين ارتقوا خلال مشروع تدريبي مشترك.\nتجمع أحرار حوران' });
+  const opts = { channel: '@c', flush: async () => true };
+  const r = await armyChannelPublish(api, item, {}, opts);
+  assert.equal(r.posted, true); assert.equal(item.channelPost.messageId, 77);
+  assert.doesNotMatch(sent[0][1], /أحرار حوران/);
+  assert.equal((await armyChannelPublish(api, item, {}, opts)).skipped, 'n/a');
+  const old = mk({ createdAt: Date.now() - 7 * 3600_000, text: item.text });
+  assert.equal((await armyChannelPublish(api, old, {}, opts)).skipped, 'old');
+  const nf = mk({ text: item.text });
+  assert.equal((await armyChannelPublish(api, nf, {}, { channel: '@c', flush: async () => false })).skipped, 'claim-not-durable');
+  assert.equal(sent.length, 1); assert.equal(nf.channelPost, undefined);
+});
