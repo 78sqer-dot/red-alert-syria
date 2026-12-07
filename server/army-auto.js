@@ -74,6 +74,8 @@ export async function armyChannelPublish(api, item, j, { now = Date.now(), chann
 export async function armyAutoResolve(api, { keepIds = null, reviewedIds = null, now = Date.now(), postApi = null } = {}) {
   const j = armyState();
   const out0 = { approved: 0, deleted: 0, reasons: {} };
+  // permanent guard: a published item that is no longer army-classifiable (e.g. diplomatic statement typed as salaries) is removed
+  for (const x of Object.values(j.published || {})) if (x && x.kind !== 'manual' && !x.categoryOverride && x.category !== 'official_links' && !inferArmyCategory(`${x.title || ''}\n${x.text || ''}`, x.sourceName || '', x.links || [])) { if (deleteArmyItem(x.id, j, null, now).ok) { out0.deleted++; out0.reasons['not-army-published'] = (out0.reasons['not-army-published'] || 0) + 1; } }
   // permanent guard: a published item that now trips the doubt gate (accusations about named people) is removed
   for (const x of Object.values(j.published || {})) if (x && x.kind !== 'manual' && DOUBT_RE.test(String(x.text || ''))) { if (deleteArmyItem(x.id, j, null, now).ok) { out0.deleted++; out0.reasons['doubtful-published'] = (out0.reasons['doubtful-published'] || 0) + 1; } }
   const kept = Object.values(j.published || {}).filter((x) => x && !armyItemExpired(x, now)).map((x) => words(x.text));

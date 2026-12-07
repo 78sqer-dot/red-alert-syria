@@ -699,6 +699,7 @@ async function start() {
     }catch(e){console.log('[army-diag] err',e.message)}},75000).unref();
     setTimeout(async()=>{try{console.log('[army-backlog-1205]',JSON.stringify(await armyBacklog1205Once(bots.admin.api)));}catch(e){console.log('[army-backlog-1205] err',e.message)}
       setTimeout(async()=>{try{console.log('[army-del-1920]',JSON.stringify(await armyChannelDeleteOnce(bots.admin.api,1920)));}catch(e){console.log('[army-del-1920] err',e.message)}},20000).unref();
+      setTimeout(async()=>{try{console.log('[army-del-1923]',JSON.stringify(await armyChannelDeleteOnce(bots.admin.api,1923)));}catch(e){console.log('[army-del-1923] err',e.message)}},25000).unref();
       setInterval(async()=>{try{const r=await armyAutoResolve(bots.admin.api,{postApi:bots.admin.api});if(r.approved||r.deleted||r.channel)console.log('[army-auto]',JSON.stringify(r));}catch(e){console.log('[army-auto] err',e.message)}},120000).unref();},90000).unref();
     let ownerFixes1201Attempts=0;
     const runOwnerFixes1201 = async () => {

@@ -52,3 +52,9 @@ test('anniversary regime-fall recaps are dropped in the window (post 1922)', asy
   assert.equal(anniversaryRecapDrop('انفجار سيارة مفخخة في حي الوعر بمدينة حمص ومقتل شخصين', dec8), false);
   assert.equal(anniversaryRecapDrop('غارة جوية على ريف إدلب وإصابة مدنيين', dec8), false);
 });
+test('foreign-ministry statement on Iranian debts is not an army item (post 1923)', async () => {
+  const { inferArmyCategory } = await import('../server/army.js');
+  const t = 'أكد مستشار الشؤون الأفروآسيوية في وزارة الخارجية محمد الجفال، رفض دمشق تحميل الشعب السوري أي تبعات مالية ناجمة عن تمويل التدخل العسكري والأمني الإيراني، ودفع التعويضات اللازمة لجبر الضرر وإعادة الإعمار.';
+  assert.equal(inferArmyCategory(t, 'alarabiya_sy', []), null);
+  assert.ok(inferArmyCategory('وزارة الدفاع تعلن فتح باب التطوع في الجيش العربي السوري للراغبين بالانتساب', '', []));
+});
