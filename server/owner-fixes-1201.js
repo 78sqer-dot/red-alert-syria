@@ -280,9 +280,9 @@ export async function correctPlaceTo({store,api,channel,render,caption,keyboard,
  const key=`place-to-${post}`;
  if(!store.backup||store._backupWritesPaused)return{state:'waiting-backup'};
  if(store.state.maint?.[key]?.state==='done')return{state:'done'};
- const a=(store.state.alerts||[]).find(x=>x?.channel_message_id===post&&x.source==='news');
+ const a=(store.state.alerts||[]).find(x=>x?.channel_message_id===post);
  const pl=getPlace(toPlaceId),dist=pl&&getDist(pl.dist),gov=pl&&getGov(pl.gov);
- if(!a||!pl||!dist||!gov||(a.place?.name_ar!==fromName&&!JSON.stringify([a.title,a.place]).includes(fromName)&&store.state.maint?.[key]?.state!=='media-unverified'))return{state:'guard-conflict',post};
+ if(!a||!pl||!dist||!gov||(a.place?.name_ar!==fromName&&!JSON.stringify([a.title,a.place]).includes(fromName)&&store.state.maint?.[key]?.state!=='media-unverified'))return{state:'guard-conflict',post,found:!!a,place:a?.place?.name_ar||null,title:String(a?.title||'').slice(0,60)};
  const loc=locationFrom({placeId:toPlaceId});if(!loc)return{state:'guard-conflict',post};
  const b=structuredClone(a);
  b.location=loc;b.extra=[];b.scope='place';
@@ -304,4 +304,19 @@ export async function correctPlaceTo({store,api,channel,render,caption,keyboard,
   if(r?.message_id!==post)throw Error('media result unverified');
   store.state.maint[key].state='done';store.persist();return{state:await store.flushBackup(true)?'done':'final-backup-unverified',post};
  }catch(e){store.state.maint[key].state='media-unverified';store.persist();await store.flushBackup(true);return{state:'media-unverified',post,err:String(e.description||e.message).slice(0,80)};}
+}
+
+/** Owner order 2026-12-08: delete one channel post whatever state its alert/draft is in (ended, no draft, other source). Idempotent. */
+export async function removePostForce({store,api,channel,post,reason='owner-order'}){
+ const key=`owner-delete-${post}`;
+ if(!store.backup||store._backupWritesPaused)return{state:'waiting-backup'};
+ if(store.state.maint?.[key]?.state==='done')return{state:'done'};
+ const a=byPost(store,post),d=draftOf(store,post);
+ (store.state.maint||={})[key]={state:'claimed',at:Date.now(),post,removed:a?.id||null,forced:true};
+ if(d){d.status='deleted';d.deletedAt=Date.now();d.deleteReason=`owner-order-2026-12-08:${reason}`;d.undone||=Date.now();d.dayAutoAt=null;}
+ store.persist();if(!await store.flushBackup(true))return{state:'claim-backup-unverified'};
+ try{if(await api.deleteMessage(channel,post)!==true)return{state:'channel-deletion-unverified'};}catch(e){if(!/message to delete not found/i.test(String(e.description||e.message)))return{state:'channel-deletion-unverified',err:String(e.description||e.message).slice(0,80)};}
+ if(a){rememberDeletedContent(store,a?.meta?.sourceText||a?.description,post);store.deleteAlert(a.id);store.state.news.alerts=(store.state.news?.alerts||[]).filter(x=>x.id!==a.id);}
+ store.state.maint[key].state='done';store.persist();
+ return{state:await store.flushBackup(true)?'done':'final-backup-unverified',post,found:{alert:!!a,draft:!!d}};
 }

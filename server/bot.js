@@ -20,7 +20,7 @@ import {runImage1660Repair,image1660NeedsInspection} from './image-1660-repair.j
 import { runStatement1658Correction } from './statement-1658-correction.js';
 import { finalizeConfirmedPrivatePublication } from './private-publication-cleanup.js';
 import {newsIncidentLocations,assertNewsLanguageCopy} from './news-incident-location.js';
-import {correctDamascusLocality,removeDuplicatePost,removeDuplicatePostLenient,removeWrongCategoryPost,cleanScraperJunkPosts,correctHamaCity,correctTitleTail,removeDuplicateSummary,trimClippedPost,correctForeignCountryPlace,restoreClippedPost,correctPlaceTo} from './owner-fixes-1201.js';
+import {correctDamascusLocality,removeDuplicatePost,removeDuplicatePostLenient,removeWrongCategoryPost,cleanScraperJunkPosts,correctHamaCity,correctTitleTail,removeDuplicateSummary,trimClippedPost,correctForeignCountryPlace,restoreClippedPost,correctPlaceTo,removePostForce} from './owner-fixes-1201.js';
 import {fixPromoTexts20261204Once} from './channel-schedule.js';
 import { ensureDraftCardLocation, ensureBuiltAlertLocation, MissingCardLocationError, LOCATION_TEXT_CONFLICT_REASON } from './publish-location-guard.js';
 import { rojCorrectionCandidate, ROJ_CORRECTION_KEY, mineCorrectionCandidate, MINE_CORRECTION_KEY } from './roj-photo-correction.js';
@@ -4136,9 +4136,9 @@ export async function ownerChannelFixes1201Once(api){
  out.dupsum1794=await removeDuplicateSummary({...base,post:1794,keep:1793});
  out.promoFix1204=await fixPromoTexts20261204Once(base);
  out.place1946=await correctPlaceTo({...base,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1946,fromName:'صالح',toPlaceId:173811});
- out.nd1945=await removeWrongCategoryPost({...base,post:1945,marker:[''],reason:'national-day-ceremonial-opening'});
+ out.nd1945=await removePostForce({...base,post:1945,reason:'national-day-ceremonial-opening'});
  out.nd1948=await removeWrongCategoryPost({...base,post:1948,marker:[''],reason:'stale-closed-named-person'});
- out.nd1949=await removeWrongCategoryPost({...base,post:1949,marker:[''],reason:'no-body'});
+ out.nd1949=await removePostForce({...base,post:1949,reason:'no-body'});
  out.nd1951=await removeWrongCategoryPost({...base,post:1951,marker:[''],reason:'national-day-air-show-ceremonial'});
  out.funeral1944=await removeWrongCategoryPost({...base,post:1944,marker:[''],reason:'funeral-unattributed-blame-conflicting-name'});
  out.allegation1941=await removeWrongCategoryPost({...base,post:1941,marker:[''],reason:'private-allegation-single-source'});
@@ -4175,6 +4175,7 @@ export async function ownerChannelFixes1201Once(api){
  out.clip1834=await restoreClippedPost({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1834,id:'2bb6f687-38da-46f5-b6d2-b7c5a7e5dcf3',text:'توغلت قوة عسكرية إسرائيلية، اليوم الجمعة، انطلاقاً من ثكنة الجزيرة غربي قرية معرية بريف درعا الغربي، باتجاه الطريق الواقع شمالي القرية.\nوأفادت مصادر بأن نحو 15 عنصراً ترجلوا من الآليات العسكرية، وساروا في الشارع الرئيسي داخل القرية، قبل أن ينسحبوا باتجاه الثكنة.'});
  out.place1804=await correctForeignCountryPlace({...base,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1804});
  out.junk=await cleanScraperJunkPosts({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
+ try{(store.state.maint||={})['fix-results-1208']={at:Date.now(),r:Object.fromEntries(Object.entries(out).filter(([k])=>/^(place1946|nd19|funeral1944|allegation1941)/.test(k)).map(([k,v])=>[k,v?.state+(v?.found?JSON.stringify(v.found):'')+(v?.place?(':'+v.place):'')]))};}catch{}
  return out;
 }
 
