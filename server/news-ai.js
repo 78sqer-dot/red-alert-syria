@@ -213,6 +213,8 @@ export function prefilter(text, { general = false, breaking = false, now = Date.
   if (t.replace(/\s/g, '').length < 25) return { ok: false, why: 'short' };
   if (ceremonialMarchDrop(t)) return { ok: false, why: 'ceremonial-march' };
   if (ceremonialAppearanceDrop(t)) return { ok: false, why: 'ceremonial-appearance' };
+  if (officialMeetingDrop(t)) return { ok: false, why: 'official-meeting-ceremonial' };
+  if (officialAnniversaryStatementDrop(t)) return { ok: false, why: 'official-anniversary-statement' };
   if (opinionPromoDrop(t)) return { ok: false, why: 'opinion-promo' };
   if (historicalLiberationRecap(t) || anniversaryRecapDrop(t, now)) return { ok: false, why: 'historical-recap' };
   const kt = keywordTypes(t);
@@ -854,6 +856,25 @@ export function ceremonialAppearanceDrop(text) {
   if (/(?:طائر|مسيّر|درون|تحليق|استطلاع)/.test(t)) return false;
   const quiet = new Set(['protest', 'political', 'civil', 'breaking']);
   return keywordTypes(t).every((k) => quiet.has(k));
+}
+// Post 1928: the president meeting residents of Homs. Official meetings with residents, delegations, notables or the public are
+// ceremonial, not alerts. Post 1929: a minister's anniversary tweet. An official's anniversary/greeting statement is not news.
+export const OFFICIAL_RE = /(?:الرئيس|القائد|الشرع|رئيس الجمهوريه|وزير|الوزير|المحافظ|رئيس الوزراء|رئيس مجلس|اللواء|قائد)/;
+export function officialMeetingDrop(text) {
+  const t = String(text || '');
+  const nt = ' ' + N(t) + ' ';
+  if (!OFFICIAL_RE.test(nt)) return false;
+  if (!/(?:يجتمع|اجتمع|يلتقي|التقى|لقاء|يستقبل|استقبل|يستمع|استمع|يبحث|بحث مع|يزور|زار|يلتقى)/.test(nt)) return false;
+  if (!/(?:اهالي|أهالي|وفد|وفود|وجهاء|شخصيات|فعاليات|مواطنين|الاهالي|ممثلي|عدد من ابناء|ابناء)/.test(nt)) return false;
+  if (/(?:طائر|مسيّر|درون|تحليق|استطلاع|قصف|اشتباك|انفجار|اطلاق نار)/.test(t)) return false;
+  const quiet = new Set(['protest', 'political', 'civil', 'breaking']);
+  return keywordTypes(t).every((k) => quiet.has(k));
+}
+export function officialAnniversaryStatementDrop(text) {
+  const nt = ' ' + N(text) + ' ';
+  if (!OFFICIAL_RE.test(nt)) return false;
+  if (!/(?:تغريده|تغريدات|تويت|منصه x|منصه اكس|حسابه الرسمي|حسابها الرسمي|كلمه|بيان تهنئه|تهنئه)/.test(nt)) return false;
+  return /(?:عامان على|عامين على|ذكرى|الذكرى|عيد التحرير|سقوط النظام|التحرير)/.test(nt);
 }
 // Post 1917: "interception of celebrators" (إصابة عنصرين إثر اعتراض المحتفلين) was typed traffic accident with no vehicle or road wording.
 // An accident type needs traffic evidence in the text itself.

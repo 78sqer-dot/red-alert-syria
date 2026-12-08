@@ -4135,6 +4135,7 @@ export async function ownerChannelFixes1201Once(api){
  out.title1786=await correctTitleTail({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1786});
  out.dupsum1794=await removeDuplicateSummary({...base,post:1794,keep:1793});
  out.promoFix1204=await fixPromoTexts20261204Once(base);
+ out.meet1928=await removeWrongCategoryPost({...base,post:1928,marker:[''],reason:'official-meeting-with-residents-ceremonial'});
  out.visit1926=await removeWrongCategoryPost({...base,post:1926,marker:[''],reason:'official-mosque-visit-ceremonial-appearance'});
  out.recap1922=await removeWrongCategoryPost({...base,post:1922,marker:[''],reason:'anniversary-statue-toppled-recap-published-as-live'});
  out.recap1921=await removeWrongCategoryPost({...base,post:1921,marker:[''],reason:'historical-liberation-recap-published-as-live'});

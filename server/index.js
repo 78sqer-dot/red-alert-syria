@@ -700,7 +700,7 @@ async function start() {
     }catch(e){console.log('[army-diag] err',e.message)}},75000).unref();
     setTimeout(async()=>{try{console.log('[army-backlog-1205]',JSON.stringify(await armyBacklog1205Once(bots.admin.api)));}catch(e){console.log('[army-backlog-1205] err',e.message)}
       setTimeout(async()=>{try{console.log('[army-del-1920]',JSON.stringify(await armyChannelDeleteOnce(bots.admin.api,1920)));}catch(e){console.log('[army-del-1920] err',e.message)}},20000).unref();
-      {let n=0;const t=setInterval(async()=>{try{const rs=[];rs.push(await deletePricesPost(bots.admin.api,1927));for(const post of [1923,1924])rs.push(await armyChannelDeleteOnce(bots.admin.api,post));console.log('[army-del]',JSON.stringify(rs));if(rs.every(r=>r.state==='done')||++n>=20)clearInterval(t);}catch(e){console.log('[army-del] err',e.message);if(++n>=20)clearInterval(t);}},45000);t.unref();}
+      {let n=0;const t=setInterval(async()=>{try{const rs=[];rs.push(await deletePricesPost(bots.admin.api,1927));for(const post of [1923,1924,1929])rs.push(await armyChannelDeleteOnce(bots.admin.api,post));console.log('[army-del]',JSON.stringify(rs));if(rs.every(r=>r.state==='done')||++n>=20)clearInterval(t);}catch(e){console.log('[army-del] err',e.message);if(++n>=20)clearInterval(t);}},45000);t.unref();}
       setInterval(async()=>{try{const r=await armyAutoResolve(bots.admin.api,{postApi:bots.admin.api});if(r.approved||r.deleted||r.channel)console.log('[army-auto]',JSON.stringify(r));}catch(e){console.log('[army-auto] err',e.message)}},120000).unref();},90000).unref();
     let ownerFixes1201Attempts=0;
     const runOwnerFixes1201 = async () => {

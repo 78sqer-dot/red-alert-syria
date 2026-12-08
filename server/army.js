@@ -298,7 +298,10 @@ const DIPLOMATIC_STATEMENT = /(?:وزاره الخارجيه|الخارجيه و
 // Post 1924: an outlet's anniversary "what if Assad had not fallen" opinion piece matched «التجنيد» and was typed recruitment.
 // Opinion, scenario and outlet-promo pieces are never army items.
 export const OPINION_PROMO = /(?:ماذا لو|لو لم (?:يسقط|ينهر|تسقط)|لو كان(?:ت)? .{0,20}باق|هل فكرت يوما|يستعرض موقع|يستعرض .{0,30}كيف كان|في الذكرى (?:السنويه|الثانيه|الاولى|الثالثه)|مقال راي|رايي|تحليل:|ملف خاص|اقرا المزيد|اقرأ المزيد|تابع التفاصيل على موقع)/iu;
+// Post 1929: a defence minister's anniversary tweet ("عامان على التحرير") was typed army. Official anniversary statements are not army items.
+export const OFFICIAL_ANNIVERSARY_STATEMENT = /(?:تغريده|تويت|منصه x|منصه اكس|حسابه الرسمي|بيان تهنئه|تهنئه).{0,400}(?:عامان على|عامين على|ذكرى|التحرير)|(?:عامان على|عامين على|الذكرى).{0,400}(?:تغريده|تويت|حسابه الرسمي)/u;
 export function armySectionKind(text, sourceUsername = '', links = []) {
+  if (OFFICIAL_ANNIVERSARY_STATEMENT.test(norm(text).replace(/\s+/g, ' '))) return false;
   if (OPINION_PROMO.test(norm(text)) && !hasOfficialApplicationLink(text, links, sourceUsername)) return false;
   if (DIPLOMATIC_STATEMENT.test(norm(text)) && !STRONG_ARMY_CONTEXT.test(norm(text)) && !RECRUITMENT_TERMS.test(norm(text))) return false;
   return salaryNewsKind(text, sourceUsername, links) || armyAffairsKind(text, sourceUsername, links);
