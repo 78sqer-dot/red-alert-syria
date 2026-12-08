@@ -55,3 +55,9 @@ test('honoring ceremonies dropped (post 1954)',()=>{
  assert.equal(n.nationalDayCeremonyDrop('وزارة الدفاع تستحضر ذكر الشهيد اللواء محمد السعود بكرسي فارغ وقبعته في احتفالية التحرير'),true);
  assert.equal(n.nationalDayCeremonyDrop('انفجار خلال احتفالية التحرير في حمص وإصابة مدنيين'),false);
 });
+
+test('national day speech quote is ceremonial (post 1955)', async () => {
+  const { nationalDayCeremonyDrop } = await import('../server/news-ai.js');
+  assert.equal(nationalDayCeremonyDrop('السيد الرئيس أحمد الشرع من ساحة الأمويين في دمشق: لولا معاناتكم وصبركم طوال السنوات الماضية على الهجرة والقتل والقصف لما شهدنا هذا اليوم الجميل'), true);
+  assert.equal(nationalDayCeremonyDrop('الرئيس الشرع يصل إلى دمشق ويلتقي وفدا'), false);
+});

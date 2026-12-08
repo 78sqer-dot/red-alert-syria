@@ -4139,6 +4139,7 @@ export async function ownerChannelFixes1201Once(api){
  out.place1946=await removePostForce({...base,post:1946,reason:'wrong-place-surname-read-as-village-record-gone'});
  out.nd1945=await removePostForce({...base,post:1945,reason:'national-day-ceremonial-opening'});
  out.nd1948=await removeWrongCategoryPost({...base,post:1948,marker:[''],reason:'stale-closed-named-person'});
+ out.nd1955=await removeWrongCategoryPost({...base,post:1955,marker:[''],reason:'national-day-speech-quote-ceremonial'});
  out.nd1949=await removePostForce({...base,post:1949,reason:'no-body'});
  out.nd1951=await removeWrongCategoryPost({...base,post:1951,marker:[''],reason:'national-day-air-show-ceremonial'});
  out.funeral1944=await removeWrongCategoryPost({...base,post:1944,marker:[''],reason:'funeral-unattributed-blame-conflicting-name'});
