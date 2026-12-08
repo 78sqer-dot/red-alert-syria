@@ -4135,7 +4135,8 @@ export async function ownerChannelFixes1201Once(api){
  out.title1786=await correctTitleTail({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1786});
  out.dupsum1794=await removeDuplicateSummary({...base,post:1794,keep:1793});
  out.promoFix1204=await fixPromoTexts20261204Once(base);
- out.place1946=await correctPlaceTo({...base,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1946,fromName:'صالح',toPlaceId:173811});
+ // 1946: the ended alert record is no longer in the store, so the card cannot be rebuilt with the right place; owner order: delete if it cannot be fixed.
+ out.place1946=await removePostForce({...base,post:1946,reason:'wrong-place-surname-read-as-village-record-gone'});
  out.nd1945=await removePostForce({...base,post:1945,reason:'national-day-ceremonial-opening'});
  out.nd1948=await removeWrongCategoryPost({...base,post:1948,marker:[''],reason:'stale-closed-named-person'});
  out.nd1949=await removePostForce({...base,post:1949,reason:'no-body'});

@@ -909,15 +909,16 @@ export function unattributedFuneralBlameDrop(text) {
   if (/(?:وفق|بحسب|حسب|نقلا عن|مصدر|مصادر|اعلنت|اعلن|افاد|افادت|مديريه|وزاره|بيان|تصريح|قال|قالت|اكد|اكدت|ذكر|ذكرت|نعت)/.test(nt)) return false;
   return true;
 }
+// Post 1954 (empty chair and cap honoring a late general at the liberation ceremony): honoring/commemoration ceremonies are covered too.
 // Posts 1945/1947/1951/1952/1953 (National Day, 2026-12-08): the opening at the Conference Palace, a minister's tweet launching the new army logo,
 // the drone air show, speeches and "martyr's seat" remarks. National Day / anniversary ceremonies are not alerts or army items.
 // Dropped unless the text also carries an incident (injury, casualty, shelling, fire, accident).
 export function nationalDayCeremonyDrop(text) {
   const t = String(text || '');
   const nt = ' ' + N(t) + ' ';
-  const occasion = /(?:اليوم الوطني|ذكري النصر|ذكري التحرير|عيد التحرير|عامان علي|عامين علي|قصر المؤتمرات|الهويه البصريه|الشعار الجديد|مقعد الشهيد|ذكري سقوط)/.test(nt);
+  const occasion = /(?:اليوم الوطني|ذكري النصر|ذكري التحرير|عيد التحرير|عامان علي|عامين علي|قصر المؤتمرات|الهويه البصريه|الشعار الجديد|مقعد الشهيد|ذكري سقوط|احتفاليه التحرير|احتفاليه النصر|احتفاليه اليوم الوطني|كرسي فارغ|ذكر الشهيد|ذكري الشهيد|تكريم الشهداء|احياء ذكري|حفل تابين|وقفه تابين|الاحتفاليه الوطنيه)/.test(nt);
   if (!occasion) return false;
-  const ceremony = /(?:فعاليات|انطلاق|كلمه|كلمات|عرض|احتفال|حفل|مراسم|تغريده|نطلق|يطلق|اطلاق|اعلن|يعلن|ضيف|يكرم|تكريم|رساله|بمناسبه|نحمل العهد|نجدد العهد|نستذكر)/.test(nt);
+  const ceremony = /(?:فعاليات|انطلاق|كلمه|كلمات|عرض|احتفال|حفل|مراسم|تغريده|نطلق|يطلق|اطلاق|اعلن|يعلن|ضيف|يكرم|تكريم|رساله|بمناسبه|نحمل العهد|نجدد العهد|نستذكر|تستحضر|يستحضر|استحضار|تحيي|يحيي|احياء|تابين|وقفه|احتفاليه|قبعته|قبعه)/.test(nt);
   if (!ceremony) return false;
   if (/(?:استشهاد|اصابه|اصيب|جرحي|جريح|قتيل|قتلي|قصف|انفجار|اشتباك|اطلاق نار|برصاص|حريق|حادث|دهس|تصادم)/.test(nt)) return false;
   return true;

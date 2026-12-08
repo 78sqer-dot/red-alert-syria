@@ -51,3 +51,7 @@ test('person names are not places (post 1946); National Day ceremonies dropped',
   assert.equal(n.nationalDayCeremonyDrop(x),true,x);
  assert.equal(n.nationalDayCeremonyDrop('انفجار وإصابة مدنيين خلال احتفالات اليوم الوطني في القامشلي'),false);
 });
+test('honoring ceremonies dropped (post 1954)',()=>{
+ assert.equal(n.nationalDayCeremonyDrop('وزارة الدفاع تستحضر ذكر الشهيد اللواء محمد السعود بكرسي فارغ وقبعته في احتفالية التحرير'),true);
+ assert.equal(n.nationalDayCeremonyDrop('انفجار خلال احتفالية التحرير في حمص وإصابة مدنيين'),false);
+});
