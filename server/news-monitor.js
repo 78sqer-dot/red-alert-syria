@@ -274,6 +274,7 @@ export function isMixedBundle(text) {
   return BUNDLE_CUES.some((w) => t.includes(N(w))) && BUNDLE_VIOLENCE.some((w) => t.includes(N(w))) && !BUNDLE_REACTION.some((w) => t.includes(N(w)));
 }
 const save = (soon = true) => store.persist({ backupSoon: soon });
+import { armyState as armyStateForClean, deleteArmyItem as deleteArmyItemForClean } from './army.js';
 
 // A manual cross-check for human-submitted reports. This is deliberately a source
 // lookup, not a truth classifier: a match is only evidence that a configured source
@@ -1337,6 +1338,30 @@ export async function purgeStaleQueuesOnce({ now = Date.now(), reportsPurged = 0
     for (const uid of ownerIdsU()) { try { await a.sendMessage(uid, text, { parse_mode: 'HTML' }); } catch { /* one owner unreachable must not fail the purge */ } }
   }
   return { held, stuck, aiHeld: aiHeldCount, byReason };
+}
+/** Owner order 2026-12-08 («نضفلي البوتات», admin-bot grant): clear every pending draft and pending army item and close their admin cards.
+ * Deleted drafts and army tombstones stay known, so the same story cannot come back. Published posts and live alerts are untouched. Idempotent. */
+export async function cleanBots20261208Once({ now = Date.now() } = {}) {
+  const n = newsState();
+  if (n.botClean20261208) return { skipped: true };
+  if (store.backup && (store._backupWritesPaused)) return { state: 'waiting-backup' };
+  let drafts = 0, army = 0, notices = 0;
+  for (const d of Object.values(n.drafts || {})) {
+    if (!d || d.status !== 'pending') continue;
+    d.status = 'deleted'; d.deletedAt = now; d.deleteReason = 'owner-clean-2026-12-08:pending';
+    drafts++; save(); await closeCards(d, null, true);
+  }
+  const a = armyStateForClean();
+  for (const it of Object.values(a.pending || {})) { try { if (deleteArmyItemForClean(it.id, a, null, now).ok) army++; } catch { /* keep going */ } }
+  for (const d of Object.values(n.drafts || {})) {
+    if (!d || d.status !== 'published' || !(d.notices || []).length || notices >= 60) continue;
+    try { if (await cleanupPublishedNotices(d)) notices++; } catch { /* keep going */ }
+  }
+  n.botClean20261208 = { at: now, drafts, army, notices };
+  (store.state.maint ||= {})['bot-clean-1208'] = n.botClean20261208;
+  save(false);
+  if (store.backup) await store.flushBackup(true);
+  return n.botClean20261208;
 }
 async function suppressDuplicateDraft(d, duplicate, by = 0) {
   if (!d || d.status !== 'pending' || !duplicate) return false;

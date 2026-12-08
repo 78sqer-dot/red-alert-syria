@@ -36,7 +36,7 @@ import { startJobsMonitor, stopJobsMonitor, publicJobs } from './jobs.js';
 import { deleteBulletinPostOnce as deletePricesPost } from './prices.js';
 import { armyAutoResolve, armyBacklog1205Once, armyChannelDeleteOnce } from './army-auto.js';
 import { startArmyMonitor, stopArmyMonitor, publicArmy } from './army.js';
-import { repairKnownPreSendReviewCards, applyOwnerStatsRewriteOnce, purgeStaleQueuesOnce } from './news-monitor.js';
+import { repairKnownPreSendReviewCards, applyOwnerStatsRewriteOnce, purgeStaleQueuesOnce, cleanBots20261208Once } from './news-monitor.js';
 import { createBot, correctStatement1658Once, correctRojPhotoOnce, correctMineDiscoveryOnce, correctNewLocalityPostsOnce, correctSalihiyaRoundaboutOnce, correctRaqadWadiOnce, correctMaariya1708Once, correctEasternDaraa1711Once, deleteRoadAccident1707Once, deleteDuplicateSuwaydaPostsOnce, correctDamascus1722Once, imageTest, resyncChannelPosts, stripQuoteBlockOnce, stripQuoteBlockRetry, stripQuoteBlockFinal, retypeAlerts, startDailySummary, telegramBackupAdapter, BOT_COMMANDS, REPORT_COMMANDS, botInfo, runtimeHooks, fetchAlertMediaFile } from './bot.js';
 import { applyProject } from './config.js';
 import { governorates, searchFollowPlaces } from './places.js';
@@ -152,7 +152,7 @@ app.get('/api/admin/fajr-status', (req,res) => {
   res.json(fajrReminder?.status() || {enabled:false,starting:true});
 });
 
-app.get('/api/health', (req, res) => res.json({ ok: true, uptime: Math.round(process.uptime()), active: store.activeAlerts().length, clients: clients.size, fixes1208: store.state.maint?.['fix-results-1208']?.r || null }));
+app.get('/api/health', (req, res) => res.json({ ok: true, uptime: Math.round(process.uptime()), active: store.activeAlerts().length, clients: clients.size, fixes1208: store.state.maint?.['fix-results-1208']?.r || null, botClean1208: store.state.maint?.['bot-clean-1208'] || null }));
 
 app.get('/api/alerts', apiLimiter, (req, res) => {
   const includeInactive = req.query.include === 'inactive' || req.query.all === '1';
@@ -709,6 +709,7 @@ async function start() {
       catch (error) { console.error('[owner-fixes-1201] inspection required', error?.message || error); }
     };
     setTimeout(runOwnerFixes1201, 90000).unref();
+    setTimeout(async()=>{try{console.log('[bot-clean-1208]',JSON.stringify(await cleanBots20261208Once()));}catch(e){console.error('[bot-clean-1208]',e?.message||e)}},150000).unref();
     const runQuoteStrip1201 = async () => {
       if (store._backupWritesPaused) { setTimeout(runQuoteStrip1201, 10000).unref(); return; }
       try { const r=await stripQuoteBlock1201Once(bots.admin.api); console.log('[quote-strip-1201]',JSON.stringify(r)); if(r.failed&&++quoteStrip1201Attempts<3) setTimeout(runQuoteStrip1201,120000).unref(); }
