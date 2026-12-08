@@ -214,6 +214,7 @@ export function prefilter(text, { general = false, breaking = false, now = Date.
   const t = String(text || '');
   if (t.replace(/\s/g, '').length < 25) return { ok: false, why: 'short' };
   if (isDeletedCopy(store, t)) return { ok: false, why: 'copy-of-deleted-post' };
+  if (nonSyrianCourtSecurityDrop(t)) return { ok: false, why: 'non-syrian-court-security' };
   if (ceremonialMarchDrop(t)) return { ok: false, why: 'ceremonial-march' };
   if (officialMilitaryMarchDrop(t)) return { ok: false, why: 'official-military-march' };
   if (ceremonialAppearanceDrop(t)) return { ok: false, why: 'ceremonial-appearance' };
@@ -846,6 +847,15 @@ export function officialMilitaryMarchDrop(text) {
   if (/(?:طائر|مسيّر|درون|تحليق|استطلاع|قصف|اشتباك|انفجار|اطلاق نار|احتجاج|مظاهر|اعتصام|تنديد)/.test(t)) return false;
   const quiet = new Set(['protest', 'political', 'civil', 'breaking']);
   return keywordTypes(t).every((k) => quiet.has(k));
+}
+// Post 1935: Lebanese judicial news. Court / detainee / security items about Lebanon or another non-Syrian country with no Syrian place are dropped.
+export function nonSyrianCourtSecurityDrop(text) {
+  const nt = ' ' + N(String(text || '')) + ' ';
+  const foreign = /(?:لبنان|اللبناني|لبنانيه|بيروت|الجيش اللبناني|العراق|العراقي|الاردن|الاردني|مصر |المصري|ايران|الايراني|السعوديه|السعودي|تركيا|التركي)/.test(nt);
+  if (!foreign) return false;
+  if (!/(?:محكمه|المحكمه|قضائي|قضاء|موقوف|موقوفين|موقوفا|توقيف|قاض|النيابه|الامن|امني|الجيش|مداهمه|اعتقال|شغب|حكم)/.test(nt)) return false;
+  if (/(?:سوريا|سوري|سوريه|دمشق|حلب|حمص|حماه|ادلب|اللاذقيه|طرطوس|درعا|السويداء|القنيطره|الحسكه|الرقه|دير الزور|الحدود السوريه|معبر)/.test(nt)) return false;
+  return true;
 }
 // Posts 1910/1913/1914: ceremonial national-day / anniversary marches and parades by official bodies are not alerts at all.
 // Dropped before classification unless the text also carries a violent or incident type.

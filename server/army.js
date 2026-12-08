@@ -301,7 +301,16 @@ const DIPLOMATIC_STATEMENT = /(?:وزاره الخارجيه|الخارجيه و
 export const OPINION_PROMO = /(?:ماذا لو|لو لم (?:يسقط|ينهر|تسقط)|لو كان(?:ت)? .{0,20}باق|هل فكرت يوما|يستعرض موقع|يستعرض .{0,30}كيف كان|في الذكرى (?:السنويه|الثانيه|الاولى|الثالثه)|مقال راي|رايي|تحليل:|ملف خاص|اقرا المزيد|اقرأ المزيد|تابع التفاصيل على موقع)/iu;
 // Post 1929: a defence minister's anniversary tweet ("عامان على التحرير") was typed army. Official anniversary statements are not army items.
 export const OFFICIAL_ANNIVERSARY_STATEMENT = /(?:تغريده|تويت|منصه x|منصه اكس|حسابه الرسمي|بيان تهنئه|تهنئه).{0,400}(?:عامان على|عامين على|ذكرى|التحرير)|(?:عامان على|عامين على|الذكرى).{0,400}(?:تغريده|تويت|حسابه الرسمي)/u;
+// Post 1935: a Lebanese judicial source on detainees before Lebanon's military court was typed army judicial. Items about
+// Lebanese or other non-Syrian courts, army or security, with no Syrian place or body, are not Syrian army items.
+export const NON_SYRIAN_SUBJECT = /(?:لبنان|اللبناني|لبنانيه|لبنانيا|بيروت|طرابلس لبنان|الجيش اللبناني|المحكمه العسكريه اللبنانيه|العراق|العراقي|اسرائيل|الاسرائيلي|الاردن|الاردني|تركيا|التركي|مصر|المصري|ايران|الايراني|السعوديه|السعودي)/u;
+export const SYRIAN_CUE = /(?:سوريا|سوري|سوريه|دمشق|حلب|حمص|حماه|ادلب|اللاذقيه|طرطوس|درعا|السويداء|القنيطره|الحسكه|الرقه|دير الزور|ريف|وزاره الدفاع السوريه|الجيش العربي السوري)/u;
+export function nonSyrianSubject(text) {
+  const n = norm(String(text || '')).replace(/\s+/g, ' ');
+  return NON_SYRIAN_SUBJECT.test(n) && !SYRIAN_CUE.test(n);
+}
 export function armySectionKind(text, sourceUsername = '', links = []) {
+  if (nonSyrianSubject(text)) return false;
   if (OFFICIAL_ANNIVERSARY_STATEMENT.test(norm(text).replace(/\s+/g, ' '))) return false;
   if (OPINION_PROMO.test(norm(text)) && !hasOfficialApplicationLink(text, links, sourceUsername)) return false;
   if (DIPLOMATIC_STATEMENT.test(norm(text)) && !STRONG_ARMY_CONTEXT.test(norm(text)) && !RECRUITMENT_TERMS.test(norm(text))) return false;

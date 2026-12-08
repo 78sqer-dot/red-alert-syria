@@ -21,3 +21,9 @@ test('official military march without occasion word is dropped; drones and prote
  assert.equal(n.prefilter('⚠️ خبر عاجل إدلب بدء المسير العسكري لوزارة الداخلية في محافظة إدلب.').ok,false);
  assert.equal(n.officialMilitaryMarchDrop('طائرة مسيرة تستهدف المسير العسكري في إدلب وسقوط جرحى'),false);
 });
+test('Lebanese court item dropped; Syrian-place item kept',async()=>{
+ const t='مصدر قضائي لبناني: 32 موقوفا أمام المحكمة العسكرية من مثيري الشغب والمعتدين على الأمن';
+ assert.equal(n.prefilter(t+' في المنطقة').ok,false);
+ assert.equal(a.armySectionKind(t,'x',[]),false);
+ assert.equal(n.nonSyrianCourtSecurityDrop('القبض على مهرب على الحدود السورية اللبنانية في ريف حمص'),false);
+});
