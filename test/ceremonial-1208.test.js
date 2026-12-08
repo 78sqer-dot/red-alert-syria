@@ -43,3 +43,11 @@ test('funeral with unattributed blame dropped (post 1944); attributed kept',()=>
  assert.equal(n.prefilter('تشييع ودفن جثمان الشاب عمر في مدينة القامشلي، والذي قُتل برصاص عناصر الشبيبة الثورية خلال احتفالات اليوم الوطني').ok,false);
  assert.equal(n.unattributedFuneralBlameDrop('تشييع جثمان الشاب في القامشلي الذي قُتل برصاص عناصر، بحسب بيان وزارة الداخلية'),false);
 });
+test('person names are not places (post 1946); National Day ceremonies dropped',()=>{
+ const t='إصابة الشاب صالح محمود الصالح برصاص في مدينة الحسكة';
+ assert.deepEqual(n.scanTextPlaces(t,'01'),[173811].filter(()=>false).concat(n.scanTextPlaces(t,'01').filter(id=>id===173811)));
+ assert.equal(n.scanTextPlaces(t,'01').includes(8311703),false);
+ for(const x of ['تغريدة لوزير الدفاع: نحمل العهد وفاءً للوطن ونبني القوة.. ثلاث قيم اخترناها لترافق الشعار الجديد للجيش العربي السوري الذي نطلقه في اليوم الوطني السوري','في ذكرى النصر والتحرير.. كلمة لرئيس هيئة الأركان العامة اللواء علي النعسان','بكلمات من نجل الشهيد.. انطلاق فعاليات اليوم الوطني السوري في قصر المؤتمرات بدمشق','عرض جوي لطائرات الدرون بالهوية البصرية الجديدة للجيش في سماء دمشق احتفالا باليوم الوطني'])
+  assert.equal(n.nationalDayCeremonyDrop(x),true,x);
+ assert.equal(n.nationalDayCeremonyDrop('انفجار وإصابة مدنيين خلال احتفالات اليوم الوطني في القامشلي'),false);
+});

@@ -4,6 +4,7 @@ import { config } from './config.js';
 import { store } from './store.js';
 import { fetchChannel } from './news-sources.js';
 import { rememberDeletedContent, contentTokens, similarContent } from './deleted-content.js';
+import { nationalDayCeremonyDrop } from './news-ai.js';
 import { normalizeApplicationDeadline, isApplicationDeadlineExpired } from './application-deadline.js';
 
 export const ARMY_CATEGORIES = Object.freeze({
@@ -311,6 +312,7 @@ export function nonSyrianSubject(text) {
 }
 export function armySectionKind(text, sourceUsername = '', links = []) {
   if (nonSyrianSubject(text)) return false;
+  if (nationalDayCeremonyDrop(text)) return false;
   if (OFFICIAL_ANNIVERSARY_STATEMENT.test(norm(text).replace(/\s+/g, ' '))) return false;
   if (OPINION_PROMO.test(norm(text)) && !hasOfficialApplicationLink(text, links, sourceUsername)) return false;
   if (DIPLOMATIC_STATEMENT.test(norm(text)) && !STRONG_ARMY_CONTEXT.test(norm(text)) && !RECRUITMENT_TERMS.test(norm(text))) return false;

@@ -6,7 +6,7 @@ import { stripScraperJunk, trimDanglingTail } from './scraper-junk.js';
 import {rememberDeletedContent} from './deleted-content.js';
 import {InputFile,InputMediaBuilder} from 'grammy';
 import {approvedCorrectionFingerprint} from './approved-public-correction.js';
-import {locationFrom,selectedAlertZones} from './places.js';
+import {locationFrom,selectedAlertZones,getPlace,getDist,getGov} from './places.js';
 const DAMASCUS_CITY=170654;
 const byPost=(store,n)=>store.state.alerts.find(a=>a.channel_message_id===n);
 const draftOf=(store,n)=>Object.values(store.state.news?.drafts||{}).find(d=>d?.postId===n);
@@ -273,4 +273,35 @@ export async function removeDuplicatePostLenient({store,api,channel,post,keep,ma
  m.channelDeletedAt=Date.now();
  if(a){store.deleteAlert(a.id);store.state.news.alerts=(store.state.news.alerts||[]).filter(x=>x.id!==a.id);}
  m.state='done';return{state:await durable()?'done':'final-backup-unverified',post,keep};
+}
+
+/** Owner order 2026-12-08 (post 1946): a person's surname «صالح» was read as a village. Move one post to the real place the text names. */
+export async function correctPlaceTo({store,api,channel,render,caption,keyboard,post,fromName,toPlaceId}){
+ const key=`place-to-${post}`;
+ if(!store.backup||store._backupWritesPaused)return{state:'waiting-backup'};
+ if(store.state.maint?.[key]?.state==='done')return{state:'done'};
+ const a=(store.state.alerts||[]).find(x=>x?.channel_message_id===post&&x.source==='news');
+ const pl=getPlace(toPlaceId),dist=pl&&getDist(pl.dist),gov=pl&&getGov(pl.gov);
+ if(!a||!pl||!dist||!gov||(a.place?.name_ar!==fromName&&!JSON.stringify([a.title,a.place]).includes(fromName)&&store.state.maint?.[key]?.state!=='media-unverified'))return{state:'guard-conflict',post};
+ const loc=locationFrom({placeId:toPlaceId});if(!loc)return{state:'guard-conflict',post};
+ const b=structuredClone(a);
+ b.location=loc;b.extra=[];b.scope='place';
+ b.place={scope:'place',place_id:toPlaceId,name_ar:pl.ar,name_en:pl.en,district_ar:dist.ar,district_en:dist.en,governorate_ar:gov.ar,governorate_en:gov.en,governorate:pl.gov,short_ar:pl.ar,short_en:pl.en};
+ if(typeof b.title==='string')b.title=b.title.split(fromName).join(pl.ar);
+ if(typeof b.title_en==='string')b.title_en=b.title_en.replace(/\bSalih\b|\bSaleh\b|\bAs Salih\b/g,pl.en);
+ b.zones=selectedAlertZones(b);
+ b.meta={...b.meta,placeCorrection20261208:{from:fromName,to:pl.ar,reason:'a person\'s name matched a village; the text names the city'}};
+ if(b.meta.approvedPublicCorrection)b.meta.approvedPublicCorrection={version:1,fingerprint:approvedCorrectionFingerprint(b)};
+ const d=draftOf(store,post);
+ const png=await render(b),before=structuredClone(a);
+ store.updateAlert(a.id,{title:b.title,title_en:b.title_en,location:b.location,extra:[],scope:b.scope,place:b.place,zones:b.zones,meta:b.meta});
+ if(d){d.loc=structuredClone(b.location);d.extra=[];d.locationCorrection={at:Date.now(),kind:'person-name-not-place',post};}
+ (store.state.maint||={})[key]={state:'geometry-saved',at:Date.now(),post,before};store.persist();
+ if(!await store.flushBackup(true))return{state:'backup-unverified'};
+ try{
+  const nb=store.getAlert(a.id);
+  const r=await api.editMessageMedia(channel,post,InputMediaBuilder.photo(new InputFile(png,`red-alert-syria-${post}-place.png`),{caption:caption(nb),parse_mode:'HTML'}),{reply_markup:keyboard(nb)});
+  if(r?.message_id!==post)throw Error('media result unverified');
+  store.state.maint[key].state='done';store.persist();return{state:await store.flushBackup(true)?'done':'final-backup-unverified',post};
+ }catch(e){store.state.maint[key].state='media-unverified';store.persist();await store.flushBackup(true);return{state:'media-unverified',post,err:String(e.description||e.message).slice(0,80)};}
 }

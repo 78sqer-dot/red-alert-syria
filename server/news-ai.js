@@ -219,6 +219,7 @@ export function prefilter(text, { general = false, breaking = false, now = Date.
   if (privateAllegationDrop(t)) return { ok: false, why: 'private-allegation' };
   if (unattributedFuneralBlameDrop(t)) return { ok: false, why: 'funeral-unattributed-blame' };
   if (ceremonialMarchDrop(t)) return { ok: false, why: 'ceremonial-march' };
+  if (nationalDayCeremonyDrop(t)) return { ok: false, why: 'national-day-ceremony' };
   if (officialMilitaryMarchDrop(t)) return { ok: false, why: 'official-military-march' };
   if (ceremonialAppearanceDrop(t)) return { ok: false, why: 'ceremonial-appearance' };
   if (officialMeetingDrop(t)) return { ok: false, why: 'official-meeting-ceremonial' };
@@ -319,12 +320,29 @@ const NATIONALITY_WORDS = new Set(['تركية', 'تركي', 'روسية', 'رو
 const NATIONALITY_SUBJECTS = new Set(['مدرعة', 'مدرعات', 'آلية', 'آليات', 'دبابة', 'دبابات', 'طائرة', 'طائرات', 'مروحية', 'مروحيات', 'دورية', 'دوريات', 'قوات', 'جندي', 'جنود', 'عسكري', 'عسكريين', 'رتل', 'سيارة', 'سيارات', 'جرافة', 'جرافات', 'عربة', 'عربات', 'شاحنة', 'شاحنات', 'جرار', 'جرارات', 'مسيرة', 'مسيرات'].map(N));
 const NATIONALITY_MODIFIERS = new Set(['مسيرة', 'مسيرات', 'عسكرية', 'عسكري', 'حربية', 'حربي', 'مدنية', 'مدني', 'مصفحة', 'مصفح'].map(N));
 const nounForms = (word) => { const bare = word.replace(/^[وفبلك](?=\S{3})/, ''); return [word, bare, stripAl(word), stripAl(bare)]; };
+// Post 1946: «الشاب صالح محمود الصالح» was read as the village «صالح». Up to three words after a person title are a name, not a place.
+const PERSON_TITLES = new Set(['الشاب', 'الشابه', 'المواطن', 'المواطنه', 'الطفل', 'الطفله', 'الرجل', 'المراه', 'السيد', 'السيده', 'الحاج', 'الحاجه', 'الشيخ', 'الدكتور', 'الاستاذ', 'المهندس', 'الاعلامي', 'الاعلاميه', 'الصحفي', 'الصحفيه', 'الناشط', 'الناشطه', 'المدعو', 'الملقب', 'المصاب', 'المصابه', 'القتيل', 'الضحيه', 'الجريح', 'المتوفي', 'المتوفيه', 'الفقيد', 'الشهيد', 'الشهيده', 'وفاه', 'اصابه', 'استشهاد'].map((w) => N(w)));
+const NAME_STOP = new Set(['في', 'من', 'علي', 'عن', 'الي', 'اثر', 'جراء', 'خلال', 'عند', 'قرب', 'بعد', 'قبل', 'برصاص', 'بطلقه', 'بطلق', 'بنيران', 'بسبب', 'اثناء', 'داخل', 'امام', 'مدينه', 'قريه', 'بلده', 'حي', 'منطقه', 'ريف', 'محافظه', 'و'].map((w) => N(w)));
+export function personNameIndexes(words) {
+  const out = new Set();
+  for (let i = 0; i < words.length; i++) {
+    if (!PERSON_TITLES.has(words[i]) && !PERSON_TITLES.has(stripAl(words[i]))) continue;
+    for (let k = 1; k <= 3 && i + k < words.length; k++) {
+      const w = words[i + k];
+      if (NAME_STOP.has(w) || /^[وبفل](?:ال)?(?:مدينه|قريه|بلده)/.test(w) || /^\d/.test(w) || /^ب[^ ]{3,}/.test(w) && k > 1 && !/^بن$/.test(w)) break;
+      out.add(i + k);
+    }
+  }
+  return out;
+}
 /** exact names of villages/towns of one governorate that appear as words in the text (most specific first) */
 export function scanTextPlaces(text, govCode, max = 3) {
   if (!govCode) return [];
   const words = N(text).split(' ');
   const out = [];
+  const personIdx = personNameIndexes(words);
   for (let i = 0; i < words.length && out.length < max; i++) {
+    if (personIdx.has(i)) continue; // a person's name (post 1946: «صالح محمود الصالح») is never a place
     for (const len of [3, 2, 1]) {
       const raw = words.slice(i, i + len).join(' ');
       // as written first ("بلودان"), then without a joined prefix ("بدرعا" -> "درعا", "والصنمين" -> "الصنمين")
@@ -889,6 +907,19 @@ export function unattributedFuneralBlameDrop(text) {
   if (!/(?:تشييع|يشيع|شيع|دفن|جثمان|مراسم عزاء|مراسم الدفن|موكب تشييع)/.test(nt)) return false;
   if (!/(?:قتل برصاص|قتل بنيران|قتل علي يد|قتله|قتلوه|برصاص عناصر|بنيران عناصر|علي يد عناصر|بسبب اطلاق نار من|اغتيل علي يد|برصاص ميليشيا|برصاص مسلحي|برصاص الشبيبه|برصاص قسد)/.test(nt)) return false;
   if (/(?:وفق|بحسب|حسب|نقلا عن|مصدر|مصادر|اعلنت|اعلن|افاد|افادت|مديريه|وزاره|بيان|تصريح|قال|قالت|اكد|اكدت|ذكر|ذكرت|نعت)/.test(nt)) return false;
+  return true;
+}
+// Posts 1945/1947/1951/1952/1953 (National Day, 2026-12-08): the opening at the Conference Palace, a minister's tweet launching the new army logo,
+// the drone air show, speeches and "martyr's seat" remarks. National Day / anniversary ceremonies are not alerts or army items.
+// Dropped unless the text also carries an incident (injury, casualty, shelling, fire, accident).
+export function nationalDayCeremonyDrop(text) {
+  const t = String(text || '');
+  const nt = ' ' + N(t) + ' ';
+  const occasion = /(?:اليوم الوطني|ذكري النصر|ذكري التحرير|عيد التحرير|عامان علي|عامين علي|قصر المؤتمرات|الهويه البصريه|الشعار الجديد|مقعد الشهيد|ذكري سقوط)/.test(nt);
+  if (!occasion) return false;
+  const ceremony = /(?:فعاليات|انطلاق|كلمه|كلمات|عرض|احتفال|حفل|مراسم|تغريده|نطلق|يطلق|اطلاق|اعلن|يعلن|ضيف|يكرم|تكريم|رساله|بمناسبه|نحمل العهد|نجدد العهد|نستذكر)/.test(nt);
+  if (!ceremony) return false;
+  if (/(?:استشهاد|اصابه|اصيب|جرحي|جريح|قتيل|قتلي|قصف|انفجار|اشتباك|اطلاق نار|برصاص|حريق|حادث|دهس|تصادم)/.test(nt)) return false;
   return true;
 }
 // Posts 1910/1913/1914: ceremonial national-day / anniversary marches and parades by official bodies are not alerts at all.
