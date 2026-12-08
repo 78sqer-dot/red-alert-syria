@@ -27,6 +27,9 @@ const CB_FACEBOOK_PAGE_ID = '100069248257915';
 const CB_FACEBOOK_URL = 'https://www.facebook.com/cb.gov.sy/';
 const SANA_TELEGRAM_URL = 'https://t.me/s/sana_gov';
 const SANA_TELEGRAM_CHANNEL = 'sana_gov';
+// The Central Bank's own public Telegram channel posts the daily bulletin image (caption "التاريخ: DD/MM/YYYY") around 12:00-13:00 Damascus.
+const CB_TELEGRAM_URL = 'https://t.me/s/SyCBOS';
+const CB_TELEGRAM_CHANNEL = 'SyCBOS';
 const CB_FACEBOOK_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
   Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
@@ -222,6 +225,32 @@ export function parseSanaBulletinPosts(html) {
   }
   return posts;
 }
+/** Bulletin photos from the Central Bank's own Telegram channel, newest first. Caption date DD/MM/YYYY is kept as capDate. */
+export function parseCbTelegramBulletinPosts(html) {
+  const source = String(html || '');
+  const starts = [...source.matchAll(/<div class="tgme_widget_message_wrap[^\"]*"/g)].map((m) => m.index);
+  const posts = [];
+  for (let i = 0; i < starts.length; i++) {
+    const block = source.slice(starts[i], starts[i + 1] ?? source.length);
+    const id = block.match(new RegExp(`data-post="${CB_TELEGRAM_CHANNEL}/(\\d+)"`, 'i'))?.[1];
+    if (!id) continue;
+    const rawCaption = block.match(/<div class="tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/)?.[1] || '';
+    const caption = rawCaption.replace(/<br\s*\/?\s*>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!caption.includes('النشرة الرسمية لأسعار الصرف')) continue;
+    const d = caption.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    const capDate = d ? `${d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}` : null;
+    const img = block.match(/tgme_widget_message_photo[^>]*style="[^\"]*background-image:url\(['\"]?(https:\/\/cdn[^'\")]+)['\"]?\)/)?.[1];
+    if (!img || !capDate) continue;
+    const ts = Date.parse(block.match(/<time[^>]+datetime="([^"]+)"/)?.[1] || '');
+    posts.push({ id, ts: Number.isFinite(ts) ? ts : Date.now(), img, url: `https://t.me/${CB_TELEGRAM_CHANNEL}/${id}`, source: 'cb-telegram', capDate });
+  }
+  return posts.sort((a, b) => b.ts - a.ts);
+}
+export async function latestCbTelegramBulletinPosts() {
+  const r = await fetch(CB_TELEGRAM_URL, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(20_000) });
+  if (!r.ok) throw new Error(`Central Bank Telegram HTTP ${r.status}`);
+  return parseCbTelegramBulletinPosts(await r.text()).slice(0, 4);
+}
 /** SANA is an official news agency; its channel republishes the bulletin image with an explicit caption. */
 export async function latestSanaBulletinPosts() {
   let before = null;
@@ -285,8 +314,13 @@ export function checkOfficial(o, sp) {
 export async function fetchOfficial() {
   const sourceErrors = [];
   let posts = [];
-  try { posts = await latestBulletinPosts(); } catch (e) { sourceErrors.push(`Facebook: ${e.message}`); }
-  try { posts.push(...await latestSanaBulletinPosts()); } catch (e) { sourceErrors.push(`SANA Telegram: ${e.message}`); }
+  const todayDate = damascusParts().date;
+  try { posts = await latestCbTelegramBulletinPosts(); } catch (e) { sourceErrors.push(`Central Bank Telegram: ${e.message}`); }
+  // other sources only when the Central Bank's own channel has no bulletin dated today
+  if (!posts.some((x) => x.capDate === todayDate)) {
+    try { posts.push(...await latestBulletinPosts()); } catch (e) { sourceErrors.push(`Facebook: ${e.message}`); }
+    try { posts.push(...await latestSanaBulletinPosts()); } catch (e) { sourceErrors.push(`SANA Telegram: ${e.message}`); }
+  }
   const uniquePosts = [...new Map(posts.map((p) => [`${p.source}:${p.id}`, p])).values()];
   if (!uniquePosts.length) throw new Error(`no official exchange bulletin images found${sourceErrors.length ? `: ${sourceErrors.join(' | ')}` : ''}`);
   const st = pricesState();
@@ -304,9 +338,10 @@ export async function fetchOfficial() {
       if (!Number.isFinite(dateMs) || dateMs > Date.now() + 2 * 86_400_000 || Date.now() - dateMs > 31 * 86_400_000) {
         R.ignoredPhotoIds.add(post.id); errors.push(`${post.id}: missing or implausible printed bulletin date`); continue;
       }
+      if (post.capDate && post.capDate !== imageDate) { R.ignoredPhotoIds.add(post.id); errors.push(`${post.id}: caption date and printed date differ`); continue; }
       R.ignoredPhotoIds.delete(post.id);
       return {
-        source: post.source, src: post.source === 'facebook' ? 'مصرف سورية المركزي — فيسبوك رسمي' : 'نشرة المصرف المركزي عبر قناة سانا الرسمية', post: post.id, url: post.url,
+        source: post.source, src: post.source === 'facebook' ? 'مصرف سورية المركزي — فيسبوك رسمي' : post.source === 'cb-telegram' ? 'مصرف سورية المركزي — قناته الرسمية' : 'نشرة المصرف المركزي عبر قناة سانا الرسمية', post: post.id, url: post.url,
         date: imageDate, ts: post.ts, checkedAt, bulletinNo: String(o.bulletin_no || '').trim(),
         usd: { buy: o.usd_buy, sell: o.usd_sell },
         eur: o.eur_buy ? { buy: o.eur_buy, sell: o.eur_sell || null } : null,
@@ -317,7 +352,7 @@ export async function fetchOfficial() {
       if (/Gemini OCR failed/.test(e.message)) break;
     }
   }
-  if (['facebook', 'sana-telegram'].includes(st.official?.source) && st.official.usd) return { ...st.official, checkedAt };
+  if (['facebook', 'sana-telegram', 'cb-telegram'].includes(st.official?.source) && st.official.usd) return { ...st.official, checkedAt };
   throw new Error(`no verified official exchange bulletin: ${[...sourceErrors, ...errors].join(' | ').slice(0, 700) || 'no usable bulletin image'}`);
 }
 
@@ -365,7 +400,7 @@ export async function refreshPrices({ force = false, forceOfficial = false } = {
     const haveToday = currentOfficial?.date === p.date;
     const needsSourceMigration = !!st.official && !currentOfficial;
     // the official bulletin appears ~13:00 Damascus on working days: look for it from 12:30, every 30 min
-    if (forceOfficial || ((force || !currentOfficial || needsSourceMigration || (!haveToday && p.hm >= '12:30')) && Date.now() - R.lastOffTry > (force ? 60_000 : 30 * 60_000))) {
+    if (forceOfficial || ((force || !currentOfficial || needsSourceMigration || (!haveToday && p.hm >= '11:30')) && Date.now() - R.lastOffTry > (force ? 60_000 : 10 * 60_000))) {
       R.lastOffTry = Date.now();
       try {
         const o = await fetchOfficial();
@@ -382,6 +417,7 @@ const trustedOfficial = (o) => {
     const u = new URL(o?.url);
     if (o?.source === 'facebook' && ['facebook.com', 'www.facebook.com'].includes(u.hostname)) return o;
     if (o?.source === 'sana-telegram' && u.hostname === 't.me' && /^\/sana_gov\/\d+$/.test(u.pathname)) return o;
+    if (o?.source === 'cb-telegram' && u.hostname === 't.me' && /^\/SyCBOS\/\d+$/.test(u.pathname)) return o;
   } catch { /* invalid source URL */ }
   return null;
 };
@@ -558,13 +594,16 @@ function postKb() {
   return kb;
 }
 /** ready -> { ok, st } / not ready -> { ok:false, why } */
+// Owner order 2026-12-08 (post 1927 carried the Dec 6 bulletin as the Dec 8 prices): only a bulletin dated TODAY (Damascus) is published.
+export const bulletinIsCurrent = (o, now = Date.now()) => !!o?.date && o.date === damascusParts(now).date;
 async function readyData() {
   const st = await refreshPrices({ force: true });
-  const official = trustedOfficial(st.official);
+  const trusted = trustedOfficial(st.official);
+  const official = bulletinIsCurrent(trusted) ? trusted : null;
   const fuel = fuelOf(st);
   const hasFuel = !!fuel && !fuel.stale && Object.keys(fuel.items || {}).length > 0;
-  if (!official?.usd && !hasFuel) return { ok: false, why: 'No current verified Central Bank bulletin or official fuel-price decision is available.' };
-  return { ok: true, st, official: !!official?.usd };
+  if (!official?.usd && !hasFuel) return { ok: false, why: trusted ? `The newest Central Bank bulletin is dated ${trusted.date}, not today, so it is not published as today's rates.` : 'No current verified Central Bank bulletin or official fuel-price decision is available.' };
+  return { ok: true, st: official ? st : { ...st, official: null }, official: !!official?.usd };
 }
 export async function postBulletin(api, { chatId = config.channel, test = false, en = false } = {}) {
   const r = await readyData();
@@ -594,6 +633,8 @@ export function startPrices(getApi) {
     if (p.hm < c.time || c.last === p.date) return;
     const api = getApi();
     if (!api) return;
+    // wait for today's Central Bank bulletin (published ~12:00-13:00 Damascus) instead of posting an older one; give up at 15:30
+    if (!bulletinIsCurrent(trustedOfficial(st.official)) && p.hm < '15:30') { refreshPrices().catch(() => {}); return; }
     busy = true;
     const prevLast = c.last; c.last = p.date; save();
     // mark first, and confirm the pinned backup so a redeploy cannot repeat the post (2026-12-02 duplicate summary)
@@ -706,4 +747,17 @@ export function registerPriceTools(bot, h) {
       await h.show(ctx, r.ok ? '✅ نُشرت نشرة الأسعار بالقناة.' : `⚠️ ما نُشرت: ${esc(r.why)}`, new InlineKeyboard().text('💱 نشرة الأسعار', 'px').text(h.L(ctx).btnHome, 'home'));
     } catch (e) { await h.show(ctx, `⚠️ ${esc(e.description || e.message)}`, new InlineKeyboard().text(h.L(ctx).btnHome, 'home')); }
   }));
+}
+
+/** Owner order 2026-12-08: remove the stale bulletin post and let the bot post again once today's bulletin is out. Idempotent. */
+export async function deleteBulletinPostOnce(api, post) {
+  const key = `prices-bulletin-delete-${post}`;
+  if (!store.backup || store._backupWritesPaused) return { state: 'waiting-backup' };
+  if (store.state.maint?.[key]?.state === 'done') return { state: 'done' };
+  try { await api.deleteMessage(config.channel, post); }
+  catch (e) { if (!/message to delete not found/i.test(String(e.description || e.message))) return { state: 'channel-deletion-unverified' }; }
+  const c = pricesState().cfg; if (c.last === damascusParts().date) c.last = null;
+  (store.state.maint ||= {})[key] = { state: 'done', at: Date.now(), post };
+  save(false);
+  return { state: (await store.flushBackup(true)) ? 'done' : 'final-backup-unverified', post };
 }
