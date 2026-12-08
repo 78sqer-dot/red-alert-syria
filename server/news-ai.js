@@ -194,6 +194,11 @@ export function historicalLiberationRecap(text) {
 // Outside the window only the strict patterns apply (statue toppled, leader announcing a city's liberation).
 const REGIME_FALL_RE = /(?:اسقاط|إسقاط|سقوط|تحطيم|تحطّم|هدم|اقتلاع)\s+(?:ال)?(?:تمثال|تماثيل|صور[ةه]?|نظام|بشار|الاسد|الأسد|حافظ)|تمثال\s+(?:الرئيس\s+)?(?:حافظ|بشار|الاسد|الأسد)|(?:هروب|فرار|رحيل|هرب|فر)\s+(?:الرئيس\s+)?(?:بشار|الاسد|الأسد)|(?:تحرير|فتح|دخول)\s+(?:مدينه|مدينة|مطار|سجن)?\s*(?:حمص|حماه|حماة|حلب|دمشق|درعا|ادلب|إدلب|صيدنايا)|ردع\s+العدوان|(?:دخول|سيطرة|سيطره)\s+(?:ال)?(?:فصائل|مجاهدين|ثوار)|(?:الفصائل|المجاهدين|المجاهدون|الثوار)\s+(?:تدخل|يدخلون|تسيطر|يسيطرون|تحرر|يحررون)|(?:القائد|الشرع)\s+.{0,25}?(?:يعلن|يوجه|اعلن|أعلن)|الاسد\s+(?:يغادر|هرب|فر)|الأسد\s+(?:يغادر|هرب|فر)/;
 const STRICT_RECAP_RE = /(?:اسقاط|إسقاط|سقوط|تحطيم|هدم|اقتلاع)\s+(?:ال)?تمثال|تمثال\s+(?:الرئيس\s+)?(?:حافظ|بشار)|(?:يعلن|اعلن|أعلن)\s+(?:القائد\s+)?.{0,40}?تحرير\s+(?:مدينه|مدينة)?\s*(?:حمص|حماه|حماة|حلب|دمشق|درعا|ادلب|إدلب)/;
+// Post 1924: outlet promo / opinion / "what if" scenario pieces are not alerts.
+export function opinionPromoDrop(text) {
+  const t = String(text || '').replace(/[\u064b-\u065f\u0670\u0640]/g, '');
+  return /ماذا لو\b|لو لم (?:يسقط|ينهر|تسقط)|هل فكرت يوما|يستعرض موقع|في الذكرى (?:السنوية|الثانية|الأولى|الثالثة)\s+(?:لسقوط|للتحرير)|مقال رأي|اقرأ المزيد على موقع|تابع التفاصيل على موقع/.test(t);
+}
 export function anniversaryRecapDrop(text, now = Date.now()) {
   const t = String(text || '').replace(/[\u064b-\u065f\u0670\u0640]/g, '');
   const d = new Date(now + 3 * 3600_000);
@@ -207,6 +212,7 @@ export function prefilter(text, { general = false, breaking = false, now = Date.
   const t = String(text || '');
   if (t.replace(/\s/g, '').length < 25) return { ok: false, why: 'short' };
   if (ceremonialMarchDrop(t)) return { ok: false, why: 'ceremonial-march' };
+  if (opinionPromoDrop(t)) return { ok: false, why: 'opinion-promo' };
   if (historicalLiberationRecap(t) || anniversaryRecapDrop(t, now)) return { ok: false, why: 'historical-recap' };
   const kt = keywordTypes(t);
   const nt = N(t);

@@ -295,7 +295,11 @@ export function salaryNewsKind(text, sourceUsername = '', links = []) {
 // Post 1923: a foreign-ministry statement on Iranian debts/compensation matched «تعويضات» + «عسكري» and was typed army salaries.
 // Diplomatic / foreign-finance statements are not army items unless the text itself comes from the defence establishment.
 const DIPLOMATIC_STATEMENT = /(?:وزاره الخارجيه|الخارجيه والمغتربين|مستشار الشؤون|الجانب الايراني|ايران|الديون|المطالبات الماليه|الاتفاقيات الدوليه|اعاده الاعمار|السفير|السفاره)/iu;
+// Post 1924: an outlet's anniversary "what if Assad had not fallen" opinion piece matched «التجنيد» and was typed recruitment.
+// Opinion, scenario and outlet-promo pieces are never army items.
+export const OPINION_PROMO = /(?:ماذا لو|لو لم (?:يسقط|ينهر|تسقط)|لو كان(?:ت)? .{0,20}باق|هل فكرت يوما|يستعرض موقع|يستعرض .{0,30}كيف كان|في الذكرى (?:السنويه|الثانيه|الاولى|الثالثه)|مقال راي|رايي|تحليل:|ملف خاص|اقرا المزيد|اقرأ المزيد|تابع التفاصيل على موقع)/iu;
 export function armySectionKind(text, sourceUsername = '', links = []) {
+  if (OPINION_PROMO.test(norm(text)) && !hasOfficialApplicationLink(text, links, sourceUsername)) return false;
   if (DIPLOMATIC_STATEMENT.test(norm(text)) && !STRONG_ARMY_CONTEXT.test(norm(text)) && !RECRUITMENT_TERMS.test(norm(text))) return false;
   return salaryNewsKind(text, sourceUsername, links) || armyAffairsKind(text, sourceUsername, links);
 }

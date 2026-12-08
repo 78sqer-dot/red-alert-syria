@@ -58,3 +58,10 @@ test('foreign-ministry statement on Iranian debts is not an army item (post 1923
   assert.equal(inferArmyCategory(t, 'alarabiya_sy', []), null);
   assert.ok(inferArmyCategory('وزارة الدفاع تعلن فتح باب التطوع في الجيش العربي السوري للراغبين بالانتساب', '', []));
 });
+test('outlet opinion/scenario promo is not an army item nor a news alert (post 1924)', async () => {
+  const { inferArmyCategory } = await import('../server/army.js');
+  const { prefilter } = await import('../server/news-ai.js');
+  const t = 'هل فكرت يوما أين كنت ستكون الآن لو لم يسقط الأسد؟ هل كنت ستتخرج من جامعتك أم تؤجل تخرجك خوفا من التجنيد الإجباري؟ في الذكرى الثانية لسقوط النظام المخلوع، يستعرض موقع تلفزيون سوريا كيف كان يمكن أن تبدو حياتك.';
+  assert.equal(inferArmyCategory(t, 'syria_tv', []), null);
+  assert.equal(prefilter(t).why, 'opinion-promo');
+});
