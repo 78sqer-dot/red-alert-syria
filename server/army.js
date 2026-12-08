@@ -3,6 +3,7 @@ import { InlineKeyboard } from 'grammy';
 import { config } from './config.js';
 import { store } from './store.js';
 import { fetchChannel } from './news-sources.js';
+import { rememberDeletedContent, contentTokens, similarContent } from './deleted-content.js';
 import { normalizeApplicationDeadline, isApplicationDeadlineExpired } from './application-deadline.js';
 
 export const ARMY_CATEGORIES = Object.freeze({
@@ -363,6 +364,7 @@ export function createPendingArmyItem(input, j = armyState(), now = Date.now()) 
   const fingerprint = armyFingerprint(text, category);
   const sourceKey = String(input.sourceKey || `manual:${fingerprint}`).slice(0, 180);
   if (j.seen[sourceKey]) return { duplicate: true, item: null, duplicateOf: j.seen[sourceKey].id || null };
+  if (Object.values(j.deleted || {}).some((d) => d?.tokens && similarContent(contentTokens(text), d.tokens))) { j.seen[sourceKey] = { status: 'duplicate', id: null, fingerprint, at: now }; return { duplicate: true, item: null, duplicateOf: null }; }
   const old = j.fingerprints[fingerprint];
   if (old) {
     j.seen[sourceKey] = { status: 'duplicate', id: old.id || null, fingerprint, at: now };
@@ -451,8 +453,9 @@ export function updateArmyItem(id, patch, j = armyState(), by = null, now = Date
 export function deleteArmyItem(id, j = armyState(), by = null, now = Date.now()) {
   const item = j.pending[id] || j.published[id];
   if (!item || j.deleted[id]) return { ok: false, item: null };
+  rememberDeletedContent(store, item.text, item.channelPost?.messageId || null);
   delete j.pending[id]; delete j.published[id];
-  const tombstone = { id, action: 'deleted', deletedAt: now, deletedBy: by == null ? null : Number(by) || null, fingerprint: item.fingerprint, sourceKey: item.sourceKey };
+  const tombstone = { id, action: 'deleted', deletedAt: now, deletedBy: by == null ? null : Number(by) || null, fingerprint: item.fingerprint, sourceKey: item.sourceKey, tokens: contentTokens(item.text) };
   j.deleted[id] = tombstone;
   j.decisions[id] = { id, action: 'deleted', decidedAt: now, decidedBy: tombstone.deletedBy, fingerprint: item.fingerprint, sourceKey: item.sourceKey };
   if (item.sourceKey && j.seen[item.sourceKey]) j.seen[item.sourceKey] = { ...j.seen[item.sourceKey], status: 'deleted', id, at: now };

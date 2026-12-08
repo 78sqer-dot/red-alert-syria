@@ -1,3 +1,5 @@
+import { isDeletedCopy } from './deleted-content.js';
+import { store } from './store.js';
 import {assertRewritePrivacy} from './rewrite-privacy.js';
 import { clipAtSentence } from './scraper-junk.js';
 // Turns news posts into alert candidates: a cheap keyword pre-filter (no AI cost for weather/sports/
@@ -211,6 +213,7 @@ export function anniversaryRecapDrop(text, now = Date.now()) {
 export function prefilter(text, { general = false, breaking = false, now = Date.now() } = {}) {
   const t = String(text || '');
   if (t.replace(/\s/g, '').length < 25) return { ok: false, why: 'short' };
+  if (isDeletedCopy(store, t)) return { ok: false, why: 'copy-of-deleted-post' };
   if (ceremonialMarchDrop(t)) return { ok: false, why: 'ceremonial-march' };
   if (ceremonialAppearanceDrop(t)) return { ok: false, why: 'ceremonial-appearance' };
   if (officialMeetingDrop(t)) return { ok: false, why: 'official-meeting-ceremonial' };

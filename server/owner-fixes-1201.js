@@ -3,6 +3,7 @@ import { stripScraperJunk, trimDanglingTail } from './scraper-junk.js';
 // 1) false "التقدم" locality on the ambassadors' credentials post -> city-level Damascus,
 // 2) duplicate channel posts removed once one post per story is kept.
 // Each step is guarded by exact post number + content, idempotent through store.state.maint.
+import {rememberDeletedContent} from './deleted-content.js';
 import {InputFile,InputMediaBuilder} from 'grammy';
 import {approvedCorrectionFingerprint} from './approved-public-correction.js';
 import {locationFrom,selectedAlertZones} from './places.js';
@@ -74,7 +75,7 @@ export async function removeWrongCategoryPost({store,api,channel,post,marker,rea
  d.status='deleted';d.deletedAt=Date.now();d.deleteReason=`owner-policy-2026-12-01:${reason}`;d.undone||=Date.now();d.dayAutoAt=null;
  if(!await durable())return{state:'claim-backup-unverified'};
  try{if(await api.deleteMessage(channel,post)!==true)return{state:'channel-deletion-unverified'};}catch(e){if(!/message to delete not found/i.test(String(e.description||e.message)))return{state:'channel-deletion-unverified'};}
- m.channelDeletedAt=Date.now();store.deleteAlert(a.id);
+ m.channelDeletedAt=Date.now();rememberDeletedContent(store,a?.meta?.sourceText||a?.description,post);store.deleteAlert(a.id);
  store.state.news.alerts=(store.state.news.alerts||[]).filter(x=>x.id!==a.id);
  m.state='done';return{state:await durable()?'done':'final-backup-unverified',post};
 }

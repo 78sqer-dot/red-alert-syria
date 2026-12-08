@@ -8,3 +8,12 @@ test('official meetings with residents and anniversary tweets are dropped',()=>{
  assert.equal(a.armySectionKind(t,'x',[]),false);
  assert.equal(n.officialMeetingDrop('اشتباك في حمص بعد اجتماع الوزير مع وفد'),false);
 });
+test('reformatted copy of a deleted text is blocked',async()=>{
+ const d=await import('../server/deleted-content.js');
+ const st={state:{}};
+ d.rememberDeletedContent(st,'تغريدة لوزير الدفاع، اللواء المهندس مرهف أبو قصرة، عبر حسابه الرسمي على منصة X:\n\nعامان على التحرير\n\nعامان نستذكر فيهما أن هذا اليوم لم يكن هديةً، وإنما ثمرةَ تضحيات الشهداء والجرحى، وصبر أمهاتٍ انتظرن طويلاً. تحيةً لشعبنا الذي صمد، ولجيشنا الذي يحمي الوطن ويسهم في بنائه.');
+ assert.equal(d.isDeletedCopy(st,'وزير الدفاع اللواء مرهف أبو قصرة:\n•عامان على التحرير نستذكر فيهما أن هذا اليوم لم يكن هديةً وإنما ثمرةَ تضحيات الشهداء والجرحى وصبر أمهاتٍ انتظرن طويلاً\n•تحيةً لشعبنا الذي صمد ولجيشنا الذي يحمي الوطن ويسهم في بنائه'),true);
+ assert.equal(d.isDeletedCopy(st,'اشتباك مسلح في ريف دير الزور وسقوط جرحى بين المدنيين بعد انفجار عبوة ناسفة'),false);
+ const m='الرئيس أحمد الشرع يلتقي عدداً من وجهاء ومسؤولي حمص لبحث احتياجات المحافظة.';
+ assert.equal(n.officialMeetingDrop(m),true);
+});
