@@ -215,6 +215,7 @@ export function prefilter(text, { general = false, breaking = false, now = Date.
   if (t.replace(/\s/g, '').length < 25) return { ok: false, why: 'short' };
   if (isDeletedCopy(store, t)) return { ok: false, why: 'copy-of-deleted-post' };
   if (nonSyrianCourtSecurityDrop(t)) return { ok: false, why: 'non-syrian-court-security' };
+  if (sportsCommercialDrop(t)) return { ok: false, why: 'sports-commercial' };
   if (ceremonialMarchDrop(t)) return { ok: false, why: 'ceremonial-march' };
   if (officialMilitaryMarchDrop(t)) return { ok: false, why: 'official-military-march' };
   if (ceremonialAppearanceDrop(t)) return { ok: false, why: 'ceremonial-appearance' };
@@ -857,6 +858,18 @@ export function nonSyrianCourtSecurityDrop(text) {
   if (!/(?:محكمه|المحكمه|قضائي|قضاء|موقوف|موقوفين|موقوفا|توقيف|قاض|النيابه|الامن|امني|الجيش|مداهمه|اعتقال|شغب|حكم)/.test(nt)) return false;
   if (/(?:سوريا|سوري|سوريه|دمشق|حلب|حمص|حماه|ادلب|اللاذقيه|طرطوس|درعا|السويداء|القنيطره|الحسكه|الرقه|دير الزور|الحدود السوريه|معبر)/.test(nt)) return false;
   return true;
+}
+// Post 1938: a Spanish football club's academy opening a branch in Damascus was typed political development.
+// Sports and commercial/business announcements are not alerts. Dropped unless the text also carries an incident type.
+export function sportsCommercialDrop(text) {
+  const t = String(text || '');
+  const nt = ' ' + N(t) + ' ';
+  const sports = /(?:اكاديميه نادي|نادي (?:برشلونه|ريال|مدريد|ليفربول|مانشستر|يوفنتوس|بايرن|باريس)|كره القدم|كره السله|مباراه|مباريات|الدوري|كاس |بطوله|لاعب|المنتخب|الاتحاد الدولي لكره|الاتحاد السوري لكره|اكاديميه رياضيه|اكاديميه كره)/.test(nt);
+  const commercial = /(?:افتتاح فرع|افتتاح معرض|افتتاح مطعم|افتتاح مول|افتتاح مركز تسوق|علامه تجاريه|عرض ترويجي|تخفيضات|خصومات|اطلاق منتج|اطلاق خدمه جديده|يفتتح فرعا|يفتتح فرعاً|توقع اتفاقيه لافتتاح|وكيل حصري|عروض خاصه)/.test(nt);
+  if (!sports && !commercial) return false;
+  if (/(?:طائر|مسيّر|درون|قصف|اشتباك|انفجار|اطلاق نار|اغتيال|حريق|حادث|قتيل|جرحي|جريح|شهيد|استشهاد)/.test(t)) return false;
+  const quiet = new Set(['protest', 'political', 'civil', 'breaking']);
+  return keywordTypes(t).every((k) => quiet.has(k));
 }
 // Posts 1910/1913/1914: ceremonial national-day / anniversary marches and parades by official bodies are not alerts at all.
 // Dropped before classification unless the text also carries a violent or incident type.

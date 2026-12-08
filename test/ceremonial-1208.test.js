@@ -31,3 +31,7 @@ test('indefinite military parade wording dropped (post 1936)',()=>{
  assert.equal(n.prefilter('⚠️ خبر عاجل الرقة عرض عسكري لقوى الأمن الداخلي في محافظة الرقة بحضور المحافظ وقائد الأمن الداخلي.').ok,false);
  assert.equal(n.prefilter('عرض عسكري لقوى الأمن الداخلي في الرقة وانفجار عبوة ناسفة بين الحضور وسقوط جرحى').ok,true);
 });
+test('sports/commercial announcements dropped (post 1938); incidents kept',()=>{
+ assert.equal(n.prefilter('أكاديمية نادي برشلونة الإسباني توقع اتفاقية لافتتاح فرع لها في دمشق بين شهري أيار وآب من عام 2027').ok,false);
+ assert.equal(n.prefilter('انفجار عبوة ناسفة قرب ملعب كرة القدم في دمشق وسقوط جرحى').ok,true);
+});
