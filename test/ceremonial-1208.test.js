@@ -39,3 +39,7 @@ test('private single-source allegation naming a citizen is dropped (post 1941)',
  assert.equal(n.prefilter('أقدمت عناصر على مهاجمة منزل المواطن مروان مجيد عبدالله في حي الكلاسة والاعتداء على والدته وذلك وفق ما نشره عبدالله عبر حسابه موجهاً مناشدة لرئاسة الجمهورية').ok,false);
  assert.equal(n.prefilter('انفجار عبوة ناسفة في حي الكلاسة بالحسكة وإصابة ثلاثة مدنيين بحسب مديرية الإعلام').ok,true);
 });
+test('funeral with unattributed blame dropped (post 1944); attributed kept',()=>{
+ assert.equal(n.prefilter('تشييع ودفن جثمان الشاب عمر في مدينة القامشلي، والذي قُتل برصاص عناصر الشبيبة الثورية خلال احتفالات اليوم الوطني').ok,false);
+ assert.equal(n.unattributedFuneralBlameDrop('تشييع جثمان الشاب في القامشلي الذي قُتل برصاص عناصر، بحسب بيان وزارة الداخلية'),false);
+});

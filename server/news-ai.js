@@ -217,6 +217,7 @@ export function prefilter(text, { general = false, breaking = false, now = Date.
   if (nonSyrianCourtSecurityDrop(t)) return { ok: false, why: 'non-syrian-court-security' };
   if (sportsCommercialDrop(t)) return { ok: false, why: 'sports-commercial' };
   if (privateAllegationDrop(t)) return { ok: false, why: 'private-allegation' };
+  if (unattributedFuneralBlameDrop(t)) return { ok: false, why: 'funeral-unattributed-blame' };
   if (ceremonialMarchDrop(t)) return { ok: false, why: 'ceremonial-march' };
   if (officialMilitaryMarchDrop(t)) return { ok: false, why: 'official-military-march' };
   if (ceremonialAppearanceDrop(t)) return { ok: false, why: 'ceremonial-appearance' };
@@ -880,6 +881,15 @@ export function privateAllegationDrop(text) {
   const namedCitizen = /(?:المواطن|المواطنه|الشاب|الشابه|السيد|السيده|الحاج|الحاجه)\s+\S+\s+\S+/.test(nt);
   const selfPosted = /(?:وفق ما نشره|حسب ما نشره|كما نشر|بحسب ما نشر|نشره .{0,25}عبر (?:حسابه|صفحته|حسابها|صفحتها)|عبر (?:حسابه|صفحته|حسابها|صفحتها) (?:الشخصي|الشخصيه|على)|موجها مناشده|وجه مناشده|وجهت مناشده|ناشد|يناشد|تناشد|مناشده الى|مناشده الي)/.test(nt);
   return namedCitizen && selfPosted;
+}
+// Post 1944: a funeral report that says a named group killed the person, with no attribution (nobody is cited for the blame).
+// Funeral/burial items that assign blame without a cited source or official body are dropped.
+export function unattributedFuneralBlameDrop(text) {
+  const nt = ' ' + N(String(text || '')) + ' ';
+  if (!/(?:تشييع|يشيع|شيع|دفن|جثمان|مراسم عزاء|مراسم الدفن|موكب تشييع)/.test(nt)) return false;
+  if (!/(?:قتل برصاص|قتل بنيران|قتل علي يد|قتله|قتلوه|برصاص عناصر|بنيران عناصر|علي يد عناصر|بسبب اطلاق نار من|اغتيل علي يد|برصاص ميليشيا|برصاص مسلحي|برصاص الشبيبه|برصاص قسد)/.test(nt)) return false;
+  if (/(?:وفق|بحسب|حسب|نقلا عن|مصدر|مصادر|اعلنت|اعلن|افاد|افادت|مديريه|وزاره|بيان|تصريح|قال|قالت|اكد|اكدت|ذكر|ذكرت|نعت)/.test(nt)) return false;
+  return true;
 }
 // Posts 1910/1913/1914: ceremonial national-day / anniversary marches and parades by official bodies are not alerts at all.
 // Dropped before classification unless the text also carries a violent or incident type.
