@@ -216,6 +216,7 @@ export function prefilter(text, { general = false, breaking = false, now = Date.
   if (isDeletedCopy(store, t)) return { ok: false, why: 'copy-of-deleted-post' };
   if (nonSyrianCourtSecurityDrop(t)) return { ok: false, why: 'non-syrian-court-security' };
   if (sportsCommercialDrop(t)) return { ok: false, why: 'sports-commercial' };
+  if (privateAllegationDrop(t)) return { ok: false, why: 'private-allegation' };
   if (ceremonialMarchDrop(t)) return { ok: false, why: 'ceremonial-march' };
   if (officialMilitaryMarchDrop(t)) return { ok: false, why: 'official-military-march' };
   if (ceremonialAppearanceDrop(t)) return { ok: false, why: 'ceremonial-appearance' };
@@ -870,6 +871,15 @@ export function sportsCommercialDrop(text) {
   if (/(?:طائر|مسيّر|درون|قصف|اشتباك|انفجار|اطلاق نار|اغتيال|حريق|حادث|قتيل|جرحي|جريح|شهيد|استشهاد)/.test(t)) return false;
   const quiet = new Set(['protest', 'political', 'civil', 'breaking']);
   return keywordTypes(t).every((k) => quiet.has(k));
+}
+// Post 1941: a private citizen's own social-media allegation (named person, appeal to the authorities) with no confirmation.
+// Single-source private allegations that name a citizen are dropped. Owner order: unverified/unattributed items are deleted, not relayed.
+export function privateAllegationDrop(text) {
+  const t = String(text || '');
+  const nt = ' ' + N(t) + ' ';
+  const namedCitizen = /(?:المواطن|المواطنه|الشاب|الشابه|السيد|السيده|الحاج|الحاجه)\s+\S+\s+\S+/.test(nt);
+  const selfPosted = /(?:وفق ما نشره|حسب ما نشره|كما نشر|بحسب ما نشر|نشره .{0,25}عبر (?:حسابه|صفحته|حسابها|صفحتها)|عبر (?:حسابه|صفحته|حسابها|صفحتها) (?:الشخصي|الشخصيه|على)|موجها مناشده|وجه مناشده|وجهت مناشده|ناشد|يناشد|تناشد|مناشده الى|مناشده الي)/.test(nt);
+  return namedCitizen && selfPosted;
 }
 // Posts 1910/1913/1914: ceremonial national-day / anniversary marches and parades by official bodies are not alerts at all.
 // Dropped before classification unless the text also carries a violent or incident type.

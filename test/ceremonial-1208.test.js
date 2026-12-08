@@ -35,3 +35,7 @@ test('sports/commercial announcements dropped (post 1938); incidents kept',()=>{
  assert.equal(n.prefilter('أكاديمية نادي برشلونة الإسباني توقع اتفاقية لافتتاح فرع لها في دمشق بين شهري أيار وآب من عام 2027').ok,false);
  assert.equal(n.prefilter('انفجار عبوة ناسفة قرب ملعب كرة القدم في دمشق وسقوط جرحى').ok,true);
 });
+test('private single-source allegation naming a citizen is dropped (post 1941)',()=>{
+ assert.equal(n.prefilter('أقدمت عناصر على مهاجمة منزل المواطن مروان مجيد عبدالله في حي الكلاسة والاعتداء على والدته وذلك وفق ما نشره عبدالله عبر حسابه موجهاً مناشدة لرئاسة الجمهورية').ok,false);
+ assert.equal(n.prefilter('انفجار عبوة ناسفة في حي الكلاسة بالحسكة وإصابة ثلاثة مدنيين بحسب مديرية الإعلام').ok,true);
+});
