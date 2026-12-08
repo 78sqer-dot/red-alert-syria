@@ -212,6 +212,7 @@ export function prefilter(text, { general = false, breaking = false, now = Date.
   const t = String(text || '');
   if (t.replace(/\s/g, '').length < 25) return { ok: false, why: 'short' };
   if (ceremonialMarchDrop(t)) return { ok: false, why: 'ceremonial-march' };
+  if (ceremonialAppearanceDrop(t)) return { ok: false, why: 'ceremonial-appearance' };
   if (opinionPromoDrop(t)) return { ok: false, why: 'opinion-promo' };
   if (historicalLiberationRecap(t) || anniversaryRecapDrop(t, now)) return { ok: false, why: 'historical-recap' };
   const kt = keywordTypes(t);
@@ -838,6 +839,19 @@ export function ceremonialMarchDrop(text) {
   if (!/(?:مسير|مسيرا|مسيره|استعراض|عرض عسكري|موكب احتفالي)/.test(nt)) return false;
   if (/(?:طائر|مسيّر|درون|تحليق|استطلاع)/.test(t)) return false;
   if (!officialMarchNotProtest(t)) return false;
+  const quiet = new Set(['protest', 'political', 'civil', 'breaking']);
+  return keywordTypes(t).every((k) => quiet.has(k));
+}
+// Post 1926: the president arriving at the Khalid ibn al-Walid mosque in Homs. Official visits, prayers, wreath-layings and
+// attendance at ceremonies by officials are ceremonial appearances, not alerts. Dropped unless the text also carries an incident type.
+export function ceremonialAppearanceDrop(text) {
+  const t = String(text || '');
+  const nt = ' ' + N(t) + ' ';
+  const official = /(?:الرئيس|القائد|الشرع|رئيس الجمهوريه|وزير|الوزير|المحافظ|رئيس الوزراء|رئيس مجلس)/.test(nt);
+  const visit = /(?:وصول|يصل|وصل|زياره|يزور|زار|يؤدي|اداء|ادى|صلاه|يحضر|حضر|يشارك|شارك|يتفقد|تفقد|يفتتح|افتتح|يضع|وضع|يكرم|تكريم|استقبل|يستقبل)/.test(nt);
+  const venue = /(?:مسجد|جامع|ضريح|نصب|مقام|كنيسه|احتفال|حفل|مراسم|ذكرى|اكليل|صلاه العيد|صلاه الجمعه|مهرجان)/.test(nt);
+  if (!(official && visit && venue)) return false;
+  if (/(?:طائر|مسيّر|درون|تحليق|استطلاع)/.test(t)) return false;
   const quiet = new Set(['protest', 'political', 'civil', 'breaking']);
   return keywordTypes(t).every((k) => quiet.has(k));
 }

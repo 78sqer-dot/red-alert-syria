@@ -65,3 +65,11 @@ test('outlet opinion/scenario promo is not an army item nor a news alert (post 1
   assert.equal(inferArmyCategory(t, 'syria_tv', []), null);
   assert.equal(prefilter(t).why, 'opinion-promo');
 });
+test('ceremonial official appearances are dropped, incidents are not (post 1926)', async () => {
+  const { prefilter, ceremonialAppearanceDrop } = await import('../server/news-ai.js');
+  const t = 'وصول الرئيس أحمد الشرع إلى مسجد خالد بن الوليد في مدينة حمص. تاريخ : ٨ كانون الأول الساعة : ٦:٣٨ ص';
+  assert.equal(ceremonialAppearanceDrop(t), true); assert.equal(prefilter(t).why, 'ceremonial-appearance');
+  assert.equal(ceremonialAppearanceDrop('وزير الأوقاف يحضر حفل افتتاح مسجد جديد في ريف دمشق'), true);
+  assert.equal(ceremonialAppearanceDrop('انفجار عبوة ناسفة قرب مسجد في مدينة حمص ومقتل شخصين أثناء صلاة الجمعة'), false);
+  assert.equal(ceremonialAppearanceDrop('تحليق طائرة مسيّرة فوق مسجد خالد بن الوليد أثناء وصول الرئيس'), false);
+});
