@@ -838,12 +838,13 @@ export function officialMarchNotProtest(text) {
   const protest = /(?:احتجاج|مظاهر|اعتصام|غضب|تنديد|ضد |للمطالبه|مطالب|تضامن|منددين|رافضين|شعارات)/.test(nt);
   return official && occasion && !protest;
 }
+// Post 1936: "عرض عسكري لقوى الأمن الداخلي ... بحضور المحافظ" missed the pattern (only the definite form was listed). Fixed.
 // Post 1932: "بدء المسير العسكري لوزارة الداخلية في محافظة إدلب" has no occasion word but is the same ceremonial march.
 // An official body's military march / parade is dropped unless protest wording or a violent/incident type is present.
 export function officialMilitaryMarchDrop(text) {
   const t = String(text || '');
   const nt = ' ' + N(t) + ' ';
-  if (!/(?:المسير العسكري|مسير عسكري|المسيره العسكريه|مسيره عسكريه|المسيرات العسكريه|العرض العسكري|استعراض عسكري)/.test(nt)) return false;
+  if (!/(?:المسير العسكري|مسير عسكري|المسيره العسكريه|مسيره عسكريه|المسيرات العسكريه|(?:ال)?عرض عسكري|(?:ال)?عروض عسكريه|(?:ال)?استعراض عسكري|(?:ال)?استعراضات عسكريه|عرض لقوي الامن|عرض لقوات الامن|عرض للجيش|عرض لوحدات)/.test(nt)) return false;
   if (/(?:طائر|مسيّر|درون|تحليق|استطلاع|قصف|اشتباك|انفجار|اطلاق نار|احتجاج|مظاهر|اعتصام|تنديد)/.test(t)) return false;
   const quiet = new Set(['protest', 'political', 'civil', 'breaking']);
   return keywordTypes(t).every((k) => quiet.has(k));

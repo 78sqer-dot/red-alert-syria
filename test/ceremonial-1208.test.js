@@ -27,3 +27,7 @@ test('Lebanese court item dropped; Syrian-place item kept',async()=>{
  assert.equal(a.armySectionKind(t,'x',[]),false);
  assert.equal(n.nonSyrianCourtSecurityDrop('القبض على مهرب على الحدود السورية اللبنانية في ريف حمص'),false);
 });
+test('indefinite military parade wording dropped (post 1936)',()=>{
+ assert.equal(n.prefilter('⚠️ خبر عاجل الرقة عرض عسكري لقوى الأمن الداخلي في محافظة الرقة بحضور المحافظ وقائد الأمن الداخلي.').ok,false);
+ assert.equal(n.prefilter('عرض عسكري لقوى الأمن الداخلي في الرقة وانفجار عبوة ناسفة بين الحضور وسقوط جرحى').ok,true);
+});
