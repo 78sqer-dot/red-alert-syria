@@ -17,3 +17,7 @@ test('reformatted copy of a deleted text is blocked',async()=>{
  const m='الرئيس أحمد الشرع يلتقي عدداً من وجهاء ومسؤولي حمص لبحث احتياجات المحافظة.';
  assert.equal(n.officialMeetingDrop(m),true);
 });
+test('official military march without occasion word is dropped; drones and protests are not',()=>{
+ assert.equal(n.prefilter('⚠️ خبر عاجل إدلب بدء المسير العسكري لوزارة الداخلية في محافظة إدلب.').ok,false);
+ assert.equal(n.officialMilitaryMarchDrop('طائرة مسيرة تستهدف المسير العسكري في إدلب وسقوط جرحى'),false);
+});

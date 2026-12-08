@@ -215,6 +215,7 @@ export function prefilter(text, { general = false, breaking = false, now = Date.
   if (t.replace(/\s/g, '').length < 25) return { ok: false, why: 'short' };
   if (isDeletedCopy(store, t)) return { ok: false, why: 'copy-of-deleted-post' };
   if (ceremonialMarchDrop(t)) return { ok: false, why: 'ceremonial-march' };
+  if (officialMilitaryMarchDrop(t)) return { ok: false, why: 'official-military-march' };
   if (ceremonialAppearanceDrop(t)) return { ok: false, why: 'ceremonial-appearance' };
   if (officialMeetingDrop(t)) return { ok: false, why: 'official-meeting-ceremonial' };
   if (officialAnniversaryStatementDrop(t)) return { ok: false, why: 'official-anniversary-statement' };
@@ -835,6 +836,16 @@ export function officialMarchNotProtest(text) {
   const occasion = /(?:بمناسبه|ذكري|احتفال|احتفالا|احتفاء|عيد|اليوم الوطني|الاستقلال|التحرير|النصر)/.test(nt);
   const protest = /(?:احتجاج|مظاهر|اعتصام|غضب|تنديد|ضد |للمطالبه|مطالب|تضامن|منددين|رافضين|شعارات)/.test(nt);
   return official && occasion && !protest;
+}
+// Post 1932: "بدء المسير العسكري لوزارة الداخلية في محافظة إدلب" has no occasion word but is the same ceremonial march.
+// An official body's military march / parade is dropped unless protest wording or a violent/incident type is present.
+export function officialMilitaryMarchDrop(text) {
+  const t = String(text || '');
+  const nt = ' ' + N(t) + ' ';
+  if (!/(?:المسير العسكري|مسير عسكري|المسيره العسكريه|مسيره عسكريه|المسيرات العسكريه|العرض العسكري|استعراض عسكري)/.test(nt)) return false;
+  if (/(?:طائر|مسيّر|درون|تحليق|استطلاع|قصف|اشتباك|انفجار|اطلاق نار|احتجاج|مظاهر|اعتصام|تنديد)/.test(t)) return false;
+  const quiet = new Set(['protest', 'political', 'civil', 'breaking']);
+  return keywordTypes(t).every((k) => quiet.has(k));
 }
 // Posts 1910/1913/1914: ceremonial national-day / anniversary marches and parades by official bodies are not alerts at all.
 // Dropped before classification unless the text also carries a violent or incident type.
