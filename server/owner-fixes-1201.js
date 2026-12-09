@@ -167,6 +167,30 @@ export async function correctTitleTail({store,api,channel,caption,keyboard,post,
  }
 }
 
+/** Owner order 2026-12-09 (post 1972): replace a published post's description with one clean sentence. Idempotent, guarded by a needle. */
+export async function correctPostDescription({store,api,channel,caption,keyboard,post,needle,description}){
+ const key=`desc-${post}`;
+ if(!store.backup||store._backupWritesPaused)return{state:'waiting-backup'};
+ if(store.state.maint?.[key])return{state:store.state.maint[key].state};
+ const a=byPost(store,post);
+ if(!a||!String(a.description||'').includes(needle))return{state:'guard-conflict',post,found:!!a};
+ const b=structuredClone(a);b.description=description;
+ if(b.meta?.approvedPublicCorrection)b.meta.approvedPublicCorrection={version:1,fingerprint:approvedCorrectionFingerprint(b)};
+ const before={description:a.description,meta:a.meta};
+ store.updateAlert(a.id,{description:b.description,meta:b.meta});
+ (store.state.maint||={})[key]={state:'saved',at:Date.now(),post,before};store.persist();
+ if(!await store.flushBackup(true))return{state:'backup-unverified'};
+ try{
+  const nb=store.getAlert(a.id);
+  const r=await api.editMessageCaption(channel,post,{caption:caption(nb),parse_mode:'HTML',reply_markup:keyboard(nb)});
+  if(r!==true&&r?.message_id!==post)throw Error('edit unverified');
+  store.state.maint[key].state='done';store.persist();return{state:await store.flushBackup(true)?'done':'final-backup-unverified',post};
+ }catch(e){
+  if(/not modified/i.test(String(e.description||e.message))){store.state.maint[key].state='done';store.persist();await store.flushBackup(true);return{state:'done',post};}
+  store.state.maint[key].state='edit-unverified';store.persist();await store.flushBackup(true);return{state:'edit-unverified',post};
+ }
+}
+
 /** Post 1794 repeated the daily summary 1793 after a redeploy lost the "already posted" marker. Delete the later copy once. */
 export async function removeDuplicateSummary({store,api,channel,post,keep}){
  const key=`owner-delete-${post}`;

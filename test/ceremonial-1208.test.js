@@ -74,3 +74,14 @@ test('diplomatic meeting is dropped (post 1966)', async () => {
   assert.equal(diplomaticMeetingDrop('🟡 تطور سياسي 📍 دمشق مستشار الشؤون الأوروبية في وزارة الخارجية حمزة المصطفى يبحث مع مسؤولة بوزارة الخارجية الفرنسية مسار العلاقات الثنائية والترتيبات الجارية لإعادة افتتاح السفارة الفرنسية في دمشق.'), true);
   assert.equal(diplomaticMeetingDrop('غارة إسرائيلية تستهدف موقعا قرب السفارة في دمشق'), false);
 });
+
+test('repeated clause in a description is collapsed (post 1972)', async () => {
+  const { dedupeRepeatedClause } = await import('../server/clean-text.js');
+  const s = 'إصابة شاب برصاص مسلحين في مدينة السويداء أُصيب شاب بطلق ناري أطلقه مسلحون يستقلون سيارة غربي دوار العمران بالسويداء.';
+  const r = dedupeRepeatedClause(s);
+  assert.ok(r.length < s.length, r);
+  const ok = 'انفجار لغم أرضي في قرية الحماميات بريف حماة الشمالي.';
+  assert.equal(dedupeRepeatedClause(ok), ok);
+  const two = 'وصل وفد إلى دمشق لبحث الملفات العالقة بين الطرفين ثم غادر الوفد صباح اليوم التالي عائدا إلى بلاده';
+  assert.equal(dedupeRepeatedClause(two), two);
+});

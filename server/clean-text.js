@@ -91,3 +91,26 @@ export function cleanAttributedNewsText(raw, privateNames = []) {
   s = s.replace(/\s+([.،,:؛!؟])/g, '$1').trim();
   return s;
 }
+
+// Post 1972: a description can carry a headline clause followed by the same story again ("A B C. A' B' C'") with no stop between.
+// If the text splits into two halves (each 3+ words) that share at least half of the shorter half's word stems, keep only the longer half.
+const dupStem = (w) => String(w).replace(/[\u064b-\u065f\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/^(?:ال|لل|وال|بال)/, '').replace(/^[وبلكف](?=.{4,})/, '').slice(0, 4);
+export function dedupeRepeatedClause(text) {
+  const s = String(text || '').trim();
+  if (!s || /[\n]/.test(s)) return s;
+  const words = s.split(/\s+/);
+  if (words.length < 8) return s;
+  const stems = words.map((w) => dupStem(w.replace(/[.,،؛:!؟?"«»()]/g, ''))).map((x) => (x.length >= 3 ? x : ''));
+  let best = null;
+  for (let k = 3; k <= words.length - 3; k++) {
+    const a = stems.slice(0, k).filter(Boolean), b = stems.slice(k).filter(Boolean);
+    if (a.length < 3 || b.length < 3) continue;
+    const sa = new Set(a), sb = new Set(b);
+    let inter = 0; for (const x of sa) if (sb.has(x)) inter++;
+    const score = inter / Math.min(sa.size, sb.size);
+    if (score >= 0.5 && inter >= 3 && (!best || score > best.score)) best = { k, score };
+  }
+  if (!best) return s;
+  const first = words.slice(0, best.k).join(' '), second = words.slice(best.k).join(' ');
+  return second.length >= first.length ? second : first;
+}
