@@ -217,6 +217,7 @@ export function prefilter(text, { general = false, breaking = false, now = Date.
   if (nonSyrianCourtSecurityDrop(t)) return { ok: false, why: 'non-syrian-court-security' };
   if (sportsCommercialDrop(t)) return { ok: false, why: 'sports-commercial' };
   if (privateAllegationDrop(t)) return { ok: false, why: 'private-allegation' };
+  if (unattributedGroupRaidDrop(t)) return { ok: false, why: 'unattributed-group-raid' };
   if (unattributedFuneralBlameDrop(t)) return { ok: false, why: 'funeral-unattributed-blame' };
   if (ceremonialMarchDrop(t)) return { ok: false, why: 'ceremonial-march' };
   if (nationalDayCeremonyDrop(t)) return { ok: false, why: 'national-day-ceremony' };
@@ -899,6 +900,14 @@ export function privateAllegationDrop(text) {
   const namedCitizen = /(?:المواطن|المواطنه|الشاب|الشابه|السيد|السيده|الحاج|الحاجه)\s+\S+\s+\S+/.test(nt);
   const selfPosted = /(?:وفق ما نشره|حسب ما نشره|كما نشر|بحسب ما نشر|نشره .{0,25}عبر (?:حسابه|صفحته|حسابها|صفحتها)|عبر (?:حسابه|صفحته|حسابها|صفحتها) (?:الشخصي|الشخصيه|على)|موجها مناشده|وجه مناشده|وجهت مناشده|ناشد|يناشد|تناشد|مناشده الى|مناشده الي)/.test(nt);
   return namedCitizen && selfPosted;
+}
+// Post 1957: a raid/arrest/campaign item that blames or targets a named group, with nobody cited for it, is dropped.
+export function unattributedGroupRaidDrop(text) {
+  const nt = ' ' + N(String(text || '')) + ' ';
+  if (!/(?:حمله مداهمات|مداهمات|مداهمه|اقتحام|حمله اعتقالات|اعتقالات|اعتقال|القبض علي|يداهم|تداهم|داهمت|داهم|اعتقل|اعتقلت)/.test(nt)) return false;
+  if (!/(?:شبيبه|الثوريه|قسد|قوات سوريا الديمقراطيه|الاسايش|ميليشيا|ميليشيات|مليشيا|مليشيات|pkk|حزب العمال|وحدات حمايه|الاتحاد الديمقراطي|داعش|حزب الله|فلول|خلايا|تنظيم|فصيل|جماعه|عصابه)/.test(nt)) return false;
+  if (/(?:وفق|بحسب|حسب|نقلا عن|مصدر|مصادر|اعلنت|اعلن|افاد|افادت|مديريه|وزاره|الامن الداخلي|الامن العام|بيان|تصريح|قال|قالت|اكد|اكدت|ذكر|ذكرت|المرصد|شهود|شاهد عيان|سكان|اهالي)/.test(nt)) return false;
+  return true;
 }
 // Post 1944: a funeral report that says a named group killed the person, with no attribution (nobody is cited for the blame).
 // Funeral/burial items that assign blame without a cited source or official body are dropped.

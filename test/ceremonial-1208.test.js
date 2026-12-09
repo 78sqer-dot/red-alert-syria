@@ -61,3 +61,10 @@ test('national day speech quote is ceremonial (post 1955)', async () => {
   assert.equal(nationalDayCeremonyDrop('السيد الرئيس أحمد الشرع من ساحة الأمويين في دمشق: لولا معاناتكم وصبركم طوال السنوات الماضية على الهجرة والقتل والقصف لما شهدنا هذا اليوم الجميل'), true);
   assert.equal(nationalDayCeremonyDrop('الرئيس الشرع يصل إلى دمشق ويلتقي وفدا'), false);
 });
+
+test('unattributed raid against a named group is dropped (post 1957)', async () => {
+  const { unattributedGroupRaidDrop } = await import('../server/news-ai.js');
+  assert.equal(unattributedGroupRaidDrop('🟢 مداهمة / اقتحام 📍 القحطانية - الحسكة حملة مداهمات لشبيبة الثورية في بلدة القحطانية بريف القامشلي بحثاً عن المشاركين في فعاليات اليوم الوطني.'), true);
+  assert.equal(unattributedGroupRaidDrop('الأمن الداخلي يداهم وكرا لخلية تابعة لتنظيم داعش في إدلب'), false);
+  assert.equal(unattributedGroupRaidDrop('حملة مداهمات في بلدة بحثا عن مطلوبين'), false);
+});
