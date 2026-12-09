@@ -217,6 +217,7 @@ export function prefilter(text, { general = false, breaking = false, now = Date.
   if (nonSyrianCourtSecurityDrop(t)) return { ok: false, why: 'non-syrian-court-security' };
   if (sportsCommercialDrop(t)) return { ok: false, why: 'sports-commercial' };
   if (privateAllegationDrop(t)) return { ok: false, why: 'private-allegation' };
+  if (diplomaticMeetingDrop(t)) return { ok: false, why: 'diplomatic-meeting' };
   if (unattributedGroupRaidDrop(t)) return { ok: false, why: 'unattributed-group-raid' };
   if (unattributedFuneralBlameDrop(t)) return { ok: false, why: 'funeral-unattributed-blame' };
   if (ceremonialMarchDrop(t)) return { ok: false, why: 'ceremonial-march' };
@@ -973,6 +974,16 @@ export function officialMeetingDrop(text) {
   if (/(?:طائر|مسيّر|درون|تحليق|استطلاع|قصف|اشتباك|انفجار|اطلاق نار)/.test(t)) return false;
   const quiet = new Set(['protest', 'political', 'civil', 'breaking']);
   return keywordTypes(t).every((k) => quiet.has(k));
+}
+// Post 1966: a diplomatic meeting or talks (ministry officials, ambassadors, embassy reopening) is routine official business, not an alert.
+export function diplomaticMeetingDrop(text) {
+  const t = String(text || '');
+  const nt = ' ' + N(t) + ' ';
+  if (!/(?:يبحث مع|بحث مع|يلتقي|التقي|يجتمع|اجتمع|يستقبل|استقبل|محادثات|مباحثات|يتباحث|تباحث|يبحثان|زياره|يزور|زار)/.test(nt)) return false;
+  if (!/(?:سفير|سفيره|السفاره|سفاره|القنصليه|وزاره الخارجيه|الخارجيه|دبلوماس|وزير الخارجيه|المبعوث|مبعوث|وفد|بعثه)/.test(nt)) return false;
+  if (!/(?:العلاقات|الثنائيه|التعاون|افتتاح|اعاده افتتاح|اعاده فتح|المرحله المقبله|الملفات|مسار|ترتيبات|تطورات)/.test(nt)) return false;
+  if (/(?:طائر|مسير|درون|تحليق|استطلاع|قصف|اشتباك|انفجار|اطلاق نار|استشهاد|اصابه|اصيب|غاره|غارات|اعتقال|اغتيال)/.test(nt)) return false;
+  return true;
 }
 export function officialAnniversaryStatementDrop(text) {
   const nt = ' ' + N(text) + ' ';

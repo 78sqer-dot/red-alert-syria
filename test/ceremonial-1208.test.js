@@ -68,3 +68,9 @@ test('unattributed raid against a named group is dropped (post 1957)', async () 
   assert.equal(unattributedGroupRaidDrop('الأمن الداخلي يداهم وكرا لخلية تابعة لتنظيم داعش في إدلب'), false);
   assert.equal(unattributedGroupRaidDrop('حملة مداهمات في بلدة بحثا عن مطلوبين'), false);
 });
+
+test('diplomatic meeting is dropped (post 1966)', async () => {
+  const { diplomaticMeetingDrop } = await import('../server/news-ai.js');
+  assert.equal(diplomaticMeetingDrop('🟡 تطور سياسي 📍 دمشق مستشار الشؤون الأوروبية في وزارة الخارجية حمزة المصطفى يبحث مع مسؤولة بوزارة الخارجية الفرنسية مسار العلاقات الثنائية والترتيبات الجارية لإعادة افتتاح السفارة الفرنسية في دمشق.'), true);
+  assert.equal(diplomaticMeetingDrop('غارة إسرائيلية تستهدف موقعا قرب السفارة في دمشق'), false);
+});
