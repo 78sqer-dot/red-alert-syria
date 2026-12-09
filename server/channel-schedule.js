@@ -173,6 +173,25 @@ export async function seedPromoTexts20261208Once(store, { nowMs = Date.now() } =
   return { ok: true, slots };
 }
 
+// Dec 9 promos: same approved texts as Dec 8. Owner approval: WhatsApp 👍 at 09:50:32 Beirut Dec 9 on the 09:49:06 question about today's three promos. Dec 9 only, not a standing waiver.
+// Carrier slots: map-intro (11:00) holds map 13:00; feature (15:00) holds jobs 16:30; jobs (19:00) holds features 19:30. notBefore only delays a slot.
+export async function seedPromoTexts20261209Once(store, { nowMs = Date.now() } = {}) {
+  const key = 'seed-promo-texts-2026-12-09', date = '2026-12-09';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (damascusClock(nowMs).date !== date) return { skipped: true, reason: 'not the seeded date' };
+  const s = scheduleState(store);
+  const plan = [['map-intro', PROMO_MAP_1300_2026_12_08, 13 * 60], ['feature', PROMO_JOBS_1630_2026_12_08, 16 * 60 + 30], ['jobs', PROMO_FEATURE_1930_2026_12_08, 19 * 60 + 30]];
+  for (const [k] of plan) if (s.days[date]?.[k]?.status === 'skipped-no-text') delete s.days[date][k];
+  const slots = [];
+  for (const [k, text, minutes] of plan) {
+    if (s.days[date]?.[k]) continue;
+    s.pending[k] = text; s.enabled[k] = true; (s.notBefore ||= {})[k] = { date, minutes }; slots.push(k);
+  }
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), slots } };
+  await saveState(store);
+  return { ok: true, slots };
+}
+
 export async function seedVerseOnce(store, { date, text, nowMs = Date.now() }) {
   const key = `seed-verse-${date}`;
   if (store.state.maint?.[key]?.done) return { skipped: true };
