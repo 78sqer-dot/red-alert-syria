@@ -85,3 +85,11 @@ test('repeated clause in a description is collapsed (post 1972)', async () => {
   const two = 'وصل وفد إلى دمشق لبحث الملفات العالقة بين الطرفين ثم غادر الوفد صباح اليوم التالي عائدا إلى بلاده';
   assert.equal(dedupeRepeatedClause(two), two);
 });
+
+test('army-format military parade at the liberation anniversary is dropped (post 1980)', async () => {
+  const n = await import('../server/news-ai.js'); const a = await import('../server/army.js');
+  const t = 'أخبار الجيش الرئيس أحمد الشرع، القائد العام للجيش والقوات المسلحة، يشهد العرض العسكري للجيش والقوات المسلحة بمناسبة الذكرى الثانية لتحرير سوريا، وذلك بحضور عدد من الوزراء والمسؤولين وكبار الضباط وقادة التشكيلات والوحدات العسكرية.';
+  assert.equal(n.nationalDayCeremonyDrop(t), true);
+  assert.equal(a.armySectionKind(t, '', []), false);
+  assert.equal(n.nationalDayCeremonyDrop('استهداف دورية للجيش بانفجار عبوة خلال العرض العسكري في دير الزور وإصابة جنديين'), false);
+});

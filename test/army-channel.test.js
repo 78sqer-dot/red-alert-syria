@@ -63,7 +63,8 @@ test('outlet opinion/scenario promo is not an army item nor a news alert (post 1
   const { prefilter } = await import('../server/news-ai.js');
   const t = 'هل فكرت يوما أين كنت ستكون الآن لو لم يسقط الأسد؟ هل كنت ستتخرج من جامعتك أم تؤجل تخرجك خوفا من التجنيد الإجباري؟ في الذكرى الثانية لسقوط النظام المخلوع، يستعرض موقع تلفزيون سوريا كيف كان يمكن أن تبدو حياتك.';
   assert.equal(inferArmyCategory(t, 'syria_tv', []), null);
-  assert.equal(prefilter(t).why, 'opinion-promo');
+  assert.equal(prefilter(t).ok, false);
+  assert.ok(['opinion-promo', 'national-day-ceremony'].includes(prefilter(t).why));
 });
 test('ceremonial official appearances are dropped, incidents are not (post 1926)', async () => {
   const { prefilter, ceremonialAppearanceDrop } = await import('../server/news-ai.js');
