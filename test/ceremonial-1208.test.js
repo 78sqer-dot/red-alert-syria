@@ -119,3 +119,12 @@ test('calls and meetings between commanders in the army format are dropped (post
   assert.equal(a.armySectionKind(t, '', []), false);
   assert.equal(a.officialMinisterTalkDrop('اللواء فلان يلتقي وفدا ويعلن فتح باب التطوع والتقديم للجيش'), false);
 });
+
+test('recruitment posts carry a place line when one governorate is named (post 2000)', async () => {
+  const m = await import('../server/army-auto.js');
+  const it = { category: 'recruitment', text: 'سيتم افتتاح مديرية التجنيد في محافظة الحسكة حيث بدأ اليوم إعادة ترميم البناء تمهيداََ لافتتاحه في الأيام القادمة.' };
+  assert.equal(m.armyPlaceLine(it), 'الحسكة');
+  assert.match(m.armyChannelText(it), /📍 <b>الحسكة<\/b>/);
+  assert.equal(m.armyPlaceLine({ ...it, text: 'التسجيل مفتوح في دمشق وحلب لجميع المتقدمين اليوم' }), '');
+  assert.equal(m.armyPlaceLine({ category: 'news', text: it.text }), '');
+});

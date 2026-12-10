@@ -34,7 +34,7 @@ import { store, publicAlert } from './store.js';
 import { startNewsMonitor, stopNewsMonitor, newsDebug, sendTestDraft } from './news-monitor.js';
 import { startJobsMonitor, stopJobsMonitor, publicJobs } from './jobs.js';
 import { deleteBulletinPostOnce as deletePricesPost } from './prices.js';
-import { armyAutoResolve, armyBacklog1205Once, armyChannelDeleteOnce } from './army-auto.js';
+import { armyAutoResolve, armyBacklog1205Once, armyChannelDeleteOnce, armyChannelPlaceEditOnce } from './army-auto.js';
 import { startArmyMonitor, stopArmyMonitor, publicArmy } from './army.js';
 import { repairKnownPreSendReviewCards, applyOwnerStatsRewriteOnce, purgeStaleQueuesOnce, cleanBots20261208Once } from './news-monitor.js';
 import { createBot, correctStatement1658Once, correctRojPhotoOnce, correctMineDiscoveryOnce, correctNewLocalityPostsOnce, correctSalihiyaRoundaboutOnce, correctRaqadWadiOnce, correctMaariya1708Once, correctEasternDaraa1711Once, deleteRoadAccident1707Once, deleteDuplicateSuwaydaPostsOnce, correctDamascus1722Once, imageTest, resyncChannelPosts, stripQuoteBlockOnce, stripQuoteBlockRetry, stripQuoteBlockFinal, retypeAlerts, startDailySummary, telegramBackupAdapter, BOT_COMMANDS, REPORT_COMMANDS, botInfo, runtimeHooks, fetchAlertMediaFile } from './bot.js';
@@ -699,6 +699,7 @@ async function start() {
       for(const x of P)console.log('[army-item]',x.id,x.category,x.kind,'h'+H(x.sourceAt||x.createdAt),(x.sourceName||'').slice(0,20),String(x.text).replace(/\s+/g,' ').slice(0,110));
     }catch(e){console.log('[army-diag] err',e.message)}},75000).unref();
     setTimeout(async()=>{try{console.log('[army-backlog-1205]',JSON.stringify(await armyBacklog1205Once(bots.admin.api)));}catch(e){console.log('[army-backlog-1205] err',e.message)}
+      {let n=0;const t=setInterval(async()=>{try{const r=await armyChannelPlaceEditOnce(bots.admin.api,2000);console.log('[army-place-2000]',JSON.stringify(r));if(!['waiting-backup'].includes(r.state)||++n>12)clearInterval(t);}catch(e){console.log('[army-place-2000] err',e.message);if(++n>12)clearInterval(t)}},60000).unref();}
       setTimeout(async()=>{try{console.log('[army-del-1920]',JSON.stringify(await armyChannelDeleteOnce(bots.admin.api,1920)));}catch(e){console.log('[army-del-1920] err',e.message)}},20000).unref();
       {let n=0;const t=setInterval(async()=>{try{const rs=[];rs.push(await deletePricesPost(bots.admin.api,1927));for(const post of [1923,1924,1929,1930,1935,1947,1952,1953,1954,1980,1988,1991,1996,1999])rs.push(await armyChannelDeleteOnce(bots.admin.api,post));console.log('[army-del]',JSON.stringify(rs));if(rs.every(r=>r.state==='done')||++n>=20)clearInterval(t);}catch(e){console.log('[army-del] err',e.message);if(++n>=20)clearInterval(t);}},45000);t.unref();}
       setInterval(async()=>{try{const r=await armyAutoResolve(bots.admin.api,{postApi:bots.admin.api});if(r.approved||r.deleted||r.channel)console.log('[army-auto]',JSON.stringify(r));}catch(e){console.log('[army-auto] err',e.message)}},120000).unref();},90000).unref();

@@ -3,7 +3,8 @@
 // Approving here only publishes to the website army section, exactly like the old button. It never posts to the channel.
 import { store } from './store.js';
 import { config } from './config.js';
-import { ceremonialMarchDrop } from './news-ai.js';
+import { ceremonialMarchDrop, scanTextPlaces } from './news-ai.js';
+import { mentionedGovernorates, getPlace } from './places.js';
 import { ARMY_CATEGORIES, armyState, decideArmyItem, deleteArmyItem, inferArmyCategory, armyItemExpired, armyItemTime, publicArmy } from './army.js';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u064b-\u065f\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
@@ -33,6 +34,23 @@ async function dropCards(item, api) {
 // Channel copy: owner order 2026-12-07 20:42 (army-monitor items also go to the channel). Neutral text only:
 // no source names, hashtags, links or handles, and the same duplicate/category/doubt gates already ran.
 export const ARMY_CHANNEL_MAX_AGE_MS = 6 * 3600_000;
+// Post 2000: a recruitment or volunteering item names its place in the text (a governorate, sometimes a town). Show it as the
+// post's place line, like every alert post, whenever the place is known. Only for the recruitment category.
+export function armyPlaceLine(item) {
+  if (item?.category !== 'recruitment') return '';
+  const text = String(item.text || '');
+  const govs = mentionedGovernorates(text);
+  if (govs.length !== 1) return '';
+  const gov = govs[0];
+  let place = null;
+  try { const id = scanTextPlaces(text, gov.code, 1)[0]; place = id ? getPlace(id) : null; } catch { place = null; }
+  return place && place.ar && place.ar !== gov.ar ? `${place.ar} - ${gov.ar}` : gov.ar;
+}
+// Map button for a post with a known place (the map has no per-place deep link for army items, so it opens the live map).
+export function armyChannelMarkup(item) {
+  if (!armyPlaceLine(item) || !config.publicUrl) return undefined;
+  return { inline_keyboard: [[{ text: '🗺 عرض على الخريطة', url: `${config.publicUrl}/ar/` }]] };
+}
 export function armyChannelText(item) {
   const cat = ARMY_CATEGORIES[item.category];
   if (!cat || cat.public === false || ['official_links', 'special'].includes(item.category)) return null;
@@ -49,7 +67,8 @@ export function armyChannelText(item) {
   if (body.length < 30 || body.length > 1500) return null;
   if (DOUBT_RE.test(body) || ceremonialMarchDrop(body)) return null;
   const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return `🪖 <b>${esc(cat.ar)}</b>\n\n${esc(body)}`;
+  const where = armyPlaceLine(item);
+  return `🪖 <b>${esc(cat.ar)}</b>\n\n${where ? `📍 <b>${esc(where)}</b>\n\n` : ''}${esc(body)}`;
 }
 export async function armyChannelPublish(api, item, j, { now = Date.now(), channel = config.channel, flush = () => store.flushBackup(true) } = {}) {
   if (!api || !channel || !item || item.channelPost || item.kind === 'manual') return { skipped: 'n/a' };
@@ -62,7 +81,8 @@ export async function armyChannelPublish(api, item, j, { now = Date.now(), chann
   try { ok = !!(await flush()); } catch { ok = false; }
   if (!ok) { delete item.channelPost; return { skipped: 'claim-not-durable' }; }
   try {
-    const m = await api.sendMessage(channel, text, { parse_mode: 'HTML', link_preview_options: { is_disabled: true } });
+    const markup = armyChannelMarkup(item);
+    const m = await api.sendMessage(channel, text, { parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...(markup ? { reply_markup: markup } : {}) });
     if (!m?.message_id) throw Error('no message id');
     Object.assign(item.channelPost, { status: 'sent', messageId: m.message_id });
   } catch (e) { Object.assign(item.channelPost, { status: 'uncertain', error: String(e.description || e.message).slice(0, 120) }); }
@@ -102,6 +122,29 @@ export async function armyBacklog1205Once(api) {
   if (sweepDone) return { skipped: true };
   sweepDone = true;
   return armyAutoResolve(api, { keepIds: BACKLOG_1205_KEEP, reviewedIds: BACKLOG_1205_REVIEWED });
+}
+
+/** Owner order 2026-12-10 (post 2000): add the place line and map button to an already published recruitment post. Once. */
+export async function armyChannelPlaceEditOnce(api, post) {
+  const key = `army-channel-place-${post}`;
+  if (!store.backup || store._backupWritesPaused) return { state: 'waiting-backup' };
+  if (store.state.maint?.[key]?.state) return { state: store.state.maint[key].state };
+  const j = armyState();
+  const item = [...Object.values(j.published || {}), ...Object.values(j.pending || {})].find((x) => x?.channelPost?.messageId === post);
+  const text = item && armyChannelText(item);
+  if (!item || !text || !armyPlaceLine(item)) return { state: 'guard-conflict', post, found: !!item };
+  const markup = armyChannelMarkup(item);
+  (store.state.maint ||= {})[key] = { state: 'claimed', at: Date.now(), post };
+  store.persist();
+  try {
+    await api.editMessageText(config.channel, post, text, { parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...(markup ? { reply_markup: markup } : {}) });
+    store.state.maint[key].state = 'done';
+  } catch (e) {
+    store.state.maint[key].state = /not modified/i.test(String(e.description || e.message)) ? 'done' : 'edit-unverified';
+  }
+  store.persist();
+  await store.flushBackup(true);
+  return { state: store.state.maint[key].state, post };
 }
 
 /** Owner order 2026-12-07 (post 1920): remove one army channel post and its item. Idempotent through store.state.maint. */
