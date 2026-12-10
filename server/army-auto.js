@@ -131,6 +131,21 @@ export async function armyChannelPlaceEditOnce(api, post) {
   if (store.state.maint?.[key]?.state) return { state: store.state.maint[key].state };
   const j = armyState();
   const item = [...Object.values(j.published || {}), ...Object.values(j.pending || {})].find((x) => x?.channelPost?.messageId === post);
+  // Fallback (item no longer in the army store): the published text of post 2000 itself, plus only the place it already names.
+  const FALLBACK = { 2000: 'سيتم افتتاح مديرية التجنيد في محافظة الحسكة حيث بدأ اليوم إعادة ترميم البناء تمهيداََ لافتتاحه في الأيام القادمة.' };
+  if (!item && FALLBACK[post]) {
+    const fb = { category: 'recruitment', text: FALLBACK[post] };
+    const fbText = `🪖 <b>${ARMY_CATEGORIES.recruitment.ar}</b>\n\n📍 <b>${armyPlaceLine(fb)}</b>\n\n${FALLBACK[post]}`;
+    const fbMarkup = armyChannelMarkup(fb);
+    (store.state.maint ||= {})[key] = { state: 'claimed', at: Date.now(), post, fallback: true };
+    store.persist();
+    try {
+      await api.editMessageText(config.channel, post, fbText, { parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...(fbMarkup ? { reply_markup: fbMarkup } : {}) });
+      store.state.maint[key].state = 'done';
+    } catch (e) { store.state.maint[key].state = /not modified/i.test(String(e.description || e.message)) ? 'done' : 'edit-unverified'; }
+    store.persist(); await store.flushBackup(true);
+    return { state: store.state.maint[key].state, post, fallback: true };
+  }
   const text = item && armyChannelText(item);
   if (!item || !text || !armyPlaceLine(item)) { (store.state.maint ||= {})[`${key}-diag`] = { at: Date.now(), found: !!item, category: item?.category || null, gate: !!text, place: item ? armyPlaceLine(item) : null }; return { state: 'guard-conflict', post, found: !!item }; }
   const markup = armyChannelMarkup(item);
