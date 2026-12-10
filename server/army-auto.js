@@ -132,7 +132,7 @@ export async function armyChannelPlaceEditOnce(api, post) {
   const j = armyState();
   const item = [...Object.values(j.published || {}), ...Object.values(j.pending || {})].find((x) => x?.channelPost?.messageId === post);
   const text = item && armyChannelText(item);
-  if (!item || !text || !armyPlaceLine(item)) return { state: 'guard-conflict', post, found: !!item };
+  if (!item || !text || !armyPlaceLine(item)) { (store.state.maint ||= {})[`${key}-diag`] = { at: Date.now(), found: !!item, category: item?.category || null, gate: !!text, place: item ? armyPlaceLine(item) : null }; return { state: 'guard-conflict', post, found: !!item }; }
   const markup = armyChannelMarkup(item);
   (store.state.maint ||= {})[key] = { state: 'claimed', at: Date.now(), post };
   store.persist();
