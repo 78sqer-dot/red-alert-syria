@@ -128,3 +128,11 @@ test('recruitment posts carry a place line when one governorate is named (post 2
   assert.equal(m.armyPlaceLine({ ...it, text: 'التسجيل مفتوح في دمشق وحلب لجميع المتقدمين اليوم' }), '');
   assert.equal(m.armyPlaceLine({ category: 'news', text: it.text }), '');
 });
+
+test('a circulated defense-minister quote with no verb is dropped (post 2003)', async () => {
+  const a = await import('../server/army.js');
+  const t = 'الفرق العسكرية متداول| الجيش العربي السوري يرسم هويتهُ الأصيلة التي شوهها جيشُ النظام البائد، جيشٌ من الشعب وإلى الشّعب. وزير الدفاع اللواء المهندس "مرهف أبو قصرة"..';
+  assert.equal(a.officialMinisterTalkDrop(t), true);
+  assert.equal(a.armySectionKind(t, '', []), false);
+  assert.equal(a.officialMinisterTalkDrop('وزير الدفاع يصدر قرارا بتعيين قائد جديد للفرقة'), false);
+});
