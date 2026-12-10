@@ -926,6 +926,11 @@ export function unattributedFuneralBlameDrop(text) {
 export function nationalDayCeremonyDrop(text) {
   const t = String(text || '');
   const nt = ' ' + N(t) + ' ';
+  // Posts 1988/1991: a defense minister or commander's statement for the liberation anniversary (the army's strength, remembering martyrs and wounded) is ceremonial.
+  if (/(?:وزير الدفاع|رئيس الاركان|رئيس هيئه الاركان|قائد الجيش|القائد العام|الناطق باسم وزاره الدفاع|اللواء|العميد)/.test(nt)
+    && /(?:يوكد|اكد|يستذكر|استذكر|يهني|هنا|يشيد|اشاد|يحيي|حيا|يوجه|وجه|كلمه|رساله|يتوجه|تقبلهم الله)/.test(nt)
+    && /(?:عامين علي|عامان علي|بعد مرور عام|ذكري التحرير|ذكري النصر|عيد التحرير|طريق النصر|مهدوا|الشهداء والجرحي|جيش لا يعرف|التحرير|النصر)/.test(nt)
+    && !/(?:استشهد|اصابه|اصيب|جرحي (?:في|جراء|بسبب)|قتيل|انفجار|اشتباك|اطلاق نار|برصاص|حريق|حادث|دهس|تصادم|استهداف|هجوم|قصف|غاره)/.test(nt)) return true;
   // Post 1955: an official's speech quoted at a National Day / liberation event (celebration square, "this beautiful day") is ceremonial, not news.
   if (/(?:الرئيس|الشرع|رئيس الوزراء|وزير|المحافظ|القائد)/.test(nt)
     && /(?:من ساحه|في ساحه|ساحه الامويين|ساحه الاحتفال|خلال الاحتفال|في كلمته|خلال كلمته|كلمته|كلمه الرئيس|خطاب)/.test(nt)

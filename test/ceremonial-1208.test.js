@@ -93,3 +93,13 @@ test('army-format military parade at the liberation anniversary is dropped (post
   assert.equal(a.armySectionKind(t, '', []), false);
   assert.equal(n.nationalDayCeremonyDrop('استهداف دورية للجيش بانفجار عبوة خلال العرض العسكري في دير الزور وإصابة جنديين'), false);
 });
+
+test('defense-minister anniversary statements in the army format are dropped (posts 1988, 1991)', async () => {
+  const n = await import('../server/news-ai.js'); const a = await import('../server/army.js');
+  for (const t of ['الفرق العسكرية وزير الدفاع اللواء مرهف أبو قصرة يؤكد أنه بعد مرور عامين على التحرير أصبح لدينا جيش لا يعرف المستحيل',
+    'الفرق العسكرية "تقبلهم الله وجمعنا بهم في جناته".. وزير الدفاع اللواء مرهف أبو قصرة يستذكر الشهداء والجرحى الذين مهّدوا طريق النصر']) {
+    assert.equal(n.nationalDayCeremonyDrop(t), true);
+    assert.equal(a.armySectionKind(t, '', []), false);
+  }
+  assert.equal(n.nationalDayCeremonyDrop('وزير الدفاع يؤكد استهداف رتل للجيش بهجوم في ريف إدلب'), false);
+});
