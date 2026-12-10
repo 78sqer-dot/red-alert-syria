@@ -111,3 +111,11 @@ test('defense minister general talk in the army format is dropped (post 1996)', 
   assert.equal(a.armySectionKind(t, '', []), false);
   assert.equal(a.officialMinisterTalkDrop('وزير الدفاع يعلن فتح باب التطوع في الجيش ورابط التقديم'), false);
 });
+
+test('calls and meetings between commanders in the army format are dropped (post 1999)', async () => {
+  const a = await import('../server/army.js');
+  const t = 'الفرق العسكرية أجرى رئيس هيئة الأركان العامة اللواء علي النعسان اتصالاً هاتفياً مع رئيس أركان الجيش التركي الجنرال سلجوق بيرقدار أوغلو، جرى خلاله بحث عدد من القضايا ذات الاهتمام المشترك.';
+  assert.equal(a.officialMinisterTalkDrop(t), true);
+  assert.equal(a.armySectionKind(t, '', []), false);
+  assert.equal(a.officialMinisterTalkDrop('اللواء فلان يلتقي وفدا ويعلن فتح باب التطوع والتقديم للجيش'), false);
+});
