@@ -103,3 +103,11 @@ test('defense-minister anniversary statements in the army format are dropped (po
   }
   assert.equal(n.nationalDayCeremonyDrop('وزير الدفاع يؤكد استهداف رتل للجيش بهجوم في ريف إدلب'), false);
 });
+
+test('defense minister general talk in the army format is dropped (post 1996)', async () => {
+  const a = await import('../server/army.js');
+  const t = 'الفرق العسكرية "استحدثنا الجامعة الوطنية للعلوم الدفاعية".. وزير الدفاع اللواء مرهف أبو قصرة يتحدث عن نشر العلم العسكري بطريقة أكاديمية';
+  assert.equal(a.officialMinisterTalkDrop(t), true);
+  assert.equal(a.armySectionKind(t, '', []), false);
+  assert.equal(a.officialMinisterTalkDrop('وزير الدفاع يعلن فتح باب التطوع في الجيش ورابط التقديم'), false);
+});

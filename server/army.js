@@ -310,8 +310,17 @@ export function nonSyrianSubject(text) {
   const n = norm(String(text || '')).replace(/\s+/g, ' ');
   return NON_SYRIAN_SUBJECT.test(n) && !SYRIAN_CUE.test(n);
 }
+// Post 1996: a general talk or statement by the defense minister or chief of staff (speech verbs, no operation, incident, recruitment or pay item) is not an army item.
+export function officialMinisterTalkDrop(text) {
+  const n = ' ' + norm(String(text || '')).replace(/\s+/g, ' ') + ' ';
+  if (!/(?:وزير الدفاع|رئيس الاركان|رئيس هيئه الاركان|قائد الجيش|الناطق باسم وزاره الدفاع)/.test(n)) return false;
+  if (!/(?:يتحدث|تحدث|يقول|قال|يصرح|صرح|يؤكد|يوكد|اكد|يشدد|شدد|يوضح|اوضح|يستذكر|استذكر|يهني|يهنئ|هنا|يشيد|اشاد|يكشف|كشف|كلمه|لقاء|حوار|مقابله)/.test(n)) return false;
+  if (/(?:تجنيد|التطوع|التقديم|استمارت|باب التسجيل|رواتب|راتب|مسابقه|فتح باب|رابط التقديم|استهداف|استشهاد|مقتل|اصابه|هجوم|اغتيال|اشتباك|انفجار|قصف|غاره|ضبط|احباط|اعتقال|انتشار|تعزيزات|عمليه عسكريه|وقف اطلاق|اتفاق)/.test(n)) return false;
+  return true;
+}
 export function armySectionKind(text, sourceUsername = '', links = []) {
   if (nonSyrianSubject(text)) return false;
+  if (officialMinisterTalkDrop(text)) return false;
   if (nationalDayCeremonyDrop(text)) return false;
   if (OFFICIAL_ANNIVERSARY_STATEMENT.test(norm(text).replace(/\s+/g, ' '))) return false;
   if (OPINION_PROMO.test(norm(text)) && !hasOfficialApplicationLink(text, links, sourceUsername)) return false;
