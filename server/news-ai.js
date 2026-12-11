@@ -972,7 +972,7 @@ export function ceremonialAppearanceDrop(text) {
 // The terms are normalized once, because every rule here tests N(text): normalization turns ئ into ي, so a literal
 // «رئيس» never matched the normalized «رييس» and every president/speaker item slipped past the official rules
 // (post 2012: the Assembly speaker receiving the Turkish parliament speaker at Damascus airport).
-const OFFICIAL_TERMS = ['الرئيس', 'القائد', 'الشرع', 'رئيس الجمهورية', 'وزير', 'الوزير', 'المحافظ', 'رئيس الوزراء', 'رئيس مجلس', 'اللواء', 'قائد'].map((w) => N(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+const OFFICIAL_TERMS = ['الرئيس', 'القائد', 'الشرع', 'رئيس الجمهورية', 'وزير', 'الوزير', 'المحافظ', 'رئيس الوزراء', 'رئيس مجلس', 'رئيس البرلمان', 'رئيس مجلس النواب', 'اللواء', 'قائد'].map((w) => N(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 export const OFFICIAL_RE = new RegExp(`(?:${OFFICIAL_TERMS.join('|')})`);
 export function officialMeetingDrop(text) {
   const t = String(text || '');
@@ -990,7 +990,7 @@ export function diplomaticMeetingDrop(text) {
   const nt = ' ' + N(t) + ' ';
   if (!/(?:يبحث مع|بحث مع|يلتقي|التقي|يجتمع|اجتمع|يستقبل|استقبل|محادثات|مباحثات|يتباحث|تباحث|يبحثان|زياره|يزور|زار)/.test(nt)) return false;
   if (!/(?:سفير|سفيره|السفاره|سفاره|القنصليه|وزاره الخارجيه|الخارجيه|دبلوماس|وزير الخارجيه|المبعوث|مبعوث|وفد|بعثه|البرلمان|برلماني|مجلس الشعب|مجلس النواب|رئيس البرلمان|وفد نيابي)/.test(nt)) return false;
-  if (!/(?:العلاقات|الثنائيه|التعاون|افتتاح|اعاده افتتاح|اعاده فتح|المرحله المقبله|الملفات|مسار|ترتيبات|تطورات)/.test(nt)) return false;
+  if (!/(?:العلاقات|الثنائيه|التعاون|افتتاح|اعاده افتتاح|اعاده فتح|المرحله المقبله|الملفات|مسار|ترتيبات|تطورات|مباحثات رسميه|مباحثات ثنائيه|محادثات رسميه|زياره رسميه|زياره ثنائيه|لقاء رسمي)/.test(nt)) return false;
   if (/(?:طائر|مسير|درون|تحليق|استطلاع|قصف|اشتباك|انفجار|اطلاق نار|استشهاد|اصابه|اصيب|غاره|غارات|اعتقال|اغتيال)/.test(nt)) return false;
   return true;
 }

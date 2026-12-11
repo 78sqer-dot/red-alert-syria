@@ -148,3 +148,13 @@ test('post 2012: an official airport reception of a foreign parliamentary delega
   assert.equal(a.ceremonialAppearanceDrop('قصف مطار دمشق الدولي واصابة مدنيين'), false);
   assert.equal(a.officialMeetingDrop('استقبال مصابين في مطار دمشق بعد قصف'), false);
 });
+
+test('post 2014: a foreign parliament speaker announcing his own arrival is the same official-visit class', async () => {
+  const a = await import('../server/news-ai.js');
+  const t = 'رئيس البرلمان التركي نعمان قورتولموش يعلن وصوله إلى دمشق لإجراء مباحثات رسمية';
+  assert.equal(a.diplomaticMeetingDrop(t), true, 'an arrival announcement for formal talks is routine official business');
+  assert.equal(a.prefilter(t).ok, false, 'the prefilter rejects it before the classifier');
+  // talks with no official or foreign element, and a strike during talks, stay published
+  assert.equal(a.diplomaticMeetingDrop('مباحثات بين وفدين في دمشق حول توزيع المساعدات'), false);
+  assert.equal(a.diplomaticMeetingDrop('قصف مطار دمشق وإصابة مدنيين خلال مباحثات رسمية'), false);
+});

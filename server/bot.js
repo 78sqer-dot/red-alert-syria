@@ -4188,6 +4188,9 @@ export async function ownerChannelFixes1201Once(api){
  // 2013: duplicate of 2004 (same 200,000 captagon pills from Lebanon seized in Homs, reworded about 14 hours later)
  out.dup2013=await removeWrongCategoryPost({...base,post:2013,marker:['شحنة مخدرات'],reason:'cross-day-duplicate-of-2004-same-haul'});
  if(out.dup2013?.state!=='done')out.dup2013force=await removePostForce({...base,post:2013,reason:'cross-day-duplicate-of-2004-same-haul'});
+ // 2014: same official visit as 2012, announced as the speaker's own arrival rather than a reception
+ out.visit2014=await removeWrongCategoryPost({...base,post:2014,marker:['يعلن وصوله'],reason:'official-visit-arrival-announcement'});
+ if(out.visit2014?.state!=='done')out.visit2014force=await removePostForce({...base,post:2014,reason:'official-visit-arrival-announcement'});
  out.junk=await cleanScraperJunkPosts({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
  try{(store.state.maint||={})['fix-results-1208']={at:Date.now(),r:Object.fromEntries(Object.entries(out).filter(([k])=>/^(place1946|nd19|desc1972|raid1957|mtg1966|funeral1944|allegation1941)/.test(k)).map(([k,v])=>[k,v?.state+(v?.found?JSON.stringify(v.found):'')+(v?.place?(':'+v.place):'')]))};}catch{}
  return out;
