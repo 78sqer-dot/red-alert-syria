@@ -213,6 +213,27 @@ export async function seedPromoTexts20261211Once(store, { nowMs = Date.now() } =
   return { ok: true, slots };
 }
 
+// Dec 11 late re-arm: the features text did not send at 19:00 Damascus (no skip notice, the jobs carrier skips silently),
+// and the owner's approval covers all three promos for today, so the same approved text is re-armed to send late tonight.
+// It clears whatever the day record holds for that carrier, sets the text again and holds it until the current minute.
+export async function rearmPromo20261211FeaturesOnce(store, { nowMs = Date.now() } = {}) {
+  const key = 'rearm-promo-2026-12-11-features', date = '2026-12-11';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  const c = damascusClock(nowMs);
+  if (c.date !== date) return { skipped: true, reason: 'not the seeded date' };
+  if (c.minutes >= 21 * 60) return { skipped: true, reason: 'window closed' };
+  const s = scheduleState(store);
+  const prior = s.days[date]?.jobs;
+  if (prior?.status === 'sent') return { skipped: true, reason: 'already sent', messageId: prior.messageId };
+  if (s.days[date]) delete s.days[date].jobs;
+  s.pending.jobs = PROMO_FEATURE_1930_2026_12_08;
+  s.enabled.jobs = true;
+  (s.notBefore ||= {}).jobs = { date, minutes: c.minutes };
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), prior: prior?.status || null, minutes: c.minutes } };
+  await saveState(store);
+  return { ok: true, prior: prior?.status || null, minutes: c.minutes };
+}
+
 export async function seedVerseOnce(store, { date, text, nowMs = Date.now() }) {
   const key = `seed-verse-${date}`;
   if (store.state.maint?.[key]?.done) return { skipped: true };
