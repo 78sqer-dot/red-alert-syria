@@ -737,6 +737,43 @@ export function routeAccidentReview(c,k){
  const signature=x=>{const t=N([x.headline,x.text].join(' '));return /صهريجين|صهريجان/.test(t)&&/حافل/.test(t)&&/تصادم|اصطدام/.test(t);};
  return signature(c)&&signature(k);
 }
+/** The same haul reported again after a day boundary. Post 2004 (10 Dec, 21:10) and post 2013 (11 Dec, 11:09) are the
+ *  same 200,000 captagon pills from Lebanon seized in Homs, reworded and retyped as smuggling instead of an arrest, so the
+ *  six-hour intraday window and the type-family rule both let it through. An identical hard quantity with the same
+ *  substance in the same governorate is the event itself, not wording: that is the only thing allowed across the day
+ *  boundary, and two different seizures keep different figures. */
+const HAUL_UNITS = 'حبه|حبوب|قرص|اقراص|كبسوله|كيلو|كيلوغرام|كغ|غرام|طن|لتر|ليتر|زجاجه|عبوه|كيس|بندقيه|مسدس|طلقه|ذخيره|دولار|ليره';
+const HAUL_SUBSTANCES = ['كبتاغون','حشيش','هيروين','كوكايين','مخدرات','سلاح','ذخيره','متفجرات','تسمم'];
+export function haulSignature(text) {
+  const t = AR_DIGITS(N(String(text || ''))).replace(/[٠-٩]/g, (ch) => '٠١٢٣٤٥٦٧٨٩'.indexOf(ch)).replace(/,/g, '');
+  const out = new Set();
+  const re = new RegExp(`(\\d{2,})\\s*(الف|ألف|الاف|آلاف)?\\s*(?:${HAUL_UNITS})`, 'g');
+  let m;
+  while ((m = re.exec(t))) {
+    const mult = m[2] ? 1000 : 1;
+    const qty = Number(m[1]) * mult;
+    if (!Number.isFinite(qty) || qty < 100) continue;
+    const tail = t.slice(m.index, m.index + 80);
+    const sub = HAUL_SUBSTANCES.find((w) => tail.includes(w)) || '';
+    out.add(`${qty}|${sub}`);
+  }
+  return out;
+}
+export function sameHaulAcrossDay(c, k) {
+  if (!c || !k || c.type === 'political' || k.type === 'political') return false;
+  const dt = Math.abs((c.ts || 0) - (k.ts || 0));
+  if (!dt || dt > 24 * 60 * 60_000) return false;
+  if (!c.geo || !k.geo || c.geo.none || k.geo.none) return false;
+  if (!(c.geo.govs || []).some((g) => (k.geo.govs || []).includes(g))) return false;
+  const A = haulSignature(c.text || c.headline), B = haulSignature(k.text || k.headline);
+  if (!A.size || !B.size) return false;
+  if (![...A].some((x) => B.has(x))) return false;
+  if (near(c.geo, k.geo)) return true;
+  // farther apart inside one governorate: still the same haul only when the reports also share a real word
+  const B2 = tokens(k.text || k.headline);
+  return [...tokens(c.text || c.headline)].some((w) => B2.has(w) && !EVENT_GLUE.has(w) && w.length >= 4);
+}
+
 /** Same governorate, different town label, overlapping text: a REVIEW candidate, never a merge and never a delete.
  *  Owner order 2026-12-11: a governorate-level place mismatch inside the window must reach the owner as a review item,
  *  so a genuinely separate event in the same governorate is not lost. The name rule above already merges the clear
@@ -776,6 +813,8 @@ export function sameStoryAcrossCategories(c, k) {
 }
 /** is candidate `c` the same incident as known event `k`? */
 export function sameIncident(c, k) {
+  // the same haul across a day boundary is decided by its figures, before the intraday window and the type family
+  if (sameHaulAcrossDay(c, k)) return true;
   const win = Math.max(WINDOW_MIN[c.type] || 360, WINDOW_MIN[k.type] || 360) * 60_000;
   if (Math.abs((c.ts || 0) - (k.ts || 0)) > win) return false;
   const sim = textSim(c.headline, k.headline);

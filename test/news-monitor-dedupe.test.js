@@ -16,7 +16,7 @@ process.env.NEWS_AI_MIN_GAP_MS = '0';
 
 const { store } = await import('../server/store.js');
 await store.init(null);
-const { newsState, nightEligible, daytimeAutoEligible, routeAccidentReview, sameGovernorateMismatchReview, _test } = await import('../server/news-monitor.js');
+const { newsState, nightEligible, daytimeAutoEligible, routeAccidentReview, sameGovernorateMismatchReview, haulSignature, _test } = await import('../server/news-monitor.js');
 const originalFetch = globalThis.fetch;
 const originalGeminiKey = process.env.GEMINI_API_KEY;
 const originalModels = process.env.NEWS_AI_MODELS;
@@ -230,4 +230,19 @@ test('same governorate with a different town label and no shared name becomes a 
   assert.equal(sameGovernorateMismatchReview(unrelated, first), false);
   assert.equal(sameGovernorateMismatchReview({ ...second, geo: { ...geoB, govs: ['دير الزور'] } }, first), false);
   assert.equal(sameGovernorateMismatchReview({ ...second, geo: geoA }, first), false);
+});
+
+test('posts 2004/2013: the same haul across a day boundary merges on its figures, and different seizures do not', () => {
+  const t = Date.parse('2026-12-10T21:10:00+03:00');
+  const geo = { pts: [{ lat: 34.73, lon: 36.71 }], dists: [], govs: ['حمص'], coarse: false, none: false };
+  const p2004 = { type: 'arrest', ts: t, headline: 'اعتقال', where: 'حمص', geo, text: 'إدارة مكافحة المخدرات تعلن إحباط محاولة تهريب 200 ألف حبة كبتاغون قادمة من لبنان في حمص وتوقيف شخصين متورطين' };
+  const p2013 = { type: 'drugs', ts: t + 14 * 3600_000, headline: 'تهريب مخدرات', where: 'حمص', geo, text: 'إحباط محاولة تهريب شحنة مخدرات قادمة من لبنان وضبط 200 ألف حبة كبتاغون في حمص' };
+  assert.deepEqual([...haulSignature(p2004.text)], ['200000|كبتاغون']);
+  assert.equal(_test.sameIncident(p2013, p2004), true, 'same figures, same substance, same governorate: one event');
+  // a different seizure keeps its own figure, even with the same wording and the same province
+  assert.equal(_test.sameIncident({ ...p2013, text: 'إحباط محاولة تهريب شحنة مخدرات قادمة من لبنان وضبط 300 ألف حبة كبتاغون في حمص' }, p2004), false);
+  // same figures in another governorate are not the same haul
+  assert.equal(_test.sameIncident({ ...p2013, geo: { ...geo, pts: [{ lat: 33.5, lon: 36.3 }], govs: ['دمشق'] } }, p2004), false);
+  // and the figures do not stretch the window past a day
+  assert.equal(_test.sameIncident({ ...p2013, ts: t + 30 * 3600_000 }, p2004), false);
 });
