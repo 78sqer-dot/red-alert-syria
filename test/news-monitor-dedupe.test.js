@@ -204,3 +204,16 @@ test('cross-district rare collision signature requests review without merging ge
  assert.equal(routeAccidentReview(a,{...b,geo:{...b.geo,govs:['دمشق']}}),false);
  assert.equal(routeAccidentReview(a,{...b,type:'fire'}),false);
 });
+
+test('posts 2010/2011: the same arrests 26 minutes apart merge on the shared name across a place mismatch', () => {
+  const t = Date.now();
+  const base = { type: 'arrest', ts: t, headline: 'اعتقال', where: 'القامشلي، الحسكة', geo: { pts: [{ lat: 37.05, lon: 41.22 }], dists: [], govs: ['الحسكة'], coarse: false, none: false } };
+  const first = { ...base, text: 'قائد الأمن الداخلي في الحسكة يعلن القبض على عدد من المشتبه بهم في حادثة إطلاق النار التي أودت بحياة الشاب عمر الهزاع في القامشلي' };
+  const second = { ...base, ts: t + 26 * 60000, where: 'الحسكة', geo: { pts: [{ lat: 36.5, lon: 40.75 }], dists: [], govs: ['الحسكة'], coarse: false, none: false }, text: 'الأمن الداخلي في الحسكة يعلن توقيف عدد من المشتبه بهم في حادثة مقتل الشاب عمر الهزاع' };
+  assert.equal(_test.sameIncident(second, first), true);
+  // a different arrest in the same governorate, different people, is not the same event
+  const unrelated = { ...second, text: 'الأمن الداخلي في الحسكة يعلن توقيف عدد من المشتبه بهم في حادثة سرقة في حي العزيزية' };
+  assert.equal(_test.sameIncident(unrelated, first), false);
+  // two named people with nothing in common stay separate
+  assert.equal(_test.sameIncident({ ...second, text: 'توقيف المشتبه به محمود العلي في حادثة سرقة بحي العزيزية' }, first), false);
+});

@@ -4179,6 +4179,9 @@ export async function ownerChannelFixes1201Once(api){
  out.clip1798=await trimClippedPost({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1798});
  out.clip1834=await restoreClippedPost({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1834,id:'2bb6f687-38da-46f5-b6d2-b7c5a7e5dcf3',text:'توغلت قوة عسكرية إسرائيلية، اليوم الجمعة، انطلاقاً من ثكنة الجزيرة غربي قرية معرية بريف درعا الغربي، باتجاه الطريق الواقع شمالي القرية.\nوأفادت مصادر بأن نحو 15 عنصراً ترجلوا من الآليات العسكرية، وساروا في الشارع الرئيسي داخل القرية، قبل أن ينسحبوا باتجاه الثكنة.'});
  out.place1804=await correctForeignCountryPlace({...base,render:alertImage,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard,post:1804});
+ // 2011: near-duplicate of 2010 (same arrests in the Qamishli checkpoint shooting case, 26 minutes later, different wording and a conflicting place label)
+ out.dup2011=await removeWrongCategoryPost({...base,post:2011,marker:['عمر الهزاع'],reason:'near-duplicate-of-2010-same-arrests'});
+ if(out.dup2011?.state!=='done')out.dup2011force=await removePostForce({...base,post:2011,reason:'near-duplicate-of-2010-same-arrests'});
  out.junk=await cleanScraperJunkPosts({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
  try{(store.state.maint||={})['fix-results-1208']={at:Date.now(),r:Object.fromEntries(Object.entries(out).filter(([k])=>/^(place1946|nd19|desc1972|raid1957|mtg1966|funeral1944|allegation1941)/.test(k)).map(([k,v])=>[k,v?.state+(v?.found?JSON.stringify(v.found):'')+(v?.place?(':'+v.place):'')]))};}catch{}
  return out;

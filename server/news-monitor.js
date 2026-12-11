@@ -701,6 +701,34 @@ export function sameEventStrong(c, k) {
   return (sharedPlace >= 1 && sim >= 0.10) || (sharedDistinctive >= 2 && sim >= 0.12);
 }
 
+// A person's name is an identity, not wording: posts 2010 and 2011 reported the same arrests 26 minutes apart,
+// one labelled «القامشلي - الحسكة» and one «الحسكة». Different city labels put the two geo points far apart, and the
+// rewording (القبض/توقيف، إطلاق النار التي أودت بحياة/مقتل) kept the text overlap under the wording thresholds, so the
+// place-based rules could not see it. A shared name pair is the evidence, and it survives a place mismatch.
+const NAME_GENERIC = new Set(['مشتبه','بهم','عدد','اشخاص','شخص','اطلاق','نار','حادثه','حادث','شاب','شابه','مواطنه','مواطن','مدني','مدنيين','مسلح','مسلحين','مجموعه','عناصر','عنصر','قوات','دوريه','حاجز','نقطه','سياره','دراجه','ناريه','منطقه','مدينه','قريه','بلده','ريف','شارع','سوق','حي','مستشفى','مشفى','جثه','جثث','جريح','جرحى','قتيل','قتلى','شهيد','شهداء','تحقيق','تحقيقات','معلومات','اوليه','مصدر','مصادر','مسؤول','قائد','قياده','مديريه','فرع','قسم','مكتب','شرطه','جيش','عسكري','عسكريه','اشتباك','اشتباكات','انفجار','هجوم','قصف','استهداف','عمليه','عمليات','تصادم','اصطدام','حريق','انتحاري','مفخخه','عبوه','لغم','الغام','صاروخ','مسيره','طائره','طيران','غاره','مدفعيه','قذيفه','قذائف','اصابه','اصابات','وفاه','وفيات','جنازه','تشييع','تعزيه','بيان','اعلان','مؤتمر','تصريح','تصريحات','لقاء','اجتماع','زياره','قضيه','محكمه','حكم','محاكمه','توقيف','اعتقال','قبض','افراج','تسليم','بلاغ','شكوى','عائله','ذوي','اهالي','ابناء','ابن','بنت','زوجه','والده','شقيق','اشقاء','صهريج','صهريجين','صهريجان','حافله','حافلات','ركاب','نقل','شاحنه','شاحنتين','باص','بيكاب','سرفيس','مركبه','تكتك','تراكتور','دراجه','قرب','خلال','حوالي','نحو','قرابه','اكثر','اقل','بعد','قبل','قبيل','صباح','مساء','ليل','فجر','ظهر','عصر','ساعه','دقيقه','اليوم','امس','الان','ايضا','اضافه','يعلن','تعلن','اعلن','اعلنت','يعلنون','واكد','واكدت','اكد','تؤكد','يؤكد','اكدت','يقول','قال','قالت','واوضح','اوضح','اوضحت','كشف','كشفت','اشار','واشار','واضاف','واضافت','وافاد','وقال','وقالت','ونقل','مشيرا','مؤكدا','موضحا','في','من','على','الى','عن','مع','هذا','هذه','ذلك','تلك','الذي','التي','الذين','حيث','كما','انه','انها','هناك','هنا'].map((w) => { const n = N(w); return n.startsWith('ال') && n.length > 4 ? n.slice(2) : n; }));
+function namePairs(text, skip) {
+  const toks = N(String(text || '')).replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((w) => w.length >= 3);
+  const out = new Set();
+  for (let i = 0; i + 1 < toks.length; i++) {
+    const a = canonTok(toks[i]), b = canonTok(toks[i + 1]);
+    if (a.length < 3 || b.length < 3) continue;
+    if (a.length < 4 && b.length < 4) continue; // one half of a real name is substantial
+    if (EVENT_GLUE.has(a) || EVENT_GLUE.has(b) || NAME_GENERIC.has(a) || NAME_GENERIC.has(b)) continue;
+    if (skip.has(a) || skip.has(b)) continue; // place names are not people
+    out.add(`${a} ${b}`);
+  }
+  return out;
+}
+/** Do the two texts name the same person (the same ordered pair of name-like words)? */
+export function sharedPersonName(c, k) {
+  if (!c || !k) return false;
+  const skip = tokens([c.where, k.where, (c.geo?.govs || []).join(' '), (k.geo?.govs || []).join(' ')].filter(Boolean).join(' '));
+  const A = namePairs([c.headline, c.text].join('\n'), skip);
+  const B = namePairs([k.headline, k.text].join('\n'), skip);
+  for (const p of A) if (B.has(p)) return true;
+  return false;
+}
+
 /** Cross-district route reports are review candidates, never automatic same-event claims. */
 export function routeAccidentReview(c,k){
  if(c?.type!=='accident'||k?.type!=='accident'||Math.abs((c.ts||0)-(k.ts||0))>45*60_000)return false;
@@ -744,6 +772,9 @@ export function sameIncident(c, k) {
     if (c.type !== k.type) return (bothKnownAndNear && sim >= 0.25) || (locationMissing && sim >= 0.85);
     return (bothKnownAndNear && sim >= 0.2) || (locationMissing && sim >= 0.85);
   }
+  // the same named person in two non-political reports inside the window is the same story,
+  // even when the two place labels disagree (post 2010 / 2011: same arrests, Qamishli vs Hasakah)
+  if (c.type !== 'political' && k.type !== 'political' && sharedPersonName(c, k)) return true;
   if (!sameFamily(c.type, k.type)) return false;
   // Similar wording alone is not evidence of the same event: two incidents in distant
   // governorates must remain separate. Unknown locations need near-identical headlines.
