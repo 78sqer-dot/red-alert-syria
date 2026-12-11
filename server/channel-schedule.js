@@ -234,6 +234,24 @@ export async function rearmPromo20261211FeaturesOnce(store, { nowMs = Date.now()
   return { ok: true, prior: prior?.status || null, minutes: c.minutes };
 }
 
+// A text seeded for one date must never fire on a later date: notBefore is date-scoped, so a pending text whose
+// not-before date has passed would otherwise sit in the queue and send itself in that slot's next occurrence.
+// Runs at every boot; clears only keys whose own seeded date is behind today.
+export function expireStalePending(store, { nowMs = Date.now() } = {}) {
+  const s = scheduleState(store);
+  const today = damascusClock(nowMs).date;
+  const cleared = [];
+  for (const key of Object.keys(s.notBefore || {})) {
+    const nb = s.notBefore[key];
+    if (nb?.date && nb.date < today) {
+      if (s.pending[key]) { delete s.pending[key]; cleared.push(key); }
+      delete s.notBefore[key];
+    }
+  }
+  if (cleared.length) { store.persist(); return { cleared }; }
+  return { cleared: [] };
+}
+
 export async function seedVerseOnce(store, { date, text, nowMs = Date.now() }) {
   const key = `seed-verse-${date}`;
   if (store.state.maint?.[key]?.done) return { skipped: true };
