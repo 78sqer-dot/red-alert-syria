@@ -336,7 +336,7 @@ export async function publicWeather() {
   return {
     ok: true,
     at: Date.now(),
-    freshnessLine: process.env.MAP_FRESHNESS === '1',
+    freshnessLine: !!(store.state?.svc?.wxFreshness || process.env.MAP_FRESHNESS === '1'),
     src: 'المركز الوطني للأرصاد الجوية',
     src_en: 'Syria National Meteorological Center',
     forecastsAvailable: points.filter((p) => p?.now && Number.isFinite(p.now.t)).length >= 10,
@@ -348,6 +348,16 @@ export async function publicWeather() {
     warnings: warnings.filter((w) => w.official),
     points,
   };
+}
+// Owner approved the freshness line on 2026-12-11 after seeing the preview. The switch is a stored toggle, so turning it
+// on needs no Render environment variable and no dashboard access: this runs once at boot, sets it, and it stays set.
+export function enableWxFreshnessOnce(store, { nowMs = Date.now() } = {}) {
+  const key = 'wx-freshness-line-2026-12-11';
+  if (store.state.maint?.[key]?.done) return { skipped: true, on: !!store.state?.svc?.wxFreshness };
+  (store.state.svc ||= {}).wxFreshness = true;
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), at: nowMs } };
+  store.persist();
+  return { ok: true, on: true };
 }
 export const weatherNowDebug = () => {
   const {health, attemptAt, successAt, failureAt, stale, fetching, ttlMs, lifecycle, feedItems, candidates, sameUrlDocumentRevalidation, cancellationReconciliation} = officialWeatherDebug();
