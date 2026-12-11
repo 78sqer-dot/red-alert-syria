@@ -4182,6 +4182,9 @@ export async function ownerChannelFixes1201Once(api){
  // 2011: near-duplicate of 2010 (same arrests in the Qamishli checkpoint shooting case, 26 minutes later, different wording and a conflicting place label)
  out.dup2011=await removeWrongCategoryPost({...base,post:2011,marker:['عمر الهزاع'],reason:'near-duplicate-of-2010-same-arrests'});
  if(out.dup2011?.state!=='done')out.dup2011force=await removePostForce({...base,post:2011,reason:'near-duplicate-of-2010-same-arrests'});
+ // 2012: official-visit class (Assembly speaker receiving the Turkish parliament speaker at Damascus airport)
+ out.visit2012=await removeWrongCategoryPost({...base,post:2012,marker:['قورتولموش'],reason:'official-airport-reception-of-foreign-parliament-delegation'});
+ if(out.visit2012?.state!=='done')out.visit2012force=await removePostForce({...base,post:2012,reason:'official-airport-reception-of-foreign-parliament-delegation'});
  out.junk=await cleanScraperJunkPosts({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
  try{(store.state.maint||={})['fix-results-1208']={at:Date.now(),r:Object.fromEntries(Object.entries(out).filter(([k])=>/^(place1946|nd19|desc1972|raid1957|mtg1966|funeral1944|allegation1941)/.test(k)).map(([k,v])=>[k,v?.state+(v?.found?JSON.stringify(v.found):'')+(v?.place?(':'+v.place):'')]))};}catch{}
  return out;

@@ -932,7 +932,7 @@ export function nationalDayCeremonyDrop(text) {
     && /(?:عامين علي|عامان علي|بعد مرور عام|ذكري التحرير|ذكري النصر|عيد التحرير|طريق النصر|مهدوا|الشهداء والجرحي|جيش لا يعرف|التحرير|النصر)/.test(nt)
     && !/(?:استشهد|اصابه|اصيب|جرحي (?:في|جراء|بسبب)|قتيل|انفجار|اشتباك|اطلاق نار|برصاص|حريق|حادث|دهس|تصادم|استهداف|هجوم|قصف|غاره)/.test(nt)) return true;
   // Post 1955: an official's speech quoted at a National Day / liberation event (celebration square, "this beautiful day") is ceremonial, not news.
-  if (/(?:الرئيس|الشرع|رئيس الوزراء|وزير|المحافظ|القائد)/.test(nt)
+  if (OFFICIAL_RE.test(nt)
     && /(?:من ساحه|في ساحه|ساحه الامويين|ساحه الاحتفال|خلال الاحتفال|في كلمته|خلال كلمته|كلمته|كلمه الرئيس|خطاب)/.test(nt)
     && /(?:هذا اليوم|اليوم الجميل|اليوم الوطني|ذكري التحرير|ذكري النصر|عيد التحرير|عيد النصر|الاحتفال|احتفال|احتفالات|التحرير|النصر|الامويين)/.test(nt)
     && !/(?:استشهد|اصابه|اصيب|جرحي|جريح|قتيل|قتلي|انفجار|اشتباك|اطلاق نار|برصاص|حريق|حادث|دهس|تصادم)/.test(nt)) return true;
@@ -959,9 +959,9 @@ export function ceremonialMarchDrop(text) {
 export function ceremonialAppearanceDrop(text) {
   const t = String(text || '');
   const nt = ' ' + N(t) + ' ';
-  const official = /(?:الرئيس|القائد|الشرع|رئيس الجمهوريه|وزير|الوزير|المحافظ|رئيس الوزراء|رئيس مجلس)/.test(nt);
+  const official = OFFICIAL_RE.test(nt);
   const visit = /(?:وصول|يصل|وصل|زياره|يزور|زار|يؤدي|اداء|ادى|صلاه|يحضر|حضر|يشارك|شارك|يتفقد|تفقد|يفتتح|افتتح|يضع|وضع|يكرم|تكريم|استقبل|يستقبل)/.test(nt);
-  const venue = /(?:مسجد|جامع|ضريح|نصب|مقام|كنيسه|احتفال|حفل|مراسم|ذكرى|اكليل|صلاه العيد|صلاه الجمعه|مهرجان)/.test(nt);
+  const venue = /(?:مسجد|جامع|ضريح|نصب|مقام|كنيسه|احتفال|حفل|مراسم|ذكرى|اكليل|صلاه العيد|صلاه الجمعه|مهرجان|مطار|صاله شرف|استقبال رسمي)/.test(nt);
   if (!(official && visit && venue)) return false;
   if (/(?:طائر|مسيّر|درون|تحليق|استطلاع)/.test(t)) return false;
   const quiet = new Set(['protest', 'political', 'civil', 'breaking']);
@@ -969,7 +969,11 @@ export function ceremonialAppearanceDrop(text) {
 }
 // Post 1928: the president meeting residents of Homs. Official meetings with residents, delegations, notables or the public are
 // ceremonial, not alerts. Post 1929: a minister's anniversary tweet. An official's anniversary/greeting statement is not news.
-export const OFFICIAL_RE = /(?:الرئيس|القائد|الشرع|رئيس الجمهوريه|وزير|الوزير|المحافظ|رئيس الوزراء|رئيس مجلس|اللواء|قائد)/;
+// The terms are normalized once, because every rule here tests N(text): normalization turns ئ into ي, so a literal
+// «رئيس» never matched the normalized «رييس» and every president/speaker item slipped past the official rules
+// (post 2012: the Assembly speaker receiving the Turkish parliament speaker at Damascus airport).
+const OFFICIAL_TERMS = ['الرئيس', 'القائد', 'الشرع', 'رئيس الجمهورية', 'وزير', 'الوزير', 'المحافظ', 'رئيس الوزراء', 'رئيس مجلس', 'اللواء', 'قائد'].map((w) => N(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+export const OFFICIAL_RE = new RegExp(`(?:${OFFICIAL_TERMS.join('|')})`);
 export function officialMeetingDrop(text) {
   const t = String(text || '');
   const nt = ' ' + N(t) + ' ';
@@ -985,7 +989,7 @@ export function diplomaticMeetingDrop(text) {
   const t = String(text || '');
   const nt = ' ' + N(t) + ' ';
   if (!/(?:يبحث مع|بحث مع|يلتقي|التقي|يجتمع|اجتمع|يستقبل|استقبل|محادثات|مباحثات|يتباحث|تباحث|يبحثان|زياره|يزور|زار)/.test(nt)) return false;
-  if (!/(?:سفير|سفيره|السفاره|سفاره|القنصليه|وزاره الخارجيه|الخارجيه|دبلوماس|وزير الخارجيه|المبعوث|مبعوث|وفد|بعثه)/.test(nt)) return false;
+  if (!/(?:سفير|سفيره|السفاره|سفاره|القنصليه|وزاره الخارجيه|الخارجيه|دبلوماس|وزير الخارجيه|المبعوث|مبعوث|وفد|بعثه|البرلمان|برلماني|مجلس الشعب|مجلس النواب|رئيس البرلمان|وفد نيابي)/.test(nt)) return false;
   if (!/(?:العلاقات|الثنائيه|التعاون|افتتاح|اعاده افتتاح|اعاده فتح|المرحله المقبله|الملفات|مسار|ترتيبات|تطورات)/.test(nt)) return false;
   if (/(?:طائر|مسير|درون|تحليق|استطلاع|قصف|اشتباك|انفجار|اطلاق نار|استشهاد|اصابه|اصيب|غاره|غارات|اعتقال|اغتيال)/.test(nt)) return false;
   return true;

@@ -136,3 +136,15 @@ test('a circulated defense-minister quote with no verb is dropped (post 2003)', 
   assert.equal(a.armySectionKind(t, '', []), false);
   assert.equal(a.officialMinisterTalkDrop('وزير الدفاع يصدر قرارا بتعيين قائد جديد للفرقة'), false);
 });
+
+test('post 2012: an official airport reception of a foreign parliamentary delegation is the official-visit class', async () => {
+  const a = await import('../server/news-ai.js');
+  const t = 'رئيس مجلس الشعب عبد الحميد العواك يستقبل رئيس البرلمان التركي نعمان قورتولموش والوفد المرافق له في مطار دمشق الدولي';
+  assert.equal(a.OFFICIAL_RE.test(' ' + (await import('../server/places.js')).normalizeArabic(t) + ' '), true, 'the official test survives normalization');
+  assert.equal(a.officialMeetingDrop(t), true);
+  assert.equal(a.ceremonialAppearanceDrop(t), true);
+  assert.equal(a.prefilter(t).ok, false, 'the prefilter never lets it reach the classifier');
+  // a strike or casualty report at the airport is not a ceremony
+  assert.equal(a.ceremonialAppearanceDrop('قصف مطار دمشق الدولي واصابة مدنيين'), false);
+  assert.equal(a.officialMeetingDrop('استقبال مصابين في مطار دمشق بعد قصف'), false);
+});
