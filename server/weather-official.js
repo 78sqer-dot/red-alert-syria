@@ -27,9 +27,10 @@ function restoreCapCache(){
  safetyFloor=Math.max(safetyFloor,saved.safetyFloor);publicationBlocked=true;
  if((saved.suppressed||[]).some(([,until])=>until<=Date.now())||saved.entries.some(([,value])=>Date.now()-value.fetchedAt>=RETAIN_MS))advanceSafetyFloor();
  for(const [key,until]of (saved.suppressed||[]).slice(-512))if(typeof key==='string'&&until>Date.now())CAP_SUPPRESSED.set(key,until);
+ persistedSuccessAt=Math.max(persistedSuccessAt,Number(saved.successAt)||0);
  for(const [url,value]of saved.entries.slice(-32))if(officialCapUrl(url)&&value&&Date.now()-value.fetchedAt<RETAIN_MS&&typeof value.xml==='string'&&value.xml.length<=262144){try{const source={link:url,...value.source};CAP_CACHE.set(url,{...value,envelope:{...parseCapEnvelope(value.xml,source),fetchedAt:value.fetchedAt},warning:parseOfficialCapAlert(value.xml,source)});}catch{}}
 }
-async function saveCapCache(blocked=publicationBlocked){if(persistence&&(!persistence.ready||persistence.ready()))await persistence.save?.({v:1,safetyFloor,publicationBlocked:blocked,entries:[...CAP_CACHE.entries()].map(([u,{envelope,warning,...rest}])=>[u,rest]),suppressed:[...CAP_SUPPRESSED]});}
+async function saveCapCache(blocked=publicationBlocked){if(persistence&&(!persistence.ready||persistence.ready()))await persistence.save?.({v:1,safetyFloor,successAt:cache.successAt||persistedSuccessAt||0,publicationBlocked:blocked,entries:[...CAP_CACHE.entries()].map(([u,{envelope,warning,...rest}])=>[u,rest]),suppressed:[...CAP_SUPPRESSED]});}
 export function officialCapUrl(value){try{const u=new URL(value);return u.protocol==='https:'&&u.hostname==='climweb.med.gov.sy'&&!u.username&&!u.password&&!u.port&&/^\/api\/cap\/.+\.xml$/.test(u.pathname);}catch{return false;}}
 export function parseCapEnvelope(xml,source){
  const header=/<(?:[A-Za-z0-9_.-]+:)?alert\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_.-]+:)?alert>/i.exec(xml)?.[1];
@@ -242,9 +243,10 @@ export async function officialWeatherWarnings({ force = false, waitMs = 0 } = {}
 }
 // The last time a document was actually fetched from the official source. A process restart clears cache.successAt but
 // the restored CAP cache still carries each document's fetchedAt, so a display can stay truthful across deploys.
-const restoredFetchedAt = () => { let max = 0; for (const e of CAP_CACHE.values()) if (Number(e?.fetchedAt) > max) max = Number(e.fetchedAt); return max || null; };
+let persistedSuccessAt = 0; // last successful feed pass, kept in the saved cache so a restart does not erase it for display
+const restoredFetchedAt = () => { let max = persistedSuccessAt; for (const e of CAP_CACHE.values()) if (Number(e?.fetchedAt) > max) max = Number(e.fetchedAt); return max || null; };
 export async function officialWeatherMeta() {
-  return { ...DAILY_META, alertsUrl: CAP_FEED_URL, fetchedAt: cache.metaAt, lastSuccessAt: cache.successAt || restoredFetchedAt(), availability:officialWarningAvailability(officialWeatherDebug()) };
+  return { ...DAILY_META, alertsUrl: CAP_FEED_URL, fetchedAt: cache.metaAt, lastSuccessAt: cache.successAt || persistedSuccessAt || restoredFetchedAt(), availability:officialWarningAvailability(officialWeatherDebug()) };
 }
 export const officialWeatherDebug = () => ({
   persistenceReady:!persistence?.ready||persistence.ready(),floorOmissions:cache.floorOmissions||0,
