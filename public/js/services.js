@@ -694,7 +694,7 @@ export function createServices({ LANG, esc, icon, toast, openModal, closeModal, 
     h += `<p class="svc-note">${esc(officialWarningStatusText(j.official?.availability,LANG))}</p>`;
     // freshness line: only rendered when the server turns the flag on (MAP_FRESHNESS=1)
     if (j.freshnessLine) {
-      const okAt = Number(j.official?.availability?.successAt) || 0;
+      const okAt = Number(j.official?.lastSuccessAt || j.official?.availability?.successAt) || 0;
       const age = okAt ? Date.now() - okAt : 0;
       const stale = okAt && age > 60 * 60_000 ? ` · ${L.wxFreshStale} ${agoText(age)}` : !okAt ? ` · ${L.wxFreshNever}` : '';
       h += `<p class="svc-note wx-fresh">${esc(L.wxFresh)}: ${esc(okAt ? when(okAt) : '—')}${esc(stale)}</p>`;

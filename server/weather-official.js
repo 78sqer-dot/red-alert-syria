@@ -240,8 +240,11 @@ export async function officialWeatherWarnings({ force = false, waitMs = 0 } = {}
   try { return await Promise.race([cache.busy, new Promise((resolve) => { timer = setTimeout(() => resolve(liveCachedWarnings()), waitMs); })]); }
   finally { clearTimeout(timer); }
 }
+// The last time a document was actually fetched from the official source. A process restart clears cache.successAt but
+// the restored CAP cache still carries each document's fetchedAt, so a display can stay truthful across deploys.
+const restoredFetchedAt = () => { let max = 0; for (const e of CAP_CACHE.values()) if (Number(e?.fetchedAt) > max) max = Number(e.fetchedAt); return max || null; };
 export async function officialWeatherMeta() {
-  return { ...DAILY_META, alertsUrl: CAP_FEED_URL, fetchedAt: cache.metaAt, availability:officialWarningAvailability(officialWeatherDebug()) };
+  return { ...DAILY_META, alertsUrl: CAP_FEED_URL, fetchedAt: cache.metaAt, lastSuccessAt: cache.successAt || restoredFetchedAt(), availability:officialWarningAvailability(officialWeatherDebug()) };
 }
 export const officialWeatherDebug = () => ({
   persistenceReady:!persistence?.ready||persistence.ready(),floorOmissions:cache.floorOmissions||0,
