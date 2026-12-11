@@ -336,6 +336,7 @@ export async function publicWeather() {
   return {
     ok: true,
     at: Date.now(),
+    freshnessLine: process.env.MAP_FRESHNESS === '1',
     src: 'المركز الوطني للأرصاد الجوية',
     src_en: 'Syria National Meteorological Center',
     forecastsAvailable: points.filter((p) => p?.now && Number.isFinite(p.now.t)).length >= 10,
