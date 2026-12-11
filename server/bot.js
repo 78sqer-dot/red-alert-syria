@@ -4191,6 +4191,9 @@ export async function ownerChannelFixes1201Once(api){
  // 2014: same official visit as 2012, announced as the speaker's own arrival rather than a reception
  out.visit2014=await removeWrongCategoryPost({...base,post:2014,marker:['يعلن وصوله'],reason:'official-visit-arrival-announcement'});
  if(out.visit2014?.state!=='done')out.visit2014force=await removePostForce({...base,post:2014,reason:'official-visit-arrival-announcement'});
+ // 2024: a government condemnation with a demand, typed as a military incursion because the word «التوغلات» appears
+ out.stmt2024=await removeWrongCategoryPost({...base,post:2024,marker:['تدين التوغلات'],reason:'government-condemnation-typed-as-military-incursion'});
+ if(out.stmt2024?.state!=='done')out.stmt2024force=await removePostForce({...base,post:2024,reason:'government-condemnation-typed-as-military-incursion'});
  out.junk=await cleanScraperJunkPosts({...base,caption:a=>channelCaption(a,{ended:!a.is_active}),keyboard:channelKeyboard});
  try{(store.state.maint||={})['fix-results-1208']={at:Date.now(),r:Object.fromEntries(Object.entries(out).filter(([k])=>/^(place1946|nd19|desc1972|raid1957|mtg1966|funeral1944|allegation1941)/.test(k)).map(([k,v])=>[k,v?.state+(v?.found?JSON.stringify(v.found):'')+(v?.place?(':'+v.place):'')]))};}catch{}
  return out;

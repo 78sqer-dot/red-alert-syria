@@ -236,3 +236,12 @@ test('professional rewrite uses only the fixed fast free-tier model and returns 
   assert.match(request.options.body, /لا تحول الادعاء إلى حقيقة/);
   assert.equal(JSON.parse(request.options.body).generationConfig.temperature, 0.1);
 });
+
+test('post 2024: a government condemnation of incursions is a statement, not an incursion', async () => {
+  const t = 'دمشق تدين التوغلات الإسرائيلية وتطالب بالإفراج عن المعتقلين';
+  assert.equal(isGroundIncursionReport(t), false, 'the word التوغلات inside a condemnation is not an entry by troops');
+  assert.equal(ruleClassify(t)?.type, 'political', 'it classifies as a statement, never as a military incursion');
+  // a real entry keeps the type, and a statement that also reports one keeps it too
+  assert.equal(isGroundIncursionReport('توغلت قوات إسرائيلية في بلدة الحميدية بريف القنيطرة'), true);
+  assert.equal(isGroundIncursionReport('الحكومة تدين التوغلات، وقد توغلت قوات إسرائيلية في بلدة الحميدية'), true);
+});

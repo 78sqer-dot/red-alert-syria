@@ -437,7 +437,7 @@ const TYPE_HELP = `- uav: drone (مسيّرة) flight, sighting or surveillance 
 - clashes: an explicit armed clash or exchange of fire between opposing groups/forces (اشتباكات مسلحة، مواجهات مسلحة، تبادل إطلاق النار); distinct from a one-sided attack or gunfire with no opposing sides
 - military_incursion with incursionKind=barrier: explicit establishment of a checkpoint (نصب حاجز مؤقت وتفتيش), not ordinary patrols or attacks on checkpoints.
 - patrol: a specifically reported military/security patrol at a Syrian place (دورية عسكرية، دورية إسرائيلية); use only for patrol presence, not a raid, shooting, or armed clash. This category always waits for human review. Keep singular/plural based on the source wording.
-- military_incursion: a clearly reported ground entry/penetration by troops or military vehicles into Syrian territory/a named place (توغل بري، توغلت قوات، دخلت آليات). Use this as the primary type when that is the main incident, even if a drone is also mentioned or explicitly flying; drone flight is secondary. Do NOT use it for a drone/air strike, an armed clash, or a separately reported attack as the main incident; choose that specific type instead. This category always waits for human review.
+- military_incursion: a clearly reported ground entry/penetration by troops or military vehicles into Syrian territory/a named place. A condemnation, statement, demand or call attributed to a government or an official is NOT an incursion, even when it uses the word incursions (توغلات): that is a statement, not an entry by troops. (توغل بري، توغلت قوات، دخلت آليات). Use this as the primary type when that is the main incident, even if a drone is also mentioned or explicitly flying; drone flight is secondary. Do NOT use it for a drone/air strike, an armed clash, or a separately reported attack as the main incident; choose that specific type instead. This category always waits for human review.
 - raid: an explicit security/military raid or storming of homes, a building or a named locality (مداهمة، داهمت، اقتحام، اقتحمت). Distinct from a military ground incursion and from a drone. Keep raid as the primary event when detention/searches are part of that raid; a standalone arrest is arrest.
 - targeted_strike: an explicitly targeted attack (استهداف) when the source does not identify a more specific weapon/type. Use uav_strike, airstrike, artillery, assassination or clashes when explicitly established. Never infer a drone from targeting alone.
 - kidnapping: a recent, specific abduction or the rescue/release of a kidnapped person (اختطاف، تحرير مختطف); use this dedicated type when the abduction or rescue is the central event, rather than attack or arrest. A suspect's arrest in an old case alone is not a new kidnapping.
@@ -724,9 +724,22 @@ export function isCheckpointReport(text) {
     && !hasReportedDirectViolence(text) && !/(?:ازاله|ازالت|رفع|رفعت|لا تنصب|لم تنصب|لم تقم)/.test(nt);
 }
 export function isGroundIncursionReport(text) {
+  if (statementNotIncursion(text)) return false; // a statement about incursions is not an incursion
   const nt = N(String(text || ''));
   return GROUND_INCURSION_ACTIONS.some((word) => nt.includes(word))
     && GROUND_FORCE_CONTEXT.some((word) => nt.includes(word));
+}
+// A condemnation, statement or demand attributed to a government or an official is not a ground incursion, even when it
+// names «التوغلات»: post 2024 («دمشق تدين التوغلات الإسرائيلية وتطالب بالإفراج عن المعتقلين») is a government statement,
+// not an entry by troops. A real entry reported in the same text keeps the type.
+const STATEMENT_VERBS = ['تدين', 'يدين', 'ادانت', 'ادان', 'تستنكر', 'يستنكر', 'استنكر', 'استنكرت', 'تندد', 'يندد', 'تطالب', 'يطالب', 'طالبت', 'مطالبه', 'دعا', 'يدعو', 'دعت', 'تستهجن', 'يستهجن', 'تحذر', 'يحذر', 'condemns', 'calls for'].map(N);
+const STATEMENT_ISSUERS = ['الحكومه', 'حكومه', 'وزاره', 'الخارجيه', 'وزير الخارجيه', 'الرئاسه', 'مجلس الوزراء', 'المتحدث', 'الناطق', 'الامين العام', 'الاداره الذاتيه', 'السلطات', 'دمشق تدين', 'دمشق تطالب', 'الوفد', 'مسؤول', 'مسوول', 'السفاره', 'البرلمان', 'مجلس الشعب', 'government', 'ministry', 'official'].map(N);
+const ENTRY_REPORTED = ['توغلت قوات', 'توغلت اليات', 'دخلت قوات', 'دخلت اليات', 'عبرت القوات', 'اجتياح بري', 'اقتحمت قوات', 'تقدمت اليات', 'تقدمت قوات', 'تسللت قوات', 'ground incursion', 'troops entered', 'forces entered'].map(N);
+export function statementNotIncursion(text) {
+  const nt = ' ' + N(String(text || '')) + ' ';
+  if (!STATEMENT_VERBS.some((w) => nt.includes(w))) return false;
+  if (!STATEMENT_ISSUERS.some((w) => nt.includes(w))) return false;
+  return !ENTRY_REPORTED.some((w) => nt.includes(w));
 }
 const hasReportedDirectViolence = (text) => {
   const nt = N(String(text || ''));
@@ -760,7 +773,7 @@ export function primarySourceType(text) {
   if (hasActualExplosion(lead) && !isMineDiscoveryReport(lead)) return 'explosion';
   if (kt.includes('kidnapping') && !FOLLOW_UP.some((w) => nt.includes(w))) return 'kidnapping';
   if (kt.includes('raid')) return 'raid';
-  if ((isCheckpointReport(lead) || ground) && !hasReportedDirectViolence(lead)) return 'military_incursion';
+  if (!statementNotIncursion(lead) && (isCheckpointReport(lead) || ground) && !hasReportedDirectViolence(lead)) return 'military_incursion';
   if (hasAny(['هجوم مسلح', 'اعتداء مسلح', 'هاجم مسلحون', 'هاجم مسلحين', 'كمين مسلح', 'اطلاق نار على', 'اطلاق النار على', 'اطلاق الرصاص على', 'طعن شخص', 'طعن شاب'])) return 'attack';
   if (kt.includes('shooting') && hasAny(['على حاجز', 'علي حاجز', 'على شخص', 'علي شخص', 'على مدني', 'علي مدني', 'مقتل', 'اصيب', 'جرح'])) return 'attack';
   if (kt.includes('targeted_strike')) return 'targeted_strike';
@@ -791,11 +804,15 @@ export function ruleClassify(text, { breaking = false } = {}) {
   if (!mentionsSyria(text)) return null;
   // Without AI, the lead is the best available signal for the main event. A secondary
   // mention in the body must not route an unrelated headline to that type's button.
-  const kt = keywordTypes(evidence);
+  // post 2024: a condemnation, statement or demand that merely names «التوغلات» is not an entry by troops; it is a
+  // statement, so the incursion keyword is removed from the typing set and the item is kept for review as political.
+  const statementOnly = statementNotIncursion(evidence) && !hasReportedDirectViolence(evidence);
+  const kt = keywordTypes(evidence).filter((k) => !(statementOnly && k === 'military_incursion'));
   const specificOther = kt.some((k) => !['attack', 'breaking', 'civil', 'weather'].includes(k));
-  const groundIncursion = (isCheckpointReport(evidence) || isGroundIncursionReport(evidence)) && !hasReportedDirectViolence(evidence);
+  const groundIncursion = !statementOnly && (isCheckpointReport(evidence) || isGroundIncursionReport(evidence)) && !hasReportedDirectViolence(evidence);
   let type = groundIncursion ? 'military_incursion' : nonviolentIsraeliGroundActivity(evidence) && !specificOther ? 'breaking' : RULE_ORDER.find((k) => kt.includes(k));
   type = primarySourceType(evidence) || type;
+  if (statementOnly) type = 'political';
   const smuggling = detectedSmugglingType(evidence);
   if (isMineDiscoveryReport(evidence)) type = 'civil';
   if (smuggling && !hasActualExplosion(evidence)) type = smuggling; // ammunition/contraband keywords can overlap the generic explosion list
@@ -844,7 +861,7 @@ const UAV_STRIKE_W = RX(['استهداف بمسيره', 'استهداف بطائ
 const HELI_W = RX(['طيران مروحي', 'الطيران المروحي', 'تحليق مروحي', 'تحليق طيران مروحي', 'مروحيه عسكريه', 'مروحيات عسكريه', 'مروحيه', 'مروحيات', 'helicopter', 'helicopters']);
 const HELI_ATTACK_W = RX(['غاره', 'غارات', 'قصف', 'هجوم', 'استهداف', 'اشتباك', 'اطلاق نار', 'اطلاق النار', 'انفجار', 'صاروخ', 'قذائف']);
 const PATROL_W = RX(['دوريه عسكريه', 'دوريات عسكريه', 'دوريه اسرائيليه', 'دوريات اسرائيليه', 'دوريه للجيش', 'دوريات للجيش', 'دوريه امنيه', 'دوريات امنيه', 'military patrol', 'military patrols', 'patrols']);
-const STATEMENT_VIOLENT_TYPES = new Set(['clashes', 'attack', 'shooting', 'brawl', 'explosion', 'artillery', 'airstrike', 'missile', 'warplane', 'uav', 'uav_strike', 'helicopter', 'targeted_strike', 'raid', 'assassination', 'arrest', 'kidnapping', 'breaking']);
+const STATEMENT_VIOLENT_TYPES = new Set(['clashes', 'attack', 'shooting', 'brawl', 'explosion', 'artillery', 'airstrike', 'missile', 'warplane', 'uav', 'uav_strike', 'helicopter', 'targeted_strike', 'raid', 'assassination', 'arrest', 'kidnapping', 'breaking', 'military_incursion', 'patrol']);
 const STATEMENT_CUES = ['مصدر دبلوماسي', 'مصادر دبلوماسية', 'مصدر رسمي', 'وزارة الخارجية', 'قنوات اتصال', 'قنوات تواصل', 'بيان رسمي', 'مصدر حكومي'];
 const STATEMENT_VIOLENCE = ['اشتباك', 'قصف', 'اطلاق نار', 'إطلاق نار', 'هجوم', 'انفجار', 'تفجير', 'مقتل', 'قتل', 'إصابة', 'اصابة', 'أصيب', 'استهداف', 'غارة', 'غارات', 'صاروخ', 'مسيرة', 'مسيّرة', 'اعتقال', 'اختطاف', 'كمين', 'استشهاد', 'توغل', 'اقتحام'];
 export function reenactmentNotArrest(text) {
@@ -1022,6 +1039,8 @@ export function refineType(type, text) {
   // Post 1899: perpetrators re-enacting a crime before victims' families is not an arrest report.
   if (type === 'arrest' && reenactmentNotArrest(evidenceText)) return 'breaking';
   const nt = ' ' + N(evidenceText) + ' ';
+  // Post 2024: a government condemnation or demand that names «التوغلات» is a statement, not an entry by troops.
+  if (statementNotIncursion(evidenceText) && ['military_incursion', 'patrol', 'attack', 'clashes', 'breaking', 'none'].includes(type)) return 'political';
   // A diplomatic or official statement with no field event in it is political, never a violent category (post 1841: "contact channels" read as clashes).
   if (STATEMENT_VIOLENT_TYPES.has(type) && STATEMENT_CUES.some((w) => nt.includes(N(w))) && !STATEMENT_VIOLENCE.some((w) => nt.includes(N(w)))) return 'political';
   const any = (ws) => ws.some((w) => nt.includes(' ' + N(w) + ' ') || nt.includes(N(w)));
