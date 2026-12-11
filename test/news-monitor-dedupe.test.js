@@ -16,7 +16,7 @@ process.env.NEWS_AI_MIN_GAP_MS = '0';
 
 const { store } = await import('../server/store.js');
 await store.init(null);
-const { newsState, nightEligible, daytimeAutoEligible, routeAccidentReview, _test } = await import('../server/news-monitor.js');
+const { newsState, nightEligible, daytimeAutoEligible, routeAccidentReview, sameGovernorateMismatchReview, _test } = await import('../server/news-monitor.js');
 const originalFetch = globalThis.fetch;
 const originalGeminiKey = process.env.GEMINI_API_KEY;
 const originalModels = process.env.NEWS_AI_MODELS;
@@ -216,4 +216,18 @@ test('posts 2010/2011: the same arrests 26 minutes apart merge on the shared nam
   assert.equal(_test.sameIncident(unrelated, first), false);
   // two named people with nothing in common stay separate
   assert.equal(_test.sameIncident({ ...second, text: 'توقيف المشتبه به محمود العلي في حادثة سرقة بحي العزيزية' }, first), false);
+});
+
+test('same governorate with a different town label and no shared name becomes a review candidate, never a merge', () => {
+  const t = Date.now();
+  const geoA = { pts: [{ lat: 37.05, lon: 41.22 }], dists: [], govs: ['الحسكة'], coarse: false, none: false };
+  const geoB = { pts: [{ lat: 36.5, lon: 40.75 }], dists: [], govs: ['الحسكة'], coarse: false, none: false };
+  const first = { type: 'arrest', ts: t, headline: 'اعتقال', where: 'القامشلي، الحسكة', geo: geoA, text: 'قائد الأمن الداخلي في الحسكة يعلن القبض على عدد من المشتبه بهم في حادثة إطلاق النار التي أودت بحياة شاب في القامشلي' };
+  const second = { ...first, ts: t + 26 * 60000, where: 'الحسكة', geo: geoB, text: 'الأمن الداخلي في الحسكة يعلن توقيف عدد من المشتبه بهم في حادثة مقتل شاب' };
+  assert.equal(sameGovernorateMismatchReview(second, first), true);
+  assert.equal(_test.sameIncident(second, first), false, 'a review candidate is not merged');
+  const unrelated = { ...second, text: 'حريق كبير في مستودع للأقمشة بمدينة الحسكة دون إصابات' };
+  assert.equal(sameGovernorateMismatchReview(unrelated, first), false);
+  assert.equal(sameGovernorateMismatchReview({ ...second, geo: { ...geoB, govs: ['دير الزور'] } }, first), false);
+  assert.equal(sameGovernorateMismatchReview({ ...second, geo: geoA }, first), false);
 });

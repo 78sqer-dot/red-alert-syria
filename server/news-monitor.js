@@ -477,6 +477,7 @@ function editorialGate(d) {
   const rawSource = String((reviewedRaqqa ? d.headline : '') || d?.sourceText || d?.body || '').trim();
   const rawHeadline = String(d?.headline || '').trim();
   if (d?.possibleDuplicateOf || (d?.type==='accident' && knownEvents(24).some(k=>k.draftId!==d.id && routeAccidentReview({type:d.type,ts:d.ts||d.created,headline:d.headline,text:d.sourceText,geo:geoOf(locsOf(d.loc,d.extra))},k)))) return fail('cross-location-accident-review');
+  if (d?.type !== 'political' && knownEvents(24).some((k) => k.draftId !== d.id && sameGovernorateMismatchReview({ type: d.type, ts: d.ts || d.created, headline: d.headline, text: d.sourceText, where: d.place?.name_ar, geo: geoOf(locsOf(d.loc, d.extra)) }, k))) return fail('same-governorate-place-mismatch-review');
   if (publicDraftCopyIssue(d)) return fail('private-editorial-copy-not-public');
   const source = editorialNorm(rawSource.replace(/https?:\/\/\S+|www\.\S+|t\.me\/\S+/gi, ' '));
   const headline = editorialNorm(rawHeadline);
@@ -736,6 +737,30 @@ export function routeAccidentReview(c,k){
  const signature=x=>{const t=N([x.headline,x.text].join(' '));return /صهريجين|صهريجان/.test(t)&&/حافل/.test(t)&&/تصادم|اصطدام/.test(t);};
  return signature(c)&&signature(k);
 }
+/** Same governorate, different town label, overlapping text: a REVIEW candidate, never a merge and never a delete.
+ *  Owner order 2026-12-11: a governorate-level place mismatch inside the window must reach the owner as a review item,
+ *  so a genuinely separate event in the same governorate is not lost. The name rule above already merges the clear
+ *  same-person cases; this catches the ones with no name to lean on. */
+export function sameGovernorateMismatchReview(c, k) {
+  if (!c || !k || c.type === 'political' || k.type === 'political') return false;
+  if (!sameFamily(c.type, k.type)) return false;
+  if (!c.geo || !k.geo || c.geo.none || k.geo.none) return false;
+  if (!(c.geo.govs || []).some((g) => (k.geo.govs || []).includes(g))) return false;
+  if (near(c.geo, k.geo)) return false; // the same-place rules already judge this pair
+  const win = Math.max(WINDOW_MIN[c.type] || 360, WINDOW_MIN[k.type] || 360) * 60_000;
+  if (Math.abs((c.ts || 0) - (k.ts || 0)) > win) return false;
+  const ct = c.text || c.headline || '', kt = k.text || k.headline || '';
+  const cs = casualtySig(ct), ks = casualtySig(kt);
+  if (cs && ks && cs === ks) return true;
+  const sim = textSim(ct, kt);
+  if (sim >= 0.4) return true;
+  if (sim < 0.25) return false;
+  const B = tokens(kt);
+  let shared = 0;
+  for (const w of tokens(ct)) if (B.has(w) && !EVENT_GLUE.has(w)) shared++;
+  return shared >= 2;
+}
+
 /** Same story under a different category label (owner order 2026-12-01 21:58): the texts share most of the shorter
  *  text's distinctive words, and the places agree or one side has none. Never merges a sighting with a strike. */
 export function sameStoryAcrossCategories(c, k) {
@@ -2093,6 +2118,7 @@ async function handleResult(it, r, known, pmap) {
   };
   const possible=known.find(k=>routeAccidentReview(cand,k));
   if(possible){d.possibleDuplicateOf=possible.draftId||possible.alertId;d.editorialHold=true;d.editorialHoldReason='cross-location-accident-review';}
+  else{const mismatch=known.find(k=>sameGovernorateMismatchReview(cand,k));if(mismatch){d.possibleDuplicateOf=mismatch.draftId||mismatch.alertId;d.editorialHold=true;d.editorialHoldReason='same-governorate-place-mismatch-review';}}
   // The auto-publish policy stamp is applied only after successful reviewer-card delivery.
   n.drafts[d.id] = d;
   n.stats.drafts++;
