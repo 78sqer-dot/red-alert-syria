@@ -252,6 +252,19 @@ export function expireStalePending(store, { nowMs = Date.now() } = {}) {
   return { cleared: [] };
 }
 
+// Owner approved the verse list on 2026-12-12 (relayed by the parent). Enabling the slot in the bot menu is what approves
+// the list, so this does the same thing in code: approve it, make sure the slot is on, and leave it on across deploys.
+export function approveVerseListOnce(store, { nowMs = Date.now() } = {}) {
+  const key = 'verse-list-approved-2026-12-12';
+  if (store.state.maint?.[key]?.done) return { skipped: true, approved: !!store.state?.svc?.channelSchedule?.versesApproved };
+  const s = scheduleState(store);
+  s.versesApproved = true;
+  s.enabled.verse = true;
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), at: nowMs, verseIndex: s.verseIndex || 0 } };
+  store.persist();
+  return { ok: true, approved: true, verseIndex: s.verseIndex || 0 };
+}
+
 export async function seedVerseOnce(store, { date, text, nowMs = Date.now() }) {
   const key = `seed-verse-${date}`;
   if (store.state.maint?.[key]?.done) return { skipped: true };
