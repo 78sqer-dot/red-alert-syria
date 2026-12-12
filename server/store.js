@@ -91,6 +91,7 @@ class Store extends EventEmitter {
     this._saveTimer = null;
     this._backupTimer = null;
     this._backupFlight = null;
+    this._flushCount = 0; // how many upload passes have started
     this._sweepsStarted = false;
     this._backupWritesPaused = false;
     this.lastBackupAt = null;
@@ -252,13 +253,14 @@ class Store extends EventEmitter {
     if (!backupSoon) this._backupLazy = true; // saved with the next backup / on shutdown
     if (backupSoon && this.backup && config.telegramBackup) {
       // Routine saves are coalesced: the first change arms one timer and later changes ride on it, so the
-      // pinned backup is uploaded at most once per BACKUP_COALESCE_MS (default 15 min, was 5 min until 2026-12-02 17:45 after the rate stayed at about 9 MB/h) instead of after every burst
-      // (about 60 uploads/h of ~180 KB was the largest outbound-bandwidth source, 2026-12-02 measurement).
-      // Forced saves (decisions, claims, shutdown) are unaffected and still flush immediately.
+      // pinned backup is uploaded at most once per BACKUP_COALESCE_MS (default 30 min: 15 min until 2026-12-12
+      // evening, when the Render meter showed the month heading for the 5 GB free cap; 5 min before 2026-12-02).
+      // Forced saves (decisions, claims, shutdown) still flush immediately, and a burst of them now shares one
+      // upload instead of one each.
       this._backupPending = true;
       if (!this._backupTimerArmed) {
         this._backupTimerArmed = true;
-        this._backupTimer = setTimeout(() => { this._backupTimerArmed = false; this.flushBackup(); }, Number(process.env.BACKUP_COALESCE_MS) || 900_000);
+        this._backupTimer = setTimeout(() => { this._backupTimerArmed = false; this.flushBackup(); }, Number(process.env.BACKUP_COALESCE_MS) || 1_800_000);
         this._backupTimer.unref?.();
       }
     }
@@ -271,19 +273,20 @@ class Store extends EventEmitter {
   async _flushBackup(force = false) {
     clearTimeout(this._backupTimer); this._backupTimerArmed = false;
     if (this._backupWritesPaused) return false;
-    if (this._backupFlight) {
-      // A save is already in flight with an older snapshot of the state. Queue behind it
-      // and re-run with the latest state: saves must land in snapshot order, otherwise a
-      // slow save can finish last and silently roll the pinned backup back.
-      this._backupPending = true;
+    // A save that arrives while a pass is in flight queues behind it. If the pass that covers it
+    // started after this call, its snapshot already holds this caller's change, so the burst
+    // shares one upload instead of paying one each. Saves still land in snapshot order, so a slow
+    // save cannot roll the pinned backup back, and anything still pending gets its own pass.
+    const arrivedFlights = this._flushCount;
+    while (this._backupFlight) {
       const queueAt=Date.now();
       try { await this._backupFlight; } catch { /* the in-flight pass logs its own failure */ }
       recordStage('backup.queue',Date.now()-queueAt);
-      if (!this._backupPending && !this._backupLazy) return true;
-      return this._flushBackup(force);
+      if (this._flushCount > arrivedFlights && !this._backupPending && !this._backupLazy) return true;
     }
     if (!this.backup || !(this._backupPending || (force && this._backupLazy && config.telegramBackup))) return false;
     this._backupPending = false; this._backupLazy = false;
+    this._flushCount += 1;
     const flight = (async () => {
       const serialAt=Date.now(); const json=JSON.stringify(this.state);recordStage('backup.serialize',Date.now()-serialAt);
       await this.backup.save(json, { force });
