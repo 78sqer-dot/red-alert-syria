@@ -361,7 +361,7 @@ const R = { busy: false, lastSpTry: 0, lastOffTry: 0, lastSanaTry: 0, spErr: '',
 // ⛽ Public fuel prices come only from official government decisions carried by SANA.
 async function refreshFuel(st, { force = false } = {}) {
   const now = Date.now();
-  if (!force && st.fuel?.official && now - (st.fuel.checked || 0) < 6 * H_MS) return;
+  if (!force && st.fuel?.official && now - (st.fuel.checked || 0) < 2 * H_MS) return;
   if (!force && now - R.lastSanaTry < 30 * 60_000) return;
   R.lastSanaTry = now;
   let sana = null;
@@ -396,9 +396,17 @@ export async function refreshPrices({ force = false, forceOfficial = false } = {
   R.busy = true;
   const st = pricesState();
   try {
-    // Purge legacy unofficial market, gold and electricity-tariff snapshots from persistent state.
-    if (st.sp || st.spAt) { delete st.sp; delete st.spAt; save(false); }
+    // Purge legacy gold and electricity-tariff snapshots from persistent state (market rates are kept: owner order
+    // 2026-12-12 asks for a daily dollar figure, so st.sp is refreshed below instead of deleted).
+    if (st.gold || st.tariffs) { delete st.gold; delete st.tariffs; save(false); }
     await refreshFuel(st, { force });
+    // Daily parallel-market rate with its own timestamp; on failure the previous snapshot ages out (marketPublic drops it
+    // after 30 h), so an old quote is never shown as today's.
+    try {
+      const sp = await fetchSpToday();
+      st.sp = sp; st.spAt = Date.now(); R.spErr = '';
+      save(false);
+    } catch (e) { R.spErr = e.message; console.warn('[prices] sp-today failed:', e.message); }
     const p = damascusParts();
     const currentOfficial = trustedOfficial(st.official);
     const haveToday = currentOfficial?.date === p.date;
@@ -636,7 +644,7 @@ export function startPrices(getApi) {
   R2.api = getApi;
   if (started) return;
   started = true;
-  setTimeout(() => refreshPrices().catch(() => {}), 20_000).unref();
+  setTimeout(() => refreshPrices({ force: true }).catch(() => {}), 20_000).unref();
   setInterval(() => refreshPrices().catch(() => {}), 10 * 60_000).unref();
   const c0 = pricesState().cfg; const p0 = damascusParts();
   if (!c0.last && p0.hm >= c0.time) { c0.last = p0.date; save(false); } // first boot after the time: start tomorrow
