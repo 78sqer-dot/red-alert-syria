@@ -631,6 +631,8 @@ export function startPrices(getApi) {
     if (!c.on || busy || !config.channel) return;
     const p = damascusParts();
     if (p.hm < c.time || c.last === p.date) return;
+    // A failed attempt must not consume the day: retry after 30 minutes, and tell the owner only once.
+    if (c.failedAt && Date.now() - c.failedAt < 30 * 60_000) return;
     const api = getApi();
     if (!api) return;
     // wait for today's Central Bank bulletin (published ~12:00-13:00 Damascus) instead of posting an older one; give up at 15:30
@@ -643,9 +645,12 @@ export function startPrices(getApi) {
       const r = await postBulletin(api);
       if (!r.ok) {
         console.warn(`[prices] ${p.date}: not posted — ${r.why}`);
-        await notifyOwners(api, `⚠️ <b>نشرة الأسعار لم تُنشر اليوم</b>\n\nالسبب: ${esc(r.why)}\nما نشرنا أرقام غير مؤكدة. تقدر تجرب لاحقاً من القائمة ← 💱 نشرة الأسعار ← «انشر الآن».`);
+        // give the day back so a later attempt can still publish it, and notify once per day
+        c.last = prevLast; c.failedAt = Date.now();
+        if (c.failedNotified !== p.date) { c.failedNotified = p.date; save(); await notifyOwners(api, `⚠️ <b>نشرة الأسعار لم تُنشر اليوم</b>\n\nالسبب: ${esc(r.why)}\nما نشرنا أرقام غير مؤكدة. سأعيد المحاولة كل نصف ساعة، وتقدر تنشرها بنفسك من القائمة ← 💱 نشرة الأسعار ← «انشر الآن».`); }
       } else {
         console.log(`[prices] ${p.date}: bulletin posted (official: ${r.official})`);
+        delete c.failedAt; delete c.failedNotified;
         if (!r.official) await notifyOwners(api, 'ℹ️ نُشرت النشرة ببيانات المحروقات الرسمية فقط؛ تعذّر التحقق من نشرة صرف حديثة للمصرف المركزي.');
       }
     } catch (e) {

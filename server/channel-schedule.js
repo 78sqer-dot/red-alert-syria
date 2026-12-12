@@ -431,7 +431,9 @@ export function createChannelSchedule({ store, getApi, channel, now = Date.now, 
         if (!text) {
           (s.days[c.date] ||= {})[slot.key] = { status: 'skipped-no-text', at: new Date(now()).toISOString(), slot: slot.key };
           await save().catch(() => {});
-          if (slot.kind === 'intake') await notify(`📅 خانة «${slot.labelAr}» (${slot.hour}:${String(slot.minute).padStart(2, '0')}) تُخطّيت اليوم: لا نص مضبوط.`).catch(() => {});
+          // Every slot that goes dark tells the owner once a day. The jobs and verse carriers used to skip in silence,
+          // which is how the verse slot sat dark every night without anyone noticing (2026-12-12).
+          await notify(`📅 خانة «${slot.labelAr}» (${slot.hour}:${String(slot.minute).padStart(2, '0')}) تُخطّيت اليوم: لا نص مضبوط.${slot.kind === 'verse' && !s.versesApproved ? ' قائمة الآيات بانتظار الاعتماد — فعّلها من قائمة المنشورات المجدولة لاعتمادها.' : ''}`).catch(() => {});
           log.warn('[schedule] skipped, no text', slot.key, c.date);
           continue;
         }
