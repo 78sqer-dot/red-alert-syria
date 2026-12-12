@@ -1,6 +1,7 @@
 import { mapLabelExpression } from './map-labels.js?v=1';
 // Map module — MapLibre GL with OpenFreeMap vector tiles, Esri imagery and AWS terrain.
 import { ALERT_TYPES, ZONE_KM, assassinationWeaponGlyph, shootingWeaponGlyph, alertEmoji, alertMarkerKind, typeOf, FLIGHT_DIRECTIONS, eventVisual } from '/shared/types.js?v=42';
+import { BADGE_PNG } from '/shared/badge-data.js?v=2';
 import { mapDroneCount, hasSecondaryDrone } from '/shared/map-drone-visuals.js?v=2';
 import { SVG } from './marker-svgs.js?v=19';
 import { EXTRA_SVG } from './target-svgs.js?v=24';
@@ -38,20 +39,7 @@ const STYLE_URL = { light: 'https://tiles.openfreemap.org/styles/liberty', dark:
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const DEM = 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png';
 export { typeIcon };
-// Category badges are the owner's approved art, served as one PNG per type (written byte-for-byte
-// from shared/badge-data.js by scripts/badges-to-files.mjs). A page therefore downloads only the
-// types it actually shows, each cached for 30 days, instead of the whole 272 KB embedded set.
-const BADGE_SRC = {
-  missile: '/img/badge/missile.png?v=2',
-  airstrike: '/img/badge/airstrike.png?v=2',
-  artillery: '/img/badge/artillery.png?v=2',
-  explosion: '/img/badge/explosion.png?v=2',
-  signal: '/img/badge/signal.png?v=2',
-  breaking: '/img/badge/breaking.png?v=2',
-  military: '/img/badge/military.png?v=2',
-  border: '/img/badge/border.png?v=2',
-};
-const badgeImg = (name, size) => BADGE_SRC[name] ? `<img class="mk-badge mk-badge-c" src="${BADGE_SRC[name]}" width="${size}" height="${size}" alt="" aria-hidden="true">` : '';
+const badgeImg = (name, size) => BADGE_PNG[name] ? `<img class="mk-badge mk-badge-c" src="data:image/png;base64,${BADGE_PNG[name]}" width="${size}" height="${size}" alt="" aria-hidden="true">` : '';
 const svgTag = (glyph, size, extra = '') => `<svg viewBox="0 0 512 512" width="${size}" height="${size}" ${extra} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${EXTRA_SVG[glyph] || SVG[glyph] || SVG.other}</svg>`;
 // White disc with a professional category-coloured glyph and edge.
 export function glyphDisc(type, size = 34, iconSize = 24, cls = 'sai', glyphOverride = null) {
