@@ -25,25 +25,34 @@ test('SANA fallback accepts only its explicit Central Bank bulletin post with an
   assert.equal(posts[0].ts, Date.parse('2026-11-03T10:15:12+00:00'));
 });
 
-test('stale official fuel prices remain identified but are not printed as current prices', () => {
+test('fuel prices are printed with their decision date while the confirmation is fresh, and withheld when it is not', () => {
   const now = Date.parse('2026-10-31T00:00:00+03:00');
-  const st = {
+  const fuel = (checked) => ({
     fuel: {
       official: true,
       since: '2026-09-13',
-      checked: Date.parse('2026-10-30T00:00:00+03:00'),
-      srcs: ['SANA'],
-      url: 'https://sana.sy/economy/example',
+      checked,
+      srcs: ['SYPNow — نقل قرار وزارة الطاقة'],
+      url: 'https://sypnow.com/ar/fuel',
       items: {
         benzin: { price: 175, name: 'بنزين أوكتان 90', unit: 'لتر' },
         diesel: { price: 175, name: 'مازوت', unit: 'لتر' },
         gas: { price: 14000, name: 'غاز منزلي', unit: 'أسطوانة' },
       },
     },
-  };
-  const image = pricesSvg(st, now);
-  const caption = pricesCaption(st, now);
-  assert.doesNotMatch(image, /بنزين أوكتان 90|14000/);
-  assert.doesNotMatch(caption, /بنزين أوكتان 90|14000/);
-  assert.match(caption, /آخر قرار رسمي للمحروقات/);
+  });
+  // A tariff does not expire: with a confirmation from yesterday the prices are shown, and the decision date is printed.
+  const fresh = fuel(Date.parse('2026-10-30T00:00:00+03:00'));
+  const image = pricesSvg(fresh, now);
+  const caption = pricesCaption(fresh, now);
+  assert.match(image, /بنزين 90/);
+  assert.match(image, /تاريخ التسعيرة/);
+  assert.match(caption, /بنزين 90/);
+  // With no confirmation for more than 24 hours the values are withheld and the caption names the last decision date.
+  const stale = fuel(Date.parse('2026-10-29T00:00:00+03:00'));
+  const staleImage = pricesSvg(stale, now);
+  const staleCaption = pricesCaption(stale, now);
+  assert.doesNotMatch(staleImage, /بنزين أوكتان 90|14000/);
+  assert.doesNotMatch(staleCaption, /بنزين أوكتان 90|14000/);
+  assert.match(staleCaption, /آخر قرار رسمي للمحروقات/);
 });

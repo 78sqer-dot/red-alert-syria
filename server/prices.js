@@ -10,7 +10,7 @@ import { config, DEFAULT_PUBLIC_URL } from './config.js';
 import { store } from './store.js';
 import { damascusParts } from './stats-image.js';
 import { svgToPng, channelBadge, badgeWidth } from './alert-image.js';
-import { fetchSanaFuel, mergeFuel, fuelView, STALE_H } from './fuel.js';
+import { fetchSanaFuel, fetchSypNow, mergeFuel, fuelView, STALE_H } from './fuel.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -366,9 +366,13 @@ async function refreshFuel(st, { force = false } = {}) {
   R.lastSanaTry = now;
   let sana = null;
   try { sana = await fetchSanaFuel(); R.sanaErr = ''; } catch (e) { R.sanaErr = e.message; console.warn('[prices] SANA fuel feed failed:', e.message); }
-  if (!sana) return;
+  // SANA stopped carrying fuel decisions after 21 Sep 2026; SYPNow republishes the Ministry of Energy tariff with its
+  // decision date, so it is read on every refresh and a newer dated decision outranks the stored one (owner order 2026-12-12).
+  let sypnow = null;
+  try { sypnow = await fetchSypNow(); R.sypErr = ''; } catch (e) { R.sypErr = e.message; console.warn('[prices] SYPNow fuel page failed:', e.message); }
+  if (!sana && !sypnow) return;
   const f = (st.fuel ||= {});
-  const { changed } = mergeFuel(f, [sana], now);
+  const { changed } = mergeFuel(f, [sana, sypnow].filter(Boolean), now);
   save(false);
   const api = typeof R2.api === 'function' ? R2.api() : R2.api;
   if (!api) return;
@@ -438,12 +442,23 @@ export function publicPrices() {
   const official = trustedOfficial(st.official);
   const fuel = fuelPublic(st);
   const hasFuel = fuel.official && Object.keys(fuel.items || {}).length > 0;
-  if (!official?.usd && !hasFuel) return { ok: false };
+  const market = marketPublic(st);
+  if (!official?.usd && !hasFuel && !market) return { ok: false };
   return {
     ok: true, unit: 'new_syp', oldFactor: 100,
+    market,
     official: official ? { source: official.source, date: official.date, checkedAt: official.checkedAt, bulletinNo: official.bulletinNo, url: official.url, usd: official.usd, eur: official.eur, try: official.try } : null,
     fuel,
   };
+}
+/** Parallel-market rates (sp-today) as a daily figure with its own timestamp; dropped entirely when older than 30 h. */
+function marketPublic(st, now = Date.now()) {
+  const sp = st?.sp;
+  if (!sp?.usd?.buy) return null;
+  const at = sp.usd.at || st.spAt || null;
+  const atMs = at ? Date.parse(at) : NaN;
+  if (!Number.isFinite(atMs) || now - atMs > 30 * H_MS) return null;
+  return { source: 'sp-today.com', url: 'https://sp-today.com/', at, usd: sp.usd, eur: sp.eur || null, try: sp.try || null };
 }
 
 // ---------------------------------------------------------------- image

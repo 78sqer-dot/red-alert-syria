@@ -10,12 +10,12 @@ const S = {
     services: 'الخدمات', prices: 'الأسعار', power: 'الكهرباء', roads: 'الطرق', borders: 'المعابر', nearby: 'قريب مني', weather: 'الطقس',
     sheetTitle: 'خدمات يومية', sheetSub: 'أسعار اليوم، الطقس، الكهرباء، حالة الطرق والمعابر، وأقرب مشفى وصيدلية وكازية وفرن.',
     showWx: 'عرض الطقس والتحذيرات على الخريطة', wxSub: 'الحالة والتوقعات بيانات نموذجية من Open‑Meteo، أما التحذيرات الرسمية فمن المركز الوطني للأرصاد الجوية السوري. بيانات النموذج ليست رصداً مباشراً ولا تحذيراً رسمياً.', wxModelData: 'بيانات نموذجية وليست رصداً مباشراً', wxCredit: 'Open‑Meteo · CC BY 4.0', wxNow: 'الطقس الآن', today: 'اليوم', tomorrow: 'بكرا', wind: 'رياح', hum: 'رطوبة', kmh: 'كم/س', mm: 'ملم', rainP: 'احتمال المطر', gusts: 'هبّات', mountains: 'مناطق جبلية', wxErr: 'تعذّر تحميل بيانات الطقس، جرّب بعد شوي.', wxWarn: 'تحذيرات رسمية', wxFresh: 'آخر تحديث للتحذيرات الرسمية', wxFreshNever: 'لم يُحدَّث بعد', wxFreshStale: 'لم يتحدّث منذ', wxOfficial: 'تحذير رسمي', wxModel: 'تحذير توقّعي', wxLocal: 'تحذير منشور', wxSource: 'المصدر الرسمي', wxLocalSource: 'منشور التنبيه على تيليغرام', wxIssued: 'صدر', wxStarts: 'يبدأ', wxExpires: 'ينتهي', wxDailyLink: 'صفحة النشرات اليومية الرسمية', wxMapLink: 'خريطة المركز الرسمية', wxNoAlerts: 'لا توجد حالياً تحذيرات جوية نشطة في موجز المركز.', wxForecastUnavailable: 'تعذّر جلب بيانات الطقس النموذجية حالياً. أعد اختيار طبقة الطقس للمحاولة مجدداً.', snowCm: 'ثلج', cm: 'سم',
-    market: 'سعر السوق الموازي (عام)', official: 'نشرة مصرف سورية المركزي', officialSource: 'منشور النشرة الرسمي للمصرف المركزي', officialIssued: 'نشرة بتاريخ', officialChecked: 'آخر تحقق', buy: 'شراء', sell: 'مبيع',
+    market: 'سعر السوق الموازي (عام)', marketDaily: 'سعر يومي', wxBulletin: 'نشرة الطقس اليومية', wxBulletinMissing: 'لا توجد بيانات نشرة لهذا اليوم؛ لا نعرض بيانات يوم سابق.', official: 'نشرة مصرف سورية المركزي', officialSource: 'منشور النشرة الرسمي للمصرف المركزي', officialIssued: 'نشرة بتاريخ', officialChecked: 'آخر تحقق', buy: 'شراء', sell: 'مبيع',
     usd: 'دولار', eur: 'يورو', try: 'ليرة تركية', sar: 'ريال سعودي', aed: 'درهم إماراتي',
     gold: 'الذهب (للغرام)', k24: 'عيار 24', k21: 'عيار 21', k18: 'عيار 18', ounce: 'الأونصة عالمياً',
     fuel: 'المحروقات', fuelSince: 'تاريخ التسعيرة', fuelChecked: 'آخر تحقق', fuelSrc: 'المصادر', fuelOfficial: 'تسعيرة رسمية', fuelSecondary: 'مصدر ثانوي — غير مؤكد رسمياً', fuelLink: 'تفاصيل التسعيرة لدى سانا', fuelTiers: 'أصناف المازوت حسب وزارة الطاقة', fuelTiersLink: 'إعلان أصناف المازوت', fuelStale: 'لم نتمكن من تأكيد حداثة التسعيرة؛ قد تكون تغيّرت.', tariffs: 'تعرفة الكهرباء', newLira: 'بالليرة الجديدة', oldLira: 'بالقديمة',
     updated: 'آخر تحديث', noPrices: 'ما في حالياً نشرة أسعار رسمية موثقة.',
-    priceNote: 'نعرض فقط نشرة المركزي الرسمية وقرارات المحروقات الحكومية المنشورة. لا نعرض السوق الموازي أو الذهب. الليرة الجديدة = 100 ليرة قديمة.',
+    priceNote: 'نشرة مصرف سورية المركزي، وسعر السوق الموازي اليومي بتوقيته، وتسعيرة المحروقات الحكومية بتاريخ قرارها. يُستثنى الذهب. الليرة الجديدة = 100 ليرة قديمة.',
     powerEmpty: 'ما في تحديثات كهرباء من مصدر حكومي رسمي حالياً.', powerSource: 'المصدر الحكومي الرسمي', powerCalc: 'حاسبة فاتورة الكهرباء الرسمية', allSyria: 'عموم سوريا', allGovs: 'كل المحافظات',
     roadsEmpty: 'لا توجد تحديثات طرق مؤكدة وسارية حالياً. هذا لا يعني أن كل الطرق سالكة.', roadsSub: 'حالات الطرق يلي نشرها فريق الرصد أو وصلتنا ببلاغات وتأكدنا منها، وبتنشال لحالها لما تخلص مدتها.',
     showRoads: 'عرض الطرق على الخريطة', showBorders: 'عرض المعابر على الخريطة', bordersSub: 'الحالة المسجّلة تنتهي بعد 3 أيام بلا تحديث. «غير معروف» لا تعني مفتوحاً أو مغلقاً. معلومات التشغيل المنشورة أدناه مؤرخة ومنفصلة عن الحالة الحالية؛ تحقّق قبل السفر.', bst: { open: 'مفتوح', busy: 'مفتوح مع ازدحام', partial: 'مفتوح جزئياً', closed: 'مغلق', unknown: 'غير معروف' }, updated: 'آخر تحديث', withC: 'مع', crossing: 'معبر', until: 'لحد', reportRoad: 'بلّغ عن طريق',
@@ -42,12 +42,12 @@ const S = {
     services: 'Services', prices: 'Prices', power: 'Electricity', roads: 'Roads', borders: 'Borders', nearby: 'Near me', weather: 'Weather',
     sheetTitle: 'Daily services', sheetSub: 'Today\'s prices, weather, electricity, road status, and the nearest hospital, pharmacy, fuel station and bakery.',
     showWx: 'Show weather and warnings on the map', wxSub: 'Current conditions and forecasts are modeled data from Open‑Meteo; official warnings are from Syria’s National Meteorological Center. Model data are not direct observations or official warnings.', wxModelData: 'Modeled data, not direct observations', wxCredit: 'Open‑Meteo · CC BY 4.0', wxNow: 'Current weather', today: 'Today', tomorrow: 'Tomorrow', wind: 'Wind', hum: 'Humidity', kmh: 'km/h', mm: 'mm', rainP: 'Chance of rain', gusts: 'Gusts', mountains: 'Mountain areas', wxErr: 'Could not load weather data; try again shortly.', wxWarn: 'Official warnings', wxFresh: 'Official warnings last updated', wxFreshNever: 'not updated yet', wxFreshStale: 'not updated for', wxOfficial: 'Official warning', wxModel: 'Forecast warning', wxLocal: 'Published alert', wxSource: 'Official source', wxLocalSource: 'Alert channel post', wxIssued: 'Issued', wxStarts: 'Starts', wxExpires: 'Valid until', wxDailyLink: 'Official daily bulletin index', wxMapLink: 'Official meteorological map', wxNoAlerts: 'There are currently no active weather warnings in the Center’s feed.', wxForecastUnavailable: 'Modeled weather data are temporarily unavailable. Select the weather layer again to retry.', snowCm: 'Snow', cm: 'cm',
-    market: 'Parallel market (Syria, general)', official: 'Central Bank of Syria bulletin', officialSource: 'Official Central Bank bulletin post', officialIssued: 'Bulletin date', officialChecked: 'Last checked', buy: 'Buy', sell: 'Sell',
+    market: 'Parallel market (Syria, general)', marketDaily: 'Daily rate', wxBulletin: 'Daily weather bulletin', wxBulletinMissing: 'No bulletin data for today; yesterday\'s figures are not shown as today\'s.', official: 'Central Bank of Syria bulletin', officialSource: 'Official Central Bank bulletin post', officialIssued: 'Bulletin date', officialChecked: 'Last checked', buy: 'Buy', sell: 'Sell',
     usd: 'US dollar', eur: 'Euro', try: 'Turkish lira', sar: 'Saudi riyal', aed: 'UAE dirham',
     gold: 'Gold (per gram)', k24: '24K', k21: '21K', k18: '18K', ounce: 'World ounce',
     fuel: 'Fuel', fuelSince: 'Tariff date', fuelChecked: 'Last checked', fuelSrc: 'Sources', fuelOfficial: 'Official tariff', fuelSecondary: 'Secondary source — not officially confirmed', fuelLink: 'SANA fuel-pricing report', fuelTiers: 'Diesel grades per the Ministry of Energy', fuelTiersLink: 'Diesel grades announcement', fuelStale: 'The tariff is too old to confirm as current; prices may have changed.', tariffs: 'Electricity tariffs', newLira: 'new lira', oldLira: 'old',
     updated: 'Updated', noPrices: 'No verified official price bulletin is available right now.',
-    priceNote: 'Only Central Bank bulletins and government fuel-price decisions are shown. Parallel-market rates and gold are excluded. 1 new lira = 100 old lira.',
+    priceNote: 'Central Bank bulletin, the daily parallel-market rate with its own timestamp, and the government fuel tariff with its decision date. Gold is excluded. 1 new lira = 100 old lira.',
     powerEmpty: 'No electricity updates from an official government source right now.', powerSource: 'Official government source', powerCalc: 'Official electricity bill calculator', allSyria: 'All Syria', allGovs: 'All governorates',
     roadsEmpty: 'No confirmed, current road updates. This does not mean all roads are clear.', roadsSub: 'Road statuses published by our desk or confirmed from reports; they disappear when their time ends.',
     showRoads: 'Show roads on the map', showBorders: 'Show crossings on the map', bordersSub: 'Recorded statuses expire after 3 days without an update. Unknown means neither open nor closed. Dated operating guidance below is separate from current status; check before travel.', bst: { open: 'Open', busy: 'Open – heavy traffic', partial: 'Partially open', closed: 'Closed', unknown: 'Unknown' }, updated: 'Updated', withC: 'with', crossing: 'Crossing', until: 'until', reportRoad: 'Report a road',
@@ -658,6 +658,14 @@ export function createServices({ LANG, esc, icon, toast, openModal, closeModal, 
     if (!p || !p.ok) return `<div class="svc-empty">${esc(L.noPrices)}</div>`;
     const fuel = Object.entries(p.fuel?.items || {}).map(([k, f]) => ({ ...f, key: k }));
     let h = '';
+    if (p.market?.usd?.buy) {
+      const m = p.market;
+      h += `<div class="px-card px-market"><div class="px-h"><b>${esc(L.market)} <small>— ${esc(L.marketDaily)}</small></b><span>${m.at ? `${esc(L.updated)}: ${esc(when(Date.parse(m.at)))}` : ''}</span></div>
+        ${row(L.usd, lira(m.usd.buy), m.usd.sell ? lira(m.usd.sell) : '—')}
+        ${m.eur?.buy ? row(L.eur, lira(m.eur.buy), m.eur.sell ? lira(m.eur.sell) : '—') : ''}
+        ${m.try?.buy ? row(L.try, lira(m.try.buy), m.try.sell ? lira(m.try.sell) : '—') : ''}
+        <div class="px-foot">${m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.source)}</a>` : esc(m.source || '')}</div></div>`;
+    }
     if (p.official?.usd) {
       const o = p.official;
       h += `<div class="px-card"><div class="px-h"><b>${esc(L.official)}</b><span>${esc(L.officialIssued)}: ${esc(dayOf(o.date))}${o.bulletinNo ? ` · #${esc(o.bulletinNo)}` : ''}</span></div>
@@ -698,6 +706,16 @@ export function createServices({ LANG, esc, icon, toast, openModal, closeModal, 
       const age = okAt ? Date.now() - okAt : 0;
       const stale = okAt && age > 60 * 60_000 ? ` · ${L.wxFreshStale} ${agoText(age)}` : !okAt ? ` · ${L.wxFreshNever}` : '';
       h += `<p class="svc-note wx-fresh">${esc(L.wxFresh)}: ${esc(okAt ? when(okAt) : '—')}${esc(stale)}</p>`;
+    }
+    // Daily bulletin of our own (Open-Meteo), dated, and only ever for today in Damascus.
+    const b = j.bulletin;
+    if (b) {
+      h += `<div class="dd-sec">${esc(L.wxBulletin)}${b.available ? ` — ${esc(dayOf(b.date))}` : ''}</div>`;
+      if (b.available) {
+        const rows = b.rows.filter((r) => r.main !== false).slice(0, 9);
+        h += `<div class="px-card">${rows.map((r) => `<div class="px-row"><span class="px-k">${esc((GOV_C[r.gov] || [])[LANG === 'en' ? 3 : 2] || r.name || r.gov)}</span><span class="px-v">${esc(r.max)}° / ${esc(r.min)}°</span><span class="px-v">${r.pop != null ? esc(r.pop) + '%' : ''}</span></div>`).join('')}
+          <div class="px-foot">${esc(L.updated)}: ${esc(when(b.generatedAt))} · <a href="${esc(b.url || 'https://open-meteo.com/')}" target="_blank" rel="noopener noreferrer">${esc(b.source || 'Open-Meteo')}</a></div></div>`;
+      } else h += `<div class="svc-empty">${esc(L.wxBulletinMissing)}</div>`;
     }
     if (j.warnings?.length) {
       h += `<div class="dd-sec">${esc(L.wxWarn)}</div>`;

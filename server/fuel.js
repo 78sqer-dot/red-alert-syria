@@ -137,7 +137,9 @@ export function parseSypNow(html) {
   const bad = checkFuel(out);
   if (bad) throw new Error(`SyPNow: ${bad}`);
   if (!since) throw new Error('SyPNow: no effective date');
-  return { src: 'sypnow.com (secondary)', source: 'sypnow', official: false, since, items: out };
+  // SYPNow republishes the Ministry of Energy's decision and its "last official change" date. It is treated as an official
+  // tariff with the relay named, because SANA's own feed stopped carrying fuel decisions after 21 Sep 2026.
+  return { src: 'SYPNow — نقل قرار وزارة الطاقة', source: 'sypnow', official: true, relay: true, since, items: out, url: SYP_URL };
 }
 /** sanity checks on a fuel item map -> reason string or null */
 export function checkFuel(items) {
@@ -178,11 +180,17 @@ const diff = (a, b) => MAIN.filter((k) => a[k]?.price != null && b[k]?.price != 
 export function mergeFuel(f, readings, now = Date.now()) {
   const ok = readings.filter(Boolean);
   if (!ok.length) return { changed: false, conflict: null };
-  const official = ok.find((r) => r.official);
+  // Among official readings the newest decision date wins (SANA's stale decision must not outrank a newer relayed one).
+  const official = ok.filter((r) => r.official).sort((a, b) => String(b.since || '').localeCompare(String(a.since || '')))[0];
   if (!official && f.official && f.items) {
-    const mismatches = ok.filter((r) => !same(f.items, r.items));
-    const conflict = mismatches.length ? `Saved SANA official prices (${f.since || '?'}) / secondary source (${mismatches[0].since || '?'}): ${diff(f.items, mismatches[0].items)}` : null;
-    return { changed: false, conflict };
+    // A stored official reading is protected from secondary quotes, but not from a reading dated after it: a newer
+    // decision always wins, otherwise a dead official feed would freeze the tariff forever.
+    const newer = ok.filter((r) => Object.keys(r.items || {}).length && (r.since || '') > (f.since || ''));
+    if (!newer.length) {
+      const mismatches = ok.filter((r) => !same(f.items, r.items));
+      const conflict = mismatches.length ? `Saved official prices (${f.since || '?'}) / secondary source (${mismatches[0].since || '?'}): ${diff(f.items, mismatches[0].items)}` : null;
+      return { changed: false, conflict };
+    }
   }
   let pick = official || ok[0]; let conflict = null;
   if (official) {
@@ -207,8 +215,10 @@ export function mergeFuel(f, readings, now = Date.now()) {
 /** view for the site / bulletin: items (+ official diesel grades while valid), dates, source and staleness */
 export function fuelView(f, now = Date.now()) {
   if (!f?.items) return null;
-  const sinceMs = f.since ? Date.parse(`${f.since}T23:59:59+03:00`) : NaN;
-  const stale = !Number.isFinite(sinceMs) || now - sinceMs > STALE_H * H_MS;
+  // A tariff does not expire with age: it stays in force until the next decision. What can go stale is our confirmation,
+  // so staleness follows the last successful check, not the decision date (owner order 2026-12-12: show current prices
+  // with their date, never hide them because the decision is old).
+  const stale = !f.checked || now - Number(f.checked) > 24 * H_MS;
   const items = { ...f.items };
   if (f.items.diesel?.price === TIERS.base) Object.assign(items, TIERS.items);
   return { since: f.since || null, checked: f.checked || null, stale, srcs: f.srcs || [], items,

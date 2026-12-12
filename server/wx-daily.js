@@ -326,6 +326,23 @@ export async function allWeatherWarnings({ waitMs = 0 } = {}) {
   }
   return out;
 }
+// A daily bulletin of our own: the model's day-0 row, but only while that row really is today in Damascus. If the model
+// data is for another day the bulletin reports itself unavailable instead of showing an old date as today's weather.
+function damascusToday() {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: config.timezone || 'Asia/Damascus', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+  catch { return new Date().toISOString().slice(0, 10); }
+}
+function buildBulletin(points, now = Date.now()) {
+  const today = damascusToday();
+  const rows = [];
+  for (const p of points) {
+    const d = (p.days || [])[0];
+    if (!d || d.day !== today) continue;
+    rows.push({ gov: p.gov, name: p.name, id: p.id, main: !!p.main, max: d.max, min: d.min, rain: d.rain, pop: d.pop, code: d.code, k: d.k });
+  }
+  const modelDate = points.find((p) => p.days?.[0])?.days?.[0]?.day || null;
+  return { available: rows.length > 0, date: today, modelDate, generatedAt: now, source: OPEN_METEO.name, url: OPEN_METEO.url, licenceUrl: OPEN_METEO.licenceUrl, rows };
+}
 export async function publicWeather() {
   const [warnings, official, modelPoints] = await Promise.all([
     officialWeatherWarnings({ waitMs: 2_000 }),
@@ -346,6 +363,7 @@ export async function publicWeather() {
     },
     official: { ...official, availability:(await officialWeatherMeta()).availability, warningSource: 'المركز الوطني للأرصاد الجوية / وزارة الطوارئ وإدارة الكوارث', mapUrl: 'https://climweb.med.gov.sy/mapviewer' },
     warnings: warnings.filter((w) => w.official),
+    bulletin: buildBulletin(points),
     points,
   };
 }
