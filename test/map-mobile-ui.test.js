@@ -81,13 +81,13 @@ test('alert details stay centered on the map and their popup tip points to the e
   assert.match(css, /\.pp-alert-popup \.pp, \.pp-group-popup \.alert-group-chooser \{[^}]*animation: popupEmergesFromEvent/);
   assert.match(css, /\.maplibregl-popup\.pp-alert-popup \.maplibregl-popup-tip, \.maplibregl-popup\.pp-group-popup \.maplibregl-popup-tip \{[^}]*drop-shadow/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^}]*animation: none !important/);
-  assert.match(app, /from '\.\/map\.js\?v=97'/);
+  assert.match(app, /from '\.\/map\.js\?v=98'/);
   assert.match(html, /app\.css\?v=116/);
-  assert.match(html, /app\.js\?v=131/);
+  assert.match(html, /app\.js\?v=132/);
 });
 
 test('changed type and icon modules use fresh cache keys', () => {
-  assert.match(app, /from '\.\/services\.js\?v=41'/);
+  assert.match(app, /from '\.\/services\.js\?v=42'/);
   assert.match(app, /from '\.\/icons\.js\?v=7'/);
   assert.match(app, /from '\.\/i18n\.js\?v=10'/);
   assert.match(app, /from '\/shared\/types\.js\?v=42'/);

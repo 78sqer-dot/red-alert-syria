@@ -655,7 +655,9 @@ export function createServices({ LANG, esc, icon, toast, openModal, closeModal, 
   const unitOf = (x) => (x.unit && !String(x.name).includes(x.unit) ? ` <small>/ ${esc(unitTxt(x.unit))}</small>` : '');
   function pricesHtml() {
     const p = st.prices;
-    if (!p || !p.ok) return `<div class="svc-empty">${esc(L.noPrices)}</div>`;
+    // not fetched yet is not the same statement as "no verified bulletin": say loading until the payload lands
+    if (!p) return `<div class="svc-empty">${esc(L.loading)}</div>`;
+    if (!p.ok) return `<div class="svc-empty">${esc(L.noPrices)}</div>`;
     const fuel = Object.entries(p.fuel?.items || {}).map(([k, f]) => ({ ...f, key: k }));
     let h = '';
     if (p.market?.usd?.buy) {
