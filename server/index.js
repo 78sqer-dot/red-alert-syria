@@ -19,6 +19,7 @@ import { FAJR_REMINDER_TEXT } from './fajr-reminder-text.js';
 import { createChannelSchedule, seedFeatureText20261130Once, seedMapIntroText20261201Once, seedVerse20261201Once, seedVerse20261202Once, seedPromoTexts20261202Once, seedPromoTexts20261203Once, seedPromoTexts20261204Once, seedVerse20261204Once, seedVerse20261205Once, seedPromoTexts20261205Once, seedPromoTexts20261206Once, seedPromoTexts20261207Once, seedPromoTexts20261208Once, seedPromoTexts20261209Once, seedPromoTexts20261211Once, rearmPromo20261211FeaturesOnce, expireStalePending, scheduleState, damascusClock, approveVerseListOnce } from './channel-schedule.js';
 import { migrateSiteHostOnce } from './migrate-site-host.js';
 import { transferCounters } from './transfer-counters.js';
+import { channelFetchStats } from './news-sources.js';
 import { backupTransfer } from './backup-codec.js';
 import { startTranslations } from './translate.js';
 import express from 'express';
@@ -166,7 +167,22 @@ const scheduleView = () => {
     return out;
   } catch (e) { return { err: String(e.message || e) }; }
 };
-app.get('/api/health', (req, res) => res.json({ ok: true, uptime: Math.round(process.uptime()), active: store.activeAlerts().length, clients: clients.size, fixes1208: store.state.maint?.['fix-results-1208']?.r || null, botClean1208: store.state.maint?.['bot-clean-1208'] || null, armyPlace2000: store.state.maint?.['army-channel-place-2000'] || store.state.maint?.['army-channel-place-2000-diag'] || null, sched: scheduleView() }));
+// Aggregate-only bandwidth counters, readable without the Render dashboard: the same numbers the [transfer-snapshot] and
+// [fetch-tally] log lines carry, plus pages actually downloaded per news source. No identifiers, no credentials.
+const bandwidthView = () => {
+  try {
+    const mb = (n) => Math.round((n || 0) / 1048576 * 10) / 10;
+    const s = transferCounters.snapshot();
+    const http = Object.fromEntries(Object.entries(s.http.byCategory).filter(([, v]) => v.requests).map(([k, v]) => [k, [v.requests, mb(v.bodyBytes)]]));
+    return {
+      since: s.since, httpMB: mb(s.http.bodyBytes), http,
+      tgMB: mb(s.telegram.knownFileBytes + s.telegram.estimatedNonFileJsonBytes),
+      backup: { saves: backupTransfer.saves, upMB: mb(backupTransfer.uploadedBytes), lastKB: Math.round((backupTransfer.lastUploadedBytes || 0) / 1024), skipped: backupTransfer.skippedIdenticalSaves },
+      pages: channelFetchStats().slice(0, 15),
+    };
+  } catch { return null; }
+};
+app.get('/api/health', (req, res) => res.json({ ok: true, uptime: Math.round(process.uptime()), active: store.activeAlerts().length, clients: clients.size, fixes1208: store.state.maint?.['fix-results-1208']?.r || null, botClean1208: store.state.maint?.['bot-clean-1208'] || null, armyPlace2000: store.state.maint?.['army-channel-place-2000'] || store.state.maint?.['army-channel-place-2000-diag'] || null, sched: scheduleView(), bw: bandwidthView() }));
 
 app.get('/api/alerts', apiLimiter, (req, res) => {
   const includeInactive = req.query.include === 'inactive' || req.query.all === '1';
@@ -903,7 +919,7 @@ async function start() {
   if (config.keepAlive && config.publicUrl) {
     const ping = () => fetch(`${config.publicUrl}/api/health?src=self&t=${Date.now()}`, { signal: AbortSignal.timeout(30_000) })
       .catch((e) => console.error('[keep-alive] self-ping failed', e.message));
-    setInterval(ping, 4 * 60_000).unref();
+    setInterval(ping, 10 * 60_000).unref();
     setTimeout(ping, 30_000).unref();
   }
 }

@@ -98,7 +98,19 @@ export function parseChannelPage(html, u) {
   return { title, posts };
 }
 
-export async function fetchChannel(u, { timeoutMs = 15_000, fetchImpl = fetch, afterId = null, maxPages = 24 } = {}) {
+// Telegram's public preview carries no ETag and no Last-Modified, so a conditional request can never answer 304 and every
+// poll pays for the whole page. The only way not to pay twice for the same bytes is to share the page between pollers
+// (news, jobs and army each read some of the same channels). A page read within this window is reused; a caller that
+// needs the newest copy passes { fresh: true }.
+const PAGE_TTL_MS = 45_000;
+const pageCache = new Map(); // `${channel}|${before}` -> { at, html }
+const fetchStats = new Map(); // channel -> { n, kb, at } network pages actually downloaded
+export function channelFetchStats() {
+  return [...fetchStats].map(([u, v]) => [u, v.n, v.kb, v.at]).sort((a, b) => b[2] - a[2]);
+}
+export function resetChannelFetchStats() { fetchStats.clear(); pageCache.clear(); }
+
+export async function fetchChannel(u, { timeoutMs = 15_000, fetchImpl = fetch, afterId = null, maxPages = 24, fresh = false } = {}) {
   const base = `https://t.me/s/${encodeURIComponent(u)}`;
   const posts = new Map();
   let title = '';
@@ -106,17 +118,36 @@ export async function fetchChannel(u, { timeoutMs = 15_000, fetchImpl = fetch, a
   let oldest = Infinity;
   let pages = 0;
   let complete = true;
+  const live = fetchImpl === fetch;
   while (pages < (afterId == null ? 1 : maxPages)) {
     const url = before == null ? base : `${base}?before=${before}`;
-    const res = await fetchImpl(url, {
-      headers: { 'User-Agent': UA, 'Accept-Language': 'ar,en;q=0.8', Accept: 'text/html' },
-      redirect: 'manual',
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    // a private / unknown username redirects to t.me/<u> (no preview)
-    if (res.status >= 300 && res.status < 400) { const e = new Error('no public preview'); e.code = 'nopreview'; throw e; }
-    if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.code = 'http'; throw e; }
-    const html = await res.text();
+    const cacheKey = `${String(u).toLowerCase()}|${before ?? ''}`;
+    let html = null;
+    if (live && !fresh) {
+      const hit = pageCache.get(cacheKey);
+      if (hit && Date.now() - hit.at < PAGE_TTL_MS) html = hit.html;
+    }
+    if (html == null) {
+      const res = await fetchImpl(url, {
+        headers: { 'User-Agent': UA, 'Accept-Language': 'ar,en;q=0.8', Accept: 'text/html' },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      // a private / unknown username redirects to t.me/<u> (no preview)
+      if (res.status >= 300 && res.status < 400) { const e = new Error('no public preview'); e.code = 'nopreview'; throw e; }
+      if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.code = 'http'; throw e; }
+      html = await res.text();
+      if (live) {
+        const declared = Number(res.headers.get('content-length')) || 0;
+        const bytes = declared || Buffer.byteLength(html);
+        const k = String(u).toLowerCase();
+        const st = fetchStats.get(k) || { n: 0, kb: 0, at: 0 };
+        st.n++; st.kb += Math.round(bytes / 1024); st.at = Date.now();
+        fetchStats.set(k, st);
+        pageCache.set(cacheKey, { at: Date.now(), html });
+        if (pageCache.size > 400) { const cut = Date.now() - PAGE_TTL_MS; for (const [key, v] of pageCache) if (v.at < cut) pageCache.delete(key); }
+      }
+    }
     const page = parseChannelPage(html, u);
     title ||= page.title;
     if (!page.posts.length && pages === 0 && !/tgme_channel_info/.test(html)) { const e = new Error('no public preview'); e.code = 'nopreview'; throw e; }

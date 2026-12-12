@@ -2362,11 +2362,23 @@ export function checkpointSourcePosts(n, src, posts) {
 // 3 minutes instead of every minute. Road/crossing feeds and every other source keep the 60 s cadence.
 export const SLOW_FEEDS = new Set(['enabbaladi', 'qasiounar1', 'abomosaabsharkea', 'syriancoast24', 'sweidagov1']);
 export const SLOW_FEED_GAP_MS = 175_000;
-export function dueForPoll(u, now, lastAt) {
+// Owner-approved bandwidth backoff (2026-12-12): a source that has not posted for two hours is read every 3 minutes instead
+// of every minute, and returns to 60 s on its first new post. A source that posted within the last 30 minutes, a road feed,
+// and a source with no known post time all keep the 60 s cadence, so breaking-news pickup is unchanged.
+export const QUIET_GAP_MS = 180_000;
+export const ACTIVE_WINDOW_MS = 30 * 60_000;
+export function dueForPoll(u, now, lastAt, lastPostAt = {}) {
   const k = String(u || '').toLowerCase();
-  return !SLOW_FEEDS.has(k) || !lastAt[k] || now - lastAt[k] >= SLOW_FEED_GAP_MS;
+  const polled = lastAt[k];
+  if (!polled) return true;
+  const lastPost = Number(lastPostAt[k]) || 0;
+  const quiet = lastPost > 0 && now - lastPost >= 2 * 3600_000;
+  const gap = quiet ? Math.max(QUIET_GAP_MS, SLOW_FEEDS.has(k) ? SLOW_FEED_GAP_MS : 60_000)
+    : (SLOW_FEEDS.has(k) ? SLOW_FEED_GAP_MS : 60_000);
+  return now - polled >= gap;
 }
-const slowFeedLast = {};
+const pollLastAt = {};
+const lastPostAt = {};
 async function pollOnce() {
   if (!recoveryReady()) return;
   const n = newsState();
@@ -2376,11 +2388,13 @@ async function pollOnce() {
   const fresh = [];
   for (const src of n.sources.filter((s) => s.on)) {
     if (R.stopped) return;
-    if (!dueForPoll(src.u, Date.now(), slowFeedLast)) continue;
-    if (SLOW_FEEDS.has(String(src.u).toLowerCase())) slowFeedLast[String(src.u).toLowerCase()] = Date.now();
+    if (!dueForPoll(src.u, Date.now(), pollLastAt, lastPostAt)) continue;
+    pollLastAt[String(src.u).toLowerCase()] = Date.now();
     try {
       const last = n.last[src.u];
-      const r = await fetchChannel(src.u, { ...(last == null ? {} : { afterId: last }) });
+      const r = await fetchChannel(src.u, { ...(last == null ? {} : { afterId: last }), maxPages: 6, fresh: true });
+      const newest = r.posts.reduce((max, post) => Math.max(max, Number(post.ts) || 0), 0);
+      if (newest) { const k = String(src.u).toLowerCase(); lastPostAt[k] = Math.max(Number(lastPostAt[k]) || 0, newest); }
       if (r.complete === false) {
         R.src[src.u] = { ok: false, at: Date.now(), n: r.posts.length, err: 'catch-up exceeds page limit; checkpoint preserved' };
         console.warn(`[news] ${src.u}: catch-up page limit reached; keeping checkpoint ${last}`);
