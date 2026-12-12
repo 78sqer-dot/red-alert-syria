@@ -68,6 +68,11 @@ test('MET Norway fills the forecast layer when Open-Meteo is rate-limited and is
     assert.equal(result.points[0].now.k, 'sun');
     assert.ok(result.points[0].days.length >= 1);
     assert.equal(weatherNowDebug().source, 'MET Norway');
+    // the bulletin must credit the provider that actually supplied its rows, not the primary we fell back from
+    assert.equal(result.bulletin.source, 'MET Norway');
+    assert.equal(result.bulletin.url, 'https://api.met.no/weatherapi/locationforecast/2.0/documentation');
+    assert.ok(Number(result.bulletin.dataAt) > 0, 'the bulletin carries the model fetch time, not just the build time');
+    assert.ok(Number(result.bulletin.dataAt) <= Number(result.bulletin.generatedAt));
     assert.equal(counts.openMeteo, 1, 'a failed primary request immediately activates fallback');
     assert.ok(counts.metNorway >= 10);
     assert.ok(counts.maxActiveMet <= 4, 'fallback requests remain below the per-application request limit');

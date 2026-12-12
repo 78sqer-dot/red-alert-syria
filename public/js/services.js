@@ -707,14 +707,15 @@ export function createServices({ LANG, esc, icon, toast, openModal, closeModal, 
       const stale = okAt && age > 60 * 60_000 ? ` · ${L.wxFreshStale} ${agoText(age)}` : !okAt ? ` · ${L.wxFreshNever}` : '';
       h += `<p class="svc-note wx-fresh">${esc(L.wxFresh)}: ${esc(okAt ? when(okAt) : '—')}${esc(stale)}</p>`;
     }
-    // Daily bulletin of our own (Open-Meteo), dated, and only ever for today in Damascus.
+    // Daily bulletin of our own from modeled data, dated, and only ever for today in Damascus.
+    // "updated" is when the model data was fetched, never the moment this page was built.
     const b = j.bulletin;
     if (b) {
       h += `<div class="dd-sec">${esc(L.wxBulletin)}${b.available ? ` — ${esc(dayOf(b.date))}` : ''}</div>`;
       if (b.available) {
         const rows = b.rows.filter((r) => r.main !== false).slice(0, 9);
         h += `<div class="px-card">${rows.map((r) => `<div class="px-row"><span class="px-k">${esc((GOV_C[r.gov] || [])[LANG === 'en' ? 3 : 2] || r.name || r.gov)}</span><span class="px-v">${esc(r.max)}° / ${esc(r.min)}°</span><span class="px-v">${r.pop != null ? esc(r.pop) + '%' : ''}</span></div>`).join('')}
-          <div class="px-foot">${esc(L.updated)}: ${esc(when(b.generatedAt))} · <a href="${esc(b.url || 'https://open-meteo.com/')}" target="_blank" rel="noopener noreferrer">${esc(b.source || 'Open-Meteo')}</a></div></div>`;
+          <div class="px-foot">${esc(L.updated)}: ${esc(when(Number(b.dataAt || forecastSource.updatedAt) || b.generatedAt))} · <a href="${esc(b.url || 'https://open-meteo.com/')}" target="_blank" rel="noopener noreferrer">${esc(b.source || 'Open-Meteo')}</a></div></div>`;
       } else h += `<div class="svc-empty">${esc(L.wxBulletinMissing)}</div>`;
     }
     if (j.warnings?.length) {

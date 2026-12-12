@@ -314,7 +314,7 @@ app.get('/api/newstest', apiLimiter, async (req, res) => {
 app.get('/api/weather', apiLimiter, async (req, res) => {
   try { res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60'); res.json(await publicWeather()); } catch { res.set('Cache-Control', 'no-store'); res.status(503).json({ ok: false, error: 'weather unavailable' }); }
 });
-app.get('/api/weathernow', apiLimiter, (req, res) => res.json(weatherNowDebug()));
+app.get('/api/weathernow', apiLimiter, (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json(weatherNowDebug()); });
 app.get('/api/services', apiLimiter, (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=60');
   res.json({ prices: publicPrices(), roads: publicRoads(), power: publicPower(), borders: publicBorders(), jobs: publicJobs(), army: publicArmy(), server_time: new Date().toISOString() });

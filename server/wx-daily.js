@@ -341,7 +341,10 @@ function buildBulletin(points, now = Date.now()) {
     rows.push({ gov: p.gov, name: p.name, id: p.id, main: !!p.main, max: d.max, min: d.min, rain: d.rain, pop: d.pop, code: d.code, k: d.k });
   }
   const modelDate = points.find((p) => p.days?.[0])?.days?.[0]?.day || null;
-  return { available: rows.length > 0, date: today, modelDate, generatedAt: now, source: OPEN_METEO.name, url: OPEN_METEO.url, licenceUrl: OPEN_METEO.licenceUrl, rows };
+  // credit the provider that actually supplied these rows (Open-Meteo primary, MET Norway fallback),
+  // and carry the time the model data was fetched so the panel can never stamp old values as current.
+  const src = R.source === MET_NORWAY.name ? MET_NORWAY : OPEN_METEO;
+  return { available: rows.length > 0, date: today, modelDate, generatedAt: now, dataAt: R.at || null, source: src.name, url: src.url, licenceUrl: src.licenceUrl, rows };
 }
 export async function publicWeather() {
   const [warnings, official, modelPoints] = await Promise.all([

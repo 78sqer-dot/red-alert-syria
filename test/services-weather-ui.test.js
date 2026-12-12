@@ -8,6 +8,7 @@ const app = readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8'
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../public/css/app.css', import.meta.url), 'utf8');
 const weatherServer = readFileSync(new URL('../server/wx-daily.js', import.meta.url), 'utf8');
+const indexServer = readFileSync(new URL('../server/index.js', import.meta.url), 'utf8');
 const jobsServer = readFileSync(new URL('../server/jobs.js', import.meta.url), 'utf8');
 const botServer = readFileSync(new URL('../server/bot.js', import.meta.url), 'utf8');
 const newsMonitor = readFileSync(new URL('../server/news-monitor.js', import.meta.url), 'utf8');
@@ -22,6 +23,15 @@ test('weather map loads modeled data only when selected and keeps official warni
   assert.match(services, /const subtitle = L\.wxSub\.replace\('Open‑Meteo', provider\)/);
   assert.match(services, /const licenceUrl = forecastSource\.licenceUrl/);
   assert.match(services, /const adapted = forecastSource\.adapted/);
+  // the bulletin footer shows when the model data was fetched, never the page build time,
+  // and it credits the provider that actually supplied the rows (Open-Meteo or the MET Norway fallback)
+  assert.match(services, /when\(Number\(b\.dataAt \|\| forecastSource\.updatedAt\) \|\| b\.generatedAt\)/);
+  assert.doesNotMatch(services, /when\(b\.generatedAt\)/);
+  assert.match(weatherServer, /dataAt: R\.at \|\| null/);
+  assert.match(weatherServer, /const src = R\.source === MET_NORWAY\.name \? MET_NORWAY : OPEN_METEO/);
+  assert.match(weatherServer, /source: src\.name, url: src\.url, licenceUrl: src\.licenceUrl/);
+  // the fetch-health endpoint must never be answered from an edge cache
+  assert.match(indexServer, /app\.get\('\/api\/weathernow'[\s\S]{0,160}Cache-Control', 'no-store'/);
   assert.match(weatherServer, /const MET_NORWAY = \{ name: 'MET Norway'[\s\S]*?creativecommons\.org\/licenses\/by\/4\.0/);
   assert.match(weatherServer, /forecastSource:\s*\{\s*\.\.\.\(R\.source === MET_NORWAY\.name \? MET_NORWAY : OPEN_METEO\)/);
   assert.match(weatherServer, /warnings: warnings\.filter\(\(w\) => w\.official\)/);
