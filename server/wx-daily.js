@@ -546,7 +546,14 @@ let started = false;
 export function startWxBulletin(getApi) {
   if (started) return;
   started = true;
-  configureOfficialCapPersistence({ready:()=>!store._backupWritesPaused,load:()=>store.state.svc?.officialCapCache,save:async value=>{(store.state.svc||={}).officialCapCache=value;store.persist();if(store.backup&&config.telegramBackup&&!await store.flushBackup(true))throw Error('CAP backup unverified');}});
+  // The CAP cache is written after every weather pass (every 5 minutes), but only three of its fields decide what may
+  // be published after a restart: the safety floor, the publication block, and the suppressed set. Everything else in
+  // the value is display metadata and per-entry cache timing. Forcing a full pinned-backup upload on every pass cost
+  // about one 146 KB upload every 5 minutes for nothing; the gates still flush immediately, and the rest rides the
+  // routine coalesced save. 2026-12-13, after the Render meter showed the month heading for the 5 GB free cap.
+  let capDurable = '';
+  const capGate = (v) => JSON.stringify([v?.safetyFloor ?? null, !!v?.publicationBlocked, v?.suppressed ?? []]);
+  configureOfficialCapPersistence({ready:()=>!store._backupWritesPaused,load:()=>store.state.svc?.officialCapCache,save:async value=>{(store.state.svc||={}).officialCapCache=value;store.persist();const gate=capGate(value);if(gate===capDurable)return;if(store.backup&&config.telegramBackup&&!await store.flushBackup(true))throw Error('CAP backup unverified');capDurable=gate;}});
   startOfficialWeatherContinuity(); // one official-only cache lifecycle, no public posts
   const c0 = wxbState().cfg; const p0 = damascusParts();
   if (!c0.last && p0.hm >= c0.time) { c0.last = p0.date; save(false); } // first boot after the time: start tomorrow
