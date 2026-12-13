@@ -37,7 +37,7 @@ import { store, publicAlert, sanitizeAlertMedia, sanitizeAlertMediaItems, mergeA
 import { ALERT_TYPES, ALERT_GROUPS, TYPE_KEYS, POLITICAL_CATEGORIES, typeOf, alertEmoji, alertButtonLabel, droneAuto, BORDER_REGIONS, BORDER_MARKERS, FLIGHT_DIRECTIONS, FLIGHT_AIRCRAFT, CIVIL_EMOJIS, eventVisual } from '../shared/types.js';
 import { T, TITLES, fmtDur } from './bot-texts.js';
 import { collectStats, renderStatsPng, damascusParts } from './stats-image.js';
-import { renderAlertPng } from './alert-image.js';
+import { renderAlertPng, renderAlertJpeg } from './alert-image.js';
 import { registerContactTools } from './contact-tools.js';
 import { registerSupportTools } from './support-tools.js';
 import { registerNewsTools, verifyReportSources, newsState, cardText as newsCardText, cardKb as newsCardKb } from './news-monitor.js';
@@ -1710,6 +1710,17 @@ export async function alertImage(alert, lang = 'ar') {
     : `${en ? p.name_en || p.name_ar : p.name_ar}${en ? ` +${n} more` : n === 1 ? ' ومنطقة أخرى' : n === 2 ? ' ومنطقتان أخريان' : n <= 10 ? ` و${n} مناطق أخرى` : ` و${n} منطقة أخرى`}`;
   return renderAlertPng(alert, { lang, placeLabel });
 }
+// Same card as alertImage(), encoded as JPEG for the channel photo: the publish path only.
+export async function alertImageJpeg(alert, lang = 'ar') {
+  const p = alert.place || {};
+  const n = (alert.extra || []).length;
+  const en = lang === 'en';
+  const short = en ? p.short_en : p.short_ar;
+  const placeLabel = short ? short : alert.scope === 'country' || !p.name_ar ? undefined
+    : !n ? locName(p, lang)
+    : `${en ? p.name_en || p.name_ar : p.name_ar}${en ? ` +${n} more` : n === 1 ? ' ومنطقة أخرى' : n === 2 ? ' ومنطقتان أخريان' : n <= 10 ? ` و${n} مناطق أخرى` : ` و${n} منطقة أخرى`}`;
+  return renderAlertJpeg(alert, { lang, placeLabel });
+}
 // Render sample channel images on this server and send them to a private chat (never the channel).
 // Used by the owner's /imgtest command and the token-protected /api/imgtest check.
 export async function imageTest(api, chatId, { type = 'uav', q = '', lang = 'ar' } = {}) {
@@ -1860,7 +1871,7 @@ async function postAlertToChannel(api, alert, renderSnapshot = null) {
   try {
     // The real renderer has bounded tile/optimizer stages and serial CPU admission.
     // Do not abandon an uncancelled render while it continues competing with backups.
-    png = snapshotRenderer ? await withDeadline(snapshotRenderer(alert,'ar'),IMAGE_DEADLINE_MS) : await alertImage(alert,'ar');
+    png = snapshotRenderer ? await withDeadline(snapshotRenderer(alert,'ar'),IMAGE_DEADLINE_MS) : await alertImageJpeg(alert,'ar');
   } catch (e) {
     const reason = String(e.description || e.message).slice(0, 160);
     console.error(`[img] image generation failed after ${Date.now() - t0} ms:`, e.description || e.message);
@@ -1868,7 +1879,8 @@ async function postAlertToChannel(api, alert, renderSnapshot = null) {
   }
   const snapshot = { status: 'generated', elapsedMs: Date.now() - t0 };
   try {
-    const m = await api.sendPhoto(config.channel, new InputFile(png, `red-alert-syria-${alert.id.slice(0, 8)}.png`), { caption: text, ...extra });
+    const ext = png.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) ? 'jpg' : 'png';
+    const m = await api.sendPhoto(config.channel, new InputFile(png, `red-alert-syria-${alert.id.slice(0, 8)}.${ext}`), { caption: text, ...extra });
     snapshot.status = 'sent';
     console.log(`[img] channel image sent in ${Date.now() - t0} ms (${Math.round(png.length / 1024)} KB)`);
     return { messageId: m.message_id, media: 'photo', snapshot };

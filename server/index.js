@@ -27,6 +27,7 @@ import { startTranslations } from './translate.js';
 import express from 'express';
 import helmet from 'helmet';
 import compression from 'compression';
+import zlib from 'node:zlib';
 import rateLimit from 'express-rate-limit';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -107,7 +108,12 @@ app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(), microphone=(), payment=(), usb=()');
   next();
 });
-app.use(compression({ filter: (req, res) => (req.path === '/api/stream' ? false : compression.filter(req, res)) }));
+// Brotli first: maplibre (1.1 MB) and the app bundle are the cold-load cost, and Brotli cuts about 15-20% off what
+// gzip gives on JavaScript. Clients that do not offer br still get gzip from the same middleware.
+app.use(compression({
+  brotli: { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } },
+  filter: (req, res) => (req.path === '/api/stream' ? false : compression.filter(req, res)),
+}));
 
 // ------------------------------------------------------------------ telegram webhook
 // Bot 1 (admin): private publishing panel for the owner + editors.
@@ -833,6 +839,8 @@ async function start() {
       const scheduleTick = async () => {
         // Date-pinned seeds are idempotent; re-run them every tick so a seed lands even when no boot happens on its date.
         try { await seedVerse20261201Once(store); await seedVerse20261202Once(store); console.log('[schedule-seed] verse-2026-12-04',JSON.stringify(await seedVerse20261204Once(store))); console.log('[schedule-seed] verse-2026-12-05',JSON.stringify(await seedVerse20261205Once(store))); console.log('[schedule-seed] promo-2026-12-06',JSON.stringify(await seedPromoTexts20261206Once(store))); console.log('[schedule-seed] promo-2026-12-07',JSON.stringify(await seedPromoTexts20261207Once(store))); console.log('[schedule-seed] promo-2026-12-08',JSON.stringify(await seedPromoTexts20261208Once(store))); console.log('[schedule-seed] promo-2026-12-09',JSON.stringify(await seedPromoTexts20261209Once(store))); console.log('[wx-freshness]',JSON.stringify(enableWxFreshnessOnce(store))); console.log('[verse-approve]',JSON.stringify(approveVerseListOnce(store))); console.log('[schedule-expire]',JSON.stringify(expireStalePending(store))); console.log('[schedule-seed] promo-2026-12-11',JSON.stringify(await seedPromoTexts20261211Once(store))); console.log('[schedule-rearm] promo-2026-12-11-features',JSON.stringify(await rearmPromo20261211FeaturesOnce(store))); console.log('[schedule-seed] promo-2026-12-05',JSON.stringify(await seedPromoTexts20261205Once(store))); await seedPromoTexts20261202Once(store); console.log('[schedule-seed] promo-2026-12-03',JSON.stringify(await seedPromoTexts20261203Once(store))); console.log('[schedule-seed] promo-2026-12-04',JSON.stringify(await seedPromoTexts20261204Once(store))); console.log('[schedule-seed] promo-2026-12-13',JSON.stringify(await seedPromoTexts20261213Once(store))); } catch (e) { console.error('[schedule-seed]', e.message); }
+        // What the pinned snapshot actually costs per upload: sizes only, no content, so the biggest key can be cut on evidence.
+        try { const st = store.state; const sz = (v) => { try { return Buffer.byteLength(JSON.stringify(v || null)); } catch { return -1; } }; const top = Object.entries(st).map(([k, v]) => [k, sz(v)]).sort((a, b) => b[1] - a[1]).slice(0, 8); const svc = Object.entries(st.svc || {}).map(([k, v]) => [k, sz(v)]).sort((a, b) => b[1] - a[1]).slice(0, 8); const news = Object.entries(st.news || {}).map(([k, v]) => [k, sz(v)]).sort((a, b) => b[1] - a[1]).slice(0, 6); console.log('[backup-keys]', JSON.stringify({ total: sz(st), top, svc, news })); } catch (e) { console.log('[backup-keys] err', e.message); }
         await channelSchedule.tick();
       };
       setTimeout(() => { scheduleTick().catch((e) => console.error('[schedule]', e.message)); setInterval(() => scheduleTick().catch((e) => console.error('[schedule]', e.message)), 30_000).unref(); }, 110_000).unref();

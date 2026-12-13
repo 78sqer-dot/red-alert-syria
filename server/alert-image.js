@@ -391,6 +391,22 @@ export function logoAt(x, y, h) {
 }
 /** Render the alert card to PNG. Throws on failure (callers fall back to a text post). */
 export function renderAlertPng(alert,opts={}){return imageWork(()=>renderAlertPngNow(alert,opts));}
+// Channel photos: the same pixels, JPEG instead of PNG. A rendered map card is 890-920 KB as PNG and 140-150 KB as
+// JPEG at quality 75 with full 4:4:4 chroma, which is what keeps Arabic text edges clean; a before/after pair of the
+// header and a map crop at 2x showed no visible difference. Telegram recompresses channel photos anyway, so the
+// delivered look is unchanged while the upload (our outbound bandwidth) drops by about six times.
+// Any failure here returns the PNG, so a missing native binary can never cost an alert its snapshot.
+export function renderAlertJpeg(alert,opts={}){return imageWork(async()=>pngToJpeg(await renderAlertPngNow(alert,opts)));}
+export async function pngToJpeg(png){
+  try{
+    const {default:sharp}=await import('sharp');
+    const quality=Number(process.env.ALERT_IMAGE_JPEG_QUALITY)||75;
+    const out=await sharp(png).jpeg({quality,chromaSubsampling:'4:4:4',mozjpeg:true}).toBuffer();
+    if(!out.length||out.length>=png.length)return png;
+    console.log('[img-jpeg]',JSON.stringify({pngKB:Math.round(png.length/1024),jpegKB:Math.round(out.length/1024),quality}));
+    return out;
+  }catch(e){console.warn('[img-jpeg] fallback to png:',e.message);return png;}
+}
 async function renderAlertPngNow(alert, opts = {}) {
   const start = Date.now();
   const svg = await alertImageSvg(alert, opts);
