@@ -85,6 +85,19 @@ export function stripRegenerableBackupState(json) {
     for (const key of REGENERABLE_BACKUP_KEYS) {
       if (key in svc) { delete svc[key]; stripped.push(`svc.${key}`); }
     }
+    // The official CAP cache keeps the raw XML of every warning document it has read (up to 256 KB each, up to 32 of
+    // them, eight days). That was 828 KB of a 1.5 MB snapshot, the single biggest thing in every upload. The XML is a
+    // copy of a public document that is refetched on the next weather pass; the fields that gate publishing (safety
+    // floor, publication block, suppressed set) and the per-entry timestamps stay. A restore without the XML rebuilds
+    // the cache from the feed, and until it does the publication gate fails closed.
+    const cap = svc.officialCapCache;
+    if (cap && Array.isArray(cap.entries)) {
+      let dropped = 0;
+      for (const row of cap.entries) {
+        if (Array.isArray(row) && row[1] && typeof row[1] === 'object' && typeof row[1].xml === 'string') { delete row[1].xml; dropped++; }
+      }
+      if (dropped) stripped.push(`svc.officialCapCache.entries[].xml (${dropped})`);
+    }
   }
   if (!stripped.length) return { json, strippedBytes: 0, stripped };
   const out = JSON.stringify(state);

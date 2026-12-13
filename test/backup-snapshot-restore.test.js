@@ -62,3 +62,35 @@ test('the stripped snapshot restores the alert count, the ledger position and th
   assert.equal(store.state.svc.wxDailyCache, undefined, 'the cache is not restored and is refetched on demand');
   assert.deepEqual(store.state.svc.fajrReminder, source.svc.fajrReminder);
 });
+
+test('the CAP document XML leaves the snapshot; the fields that gate publishing stay', () => {
+  const xml = '<alerts>' + '<info>'.repeat(4000) + '</alerts>';
+  const state = {
+    version: 1,
+    alerts: [],
+    svc: {
+      officialCapCache: {
+        v: 1,
+        safetyFloor: 1797000000000,
+        successAt: 1797096000000,
+        publicationBlocked: false,
+        entries: [['https://climweb.med.gov.sy/api/cap/a.xml', { fetchedAt: 1797096000000, source: { link: 'x' }, xml }]],
+        suppressed: [['cap-key-1', 1797100000000]],
+      },
+    },
+  };
+  const raw = JSON.stringify(state);
+  const { json, stripped, strippedBytes } = stripRegenerableBackupState(raw);
+  const after = JSON.parse(json);
+  assert.deepEqual(stripped, ['svc.officialCapCache.entries[].xml (1)']);
+  assert.ok(strippedBytes > 10000, 'the document is what was removed');
+  const cap = after.svc.officialCapCache;
+  assert.equal(cap.entries[0][1].xml, undefined);
+  assert.equal(cap.entries[0][1].fetchedAt, 1797096000000);
+  assert.equal(cap.safetyFloor, 1797000000000);
+  assert.equal(cap.publicationBlocked, false);
+  assert.deepEqual(cap.suppressed, [['cap-key-1', 1797100000000]]);
+  // the encoded snapshot carries the stripped state, and it still decodes to a valid state
+  const encoded = encodeBackup(json);
+  assert.deepEqual(JSON.parse(decodeBackup(encoded)).svc.officialCapCache, cap);
+});
