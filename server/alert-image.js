@@ -398,15 +398,35 @@ export function renderAlertPng(alert,opts={}){return imageWork(()=>renderAlertPn
 // hatching. The upload still drops by about 4.5 times, and the PNG is returned if anything here fails.
 // Any failure here returns the PNG, so a missing native binary can never cost an alert its snapshot.
 export function renderAlertJpeg(alert,opts={}){return imageWork(async()=>pngToJpeg(await renderAlertPngNow(alert,opts)));}
+// Per-post encode sizes, surfaced on /api/health beside the bandwidth counters so a regression (the encoder silently
+// falling back to PNG, or a quality change) shows up without anyone going looking for it in the logs.
+export const imageEncodeStats = { posts: 0, pngKBTotal: 0, jpegKBTotal: 0, lastAt: null, lastPngKB: 0, lastJpegKB: 0, lastQuality: 0, fallbacks: 0, lastFallback: null };
+export function imageEncodeView() {
+  const s = imageEncodeStats;
+  return {
+    posts: s.posts,
+    lastAt: s.lastAt,
+    lastPngKB: s.lastPngKB,
+    lastJpegKB: s.lastJpegKB,
+    lastQuality: s.lastQuality,
+    avgPngKB: s.posts ? Math.round(s.pngKBTotal / s.posts) : 0,
+    avgJpegKB: s.posts ? Math.round(s.jpegKBTotal / s.posts) : 0,
+    fallbacks: s.fallbacks,
+    lastFallback: s.lastFallback,
+  };
+}
 export async function pngToJpeg(png){
   try{
     const {default:sharp}=await import('sharp');
     const quality=Number(process.env.ALERT_IMAGE_JPEG_QUALITY)||85;
     const out=await sharp(png).jpeg({quality,chromaSubsampling:'4:4:4',mozjpeg:true}).toBuffer();
-    if(!out.length||out.length>=png.length)return png;
-    console.log('[img-jpeg]',JSON.stringify({pngKB:Math.round(png.length/1024),jpegKB:Math.round(out.length/1024),quality}));
+    const pngKB=Math.round(png.length/1024),jpegKB=Math.round(out.length/1024);
+    if(!out.length||out.length>=png.length){imageEncodeStats.fallbacks++;imageEncodeStats.lastFallback={at:new Date().toISOString(),why:'not-smaller',pngKB};return png;}
+    imageEncodeStats.posts++;imageEncodeStats.pngKBTotal+=pngKB;imageEncodeStats.jpegKBTotal+=jpegKB;
+    imageEncodeStats.lastAt=new Date().toISOString();imageEncodeStats.lastPngKB=pngKB;imageEncodeStats.lastJpegKB=jpegKB;imageEncodeStats.lastQuality=quality;
+    console.log('[img-jpeg]',JSON.stringify({pngKB,jpegKB,quality}));
     return out;
-  }catch(e){console.warn('[img-jpeg] fallback to png:',e.message);return png;}
+  }catch(e){imageEncodeStats.fallbacks++;imageEncodeStats.lastFallback={at:new Date().toISOString(),why:String(e.message).slice(0,120)};console.warn('[img-jpeg] fallback to png:',e.message);return png;}
 }
 async function renderAlertPngNow(alert, opts = {}) {
   const start = Date.now();

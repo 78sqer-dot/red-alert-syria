@@ -21,6 +21,7 @@ import { seedPromoTexts20261213Once } from './promo-texts-2026-12-13.js';
 import { createChannelSchedule, seedFeatureText20261130Once, seedMapIntroText20261201Once, seedVerse20261201Once, seedVerse20261202Once, seedPromoTexts20261202Once, seedPromoTexts20261203Once, seedPromoTexts20261204Once, seedVerse20261204Once, seedVerse20261205Once, seedPromoTexts20261205Once, seedPromoTexts20261206Once, seedPromoTexts20261207Once, seedPromoTexts20261208Once, seedPromoTexts20261209Once, seedPromoTexts20261211Once, rearmPromo20261211FeaturesOnce, expireStalePending, scheduleState, damascusClock, approveVerseListOnce } from './channel-schedule.js';
 import { migrateSiteHostOnce } from './migrate-site-host.js';
 import { transferCounters } from './transfer-counters.js';
+import { imageEncodeView } from './alert-image.js';
 import { channelFetchStats } from './news-sources.js';
 import { backupTransfer } from './backup-codec.js';
 import { startTranslations } from './translate.js';
@@ -190,7 +191,7 @@ const bandwidthView = () => {
     };
   } catch { return null; }
 };
-app.get('/api/health', (req, res) => res.json({ ok: true, uptime: Math.round(process.uptime()), active: store.activeAlerts().length, clients: clients.size, fixes1208: store.state.maint?.['fix-results-1208']?.r || null, botClean1208: store.state.maint?.['bot-clean-1208'] || null, armyPlace2000: store.state.maint?.['army-channel-place-2000'] || store.state.maint?.['army-channel-place-2000-diag'] || null, sched: scheduleView(), bw: bandwidthView(), feeds: (() => { try { const d = pricesDebug(); return { spErr: d.spErr || null, sypErr: d.sypErr || null, offErr: d.offErr || null, sanaErr: d.sanaErr || null }; } catch { return null; } })() }));
+app.get('/api/health', (req, res) => res.json({ ok: true, uptime: Math.round(process.uptime()), img: imageEncodeView(), active: store.activeAlerts().length, clients: clients.size, fixes1208: store.state.maint?.['fix-results-1208']?.r || null, botClean1208: store.state.maint?.['bot-clean-1208'] || null, armyPlace2000: store.state.maint?.['army-channel-place-2000'] || store.state.maint?.['army-channel-place-2000-diag'] || null, sched: scheduleView(), bw: bandwidthView(), feeds: (() => { try { const d = pricesDebug(); return { spErr: d.spErr || null, sypErr: d.sypErr || null, offErr: d.offErr || null, sanaErr: d.sanaErr || null }; } catch { return null; } })() }));
 
 app.get('/api/alerts', apiLimiter, (req, res) => {
   const includeInactive = req.query.include === 'inactive' || req.query.all === '1';
