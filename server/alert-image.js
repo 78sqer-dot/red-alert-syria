@@ -391,16 +391,17 @@ export function logoAt(x, y, h) {
 }
 /** Render the alert card to PNG. Throws on failure (callers fall back to a text post). */
 export function renderAlertPng(alert,opts={}){return imageWork(()=>renderAlertPngNow(alert,opts));}
-// Channel photos: the same pixels, JPEG instead of PNG. A rendered map card is 890-920 KB as PNG and 140-150 KB as
-// JPEG at quality 75 with full 4:4:4 chroma, which is what keeps Arabic text edges clean; a before/after pair of the
-// header and a map crop at 2x showed no visible difference. Telegram recompresses channel photos anyway, so the
-// delivered look is unchanged while the upload (our outbound bandwidth) drops by about six times.
+// Channel photos: the same pixels, JPEG instead of PNG. A rendered map card is 890-920 KB as PNG and about 196 KB as
+// JPEG at quality 85 with full 4:4:4 chroma. Quality 75 looked identical on the header and the map tiles but flattened
+// the faint diagonal hatching inside an alert zone, which is exactly the kind of detail the owner notices; 85 keeps it
+// (compared at 2x against the PNG). Subsampling stays 4:4:4 because 4:2:0 is what smears Arabic edges and the pink
+// hatching. The upload still drops by about 4.5 times, and the PNG is returned if anything here fails.
 // Any failure here returns the PNG, so a missing native binary can never cost an alert its snapshot.
 export function renderAlertJpeg(alert,opts={}){return imageWork(async()=>pngToJpeg(await renderAlertPngNow(alert,opts)));}
 export async function pngToJpeg(png){
   try{
     const {default:sharp}=await import('sharp');
-    const quality=Number(process.env.ALERT_IMAGE_JPEG_QUALITY)||75;
+    const quality=Number(process.env.ALERT_IMAGE_JPEG_QUALITY)||85;
     const out=await sharp(png).jpeg({quality,chromaSubsampling:'4:4:4',mozjpeg:true}).toBuffer();
     if(!out.length||out.length>=png.length)return png;
     console.log('[img-jpeg]',JSON.stringify({pngKB:Math.round(png.length/1024),jpegKB:Math.round(out.length/1024),quality}));
