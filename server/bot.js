@@ -37,7 +37,7 @@ import { store, publicAlert, sanitizeAlertMedia, sanitizeAlertMediaItems, mergeA
 import { ALERT_TYPES, ALERT_GROUPS, TYPE_KEYS, POLITICAL_CATEGORIES, typeOf, alertEmoji, alertButtonLabel, droneAuto, BORDER_REGIONS, BORDER_MARKERS, FLIGHT_DIRECTIONS, FLIGHT_AIRCRAFT, CIVIL_EMOJIS, eventVisual } from '../shared/types.js';
 import { T, TITLES, fmtDur } from './bot-texts.js';
 import { collectStats, renderStatsPng, damascusParts } from './stats-image.js';
-import { renderAlertPng, renderAlertJpeg } from './alert-image.js';
+import { renderAlertPng, renderAlertJpeg, pngToJpeg } from './alert-image.js';
 import { registerContactTools } from './contact-tools.js';
 import { registerSupportTools } from './support-tools.js';
 import { registerNewsTools, verifyReportSources, newsState, cardText as newsCardText, cardKb as newsCardKb } from './news-monitor.js';
@@ -1871,7 +1871,10 @@ async function postAlertToChannel(api, alert, renderSnapshot = null) {
   try {
     // The real renderer has bounded tile/optimizer stages and serial CPU admission.
     // Do not abandon an uncancelled render while it continues competing with backups.
-    png = snapshotRenderer ? await withDeadline(snapshotRenderer(alert,'ar'),IMAGE_DEADLINE_MS) : await alertImageJpeg(alert,'ar');
+    // One place converts, whichever path produced the bytes: the automatic monitor pre-renders its own PNG and hands
+    // it in as renderSnapshot, so converting only inside alertImageJpeg left the main publish path on PNG.
+    png = snapshotRenderer ? await withDeadline(snapshotRenderer(alert,'ar'),IMAGE_DEADLINE_MS) : await alertImage(alert,'ar');
+    png = await pngToJpeg(png);
   } catch (e) {
     const reason = String(e.description || e.message).slice(0, 160);
     console.error(`[img] image generation failed after ${Date.now() - t0} ms:`, e.description || e.message);

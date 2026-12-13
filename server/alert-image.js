@@ -416,6 +416,8 @@ export function imageEncodeView() {
   };
 }
 export async function pngToJpeg(png){
+  if(!Buffer.isBuffer(png)||png.length<4)return png;
+  if(png[0]===0xff&&png[1]===0xd8&&png[2]===0xff)return png; // already JPEG: never re-encode twice
   try{
     const {default:sharp}=await import('sharp');
     const quality=Number(process.env.ALERT_IMAGE_JPEG_QUALITY)||85;
