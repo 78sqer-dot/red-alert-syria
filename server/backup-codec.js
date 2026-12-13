@@ -69,7 +69,31 @@ export function decodeBackup(input) {
   if (!state || !Array.isArray(state.alerts)) throw new Error('backup state is invalid');
   return json;
 }
-export const backupTransfer = { since: new Date().toISOString(), saves: 0, rawBytes: 0, uploadedBytes: 0, lastRawBytes: 0, lastUploadedBytes: 0, skippedIdenticalSaves: 0, avoidedIdenticalPayloadBytes: 0, forcedSaves: 0 };
+export const backupTransfer = { since: new Date().toISOString(), saves: 0, rawBytes: 0, uploadedBytes: 0, lastRawBytes: 0, lastUploadedBytes: 0, skippedIdenticalSaves: 0, avoidedIdenticalPayloadBytes: 0, forcedSaves: 0, strippedBytes: 0, lastStrippedBytes: 0, strippedKeys: [] };
+
+// Keys inside the pinned snapshot that are pure cache: every one of them is refetched on demand, and
+// nothing that gates publishing, dedupes a post or answers the moderation ledger lives there. Removing
+// them shrinks each upload without touching what a restore has to bring back.
+export const REGENERABLE_BACKUP_KEYS = ['wxDailyCache'];
+export function stripRegenerableBackupState(json) {
+  const before = Buffer.byteLength(json);
+  let state;
+  try { state = JSON.parse(json); } catch { return { json, strippedBytes: 0, stripped: [] }; }
+  const svc = state && typeof state === 'object' ? state.svc : null;
+  const stripped = [];
+  if (svc && typeof svc === 'object') {
+    for (const key of REGENERABLE_BACKUP_KEYS) {
+      if (key in svc) { delete svc[key]; stripped.push(`svc.${key}`); }
+    }
+  }
+  if (!stripped.length) return { json, strippedBytes: 0, stripped };
+  const out = JSON.stringify(state);
+  const strippedBytes = Math.max(0, before - Buffer.byteLength(out));
+  backupTransfer.strippedBytes += strippedBytes;
+  backupTransfer.lastStrippedBytes = strippedBytes;
+  backupTransfer.strippedKeys = stripped;
+  return { json: out, strippedBytes, stripped };
+}
 export function recordIdenticalBackupSkip(payloadBytes) {
   backupTransfer.skippedIdenticalSaves++;
   backupTransfer.avoidedIdenticalPayloadBytes += payloadBytes;

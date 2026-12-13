@@ -25,7 +25,7 @@ import {fixPromoTexts20261204Once} from './channel-schedule.js';
 import { ensureDraftCardLocation, ensureBuiltAlertLocation, MissingCardLocationError, LOCATION_TEXT_CONFLICT_REASON } from './publish-location-guard.js';
 import { rojCorrectionCandidate, ROJ_CORRECTION_KEY, mineCorrectionCandidate, MINE_CORRECTION_KEY } from './roj-photo-correction.js';
 import {createHash} from 'node:crypto';
-import { BACKUP_NAME, isBackupName, encodeBackupAsync, decodeBackup, recordBackupTransfer, recordIdenticalBackupSkip } from './backup-codec.js';
+import { BACKUP_NAME, isBackupName, encodeBackupAsync, decodeBackup, recordBackupTransfer, recordIdenticalBackupSkip, stripRegenerableBackupState } from './backup-codec.js';
 import { randomUUID } from 'node:crypto';
 import { installTracker, cleanChat, cleanMenuMessages, setKeep } from './ui-clean.js';
 import { installResilience, isDefinitiveTelegramRejection } from './tg-net.js';
@@ -4004,9 +4004,12 @@ export function telegramBackupAdapter(api0) {
     return accept(m.message_id);
   };
   return {
-    async save(json, { force = false } = {}) {
+    async save(rawJson, { force = false } = {}) {
       const api = APIS.admin || api0;
       const owner = config.ownerIds[0];
+      // Cache-only keys never need to be pinned: drop them before the snapshot is encoded, so every
+      // upload carries just the data a restore has to bring back.
+      const json = stripRegenerableBackupState(rawJson).json;
       const primary = await timedStage('backup.primary',()=>put(api, config.botToken, owner, json, { force }));
       if (primary.uploaded) recordBackupTransfer(json, primary.payload, { force });
       else recordIdenticalBackupSkip(primary.bytes);

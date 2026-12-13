@@ -178,7 +178,7 @@ const bandwidthView = () => {
     return {
       since: s.since, httpMB: mb(s.http.bodyBytes), http,
       tgMB: mb(s.telegram.knownFileBytes + s.telegram.estimatedNonFileJsonBytes),
-      backup: { saves: backupTransfer.saves, forced: backupTransfer.forcedSaves, upMB: mb(backupTransfer.uploadedBytes), lastKB: Math.round((backupTransfer.lastUploadedBytes || 0) / 1024), skipped: backupTransfer.skippedIdenticalSaves },
+      backup: { saves: backupTransfer.saves, forced: backupTransfer.forcedSaves, upMB: mb(backupTransfer.uploadedBytes), lastKB: Math.round((backupTransfer.lastUploadedBytes || 0) / 1024), skipped: backupTransfer.skippedIdenticalSaves, strippedKB: Math.round((backupTransfer.lastStrippedBytes || 0) / 1024) },
       pages: channelFetchStats().slice(0, 15),
     };
   } catch { return null; }
