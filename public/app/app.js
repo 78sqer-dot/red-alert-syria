@@ -117,7 +117,9 @@ $('#login-form').addEventListener('submit', async (e) => {
 });
 
 // ---------------------------------------------------------------- sheet
+let sheetSeq = 0;
 function openSheet(html) {
+  sheetSeq += 1; // cancels any pending close cleanup, so a sheet opened right after a close is not wiped
   $('#sheet-body').innerHTML = html;
   const wrap = $('#sheet-wrap');
   wrap.hidden = false;
@@ -127,9 +129,14 @@ function openSheet(html) {
 }
 function closeSheet() {
   const wrap = $('#sheet-wrap');
+  const my = ++sheetSeq;
   wrap.classList.remove('open');
   document.body.style.overflow = '';
-  setTimeout(() => { wrap.hidden = true; $('#sheet-body').innerHTML = ''; }, 380);
+  setTimeout(() => {
+    if (sheetSeq !== my) return;
+    wrap.hidden = true;
+    $('#sheet-body').innerHTML = '';
+  }, 380);
 }
 $('#backdrop').addEventListener('click', closeSheet);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
