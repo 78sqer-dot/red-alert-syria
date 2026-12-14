@@ -54,6 +54,7 @@ import { publicBorders } from './borders.js';
 import { renderNewsIllustrationPng } from './alert-image.js';
 import { startServices, publicRoads, publicPower } from './services.js';
 import { pushConfigured, pushPublicKey, saveSubscription, removeSubscription, sendPush } from './push.js';
+import { mountControlApp, metricsMiddleware } from './app-api.js';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const PUBLIC = path.join(ROOT, 'public');
@@ -76,6 +77,8 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 // Install before compression to count compressed response bodies only.
 app.use(transferCounters.middleware);
+// Control-app visit counters (owner app, 14 Dec 2026): counts map and alert page opens only.
+app.use(metricsMiddleware);
 
 // ------------------------------------------------------------------ security headers
 app.use(
@@ -121,6 +124,9 @@ app.use(compression({
 // Bot 2 (report): public bot where anyone can send a report; reports reach the editors through bot 1.
 // Both can be switched at runtime (🔁 Project hand-over), so webhooks are routed through a lookup table.
 const bots = { admin: null, report: null };
+// ------------------------------------------------------------------ control app (owner phone)
+// Password-protected admin surface; mounts /api/app only. Additive: public site untouched.
+mountControlApp(app, { bots });
 const hooks = new Map(); // webhook key -> grammY express handler
 const hookKey = (secret) => String(secret || '').slice(0, 24);
 app.post('/tg/:k', express.json({ limit: '1mb' }), (req, res, next) => {
@@ -494,6 +500,11 @@ const manifestFor = (lang) => JSON.stringify({
   dir: lang === 'en' ? 'ltr' : 'rtl',
 });
 const MANIFEST = { ar: manifestFor('ar'), en: manifestFor('en') };
+// Control app shell (owner phone): its own path, no link from the public site.
+app.get(['/app', '/app/'], (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(path.join(PUBLIC, 'app', 'index.html'));
+});
 app.get(['/manifest-ar.webmanifest', '/manifest-en.webmanifest', '/manifest.webmanifest'], (req, res) => {
   res.setHeader('Cache-Control', 'no-cache');
   res.type('application/manifest+json').send(MANIFEST[req.path.includes('-en') ? 'en' : 'ar']);

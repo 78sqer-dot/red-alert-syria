@@ -234,6 +234,8 @@ class Store extends EventEmitter {
       army: s.army && typeof s.army === 'object' ? s.army : {},
       // 💱 prices bulletin, 🛣 road status, ⚡ electricity updates (server/prices.js, server/services.js)
       svc: s.svc && typeof s.svc === 'object' ? s.svc : {},
+      // 📱 control app: visit counters and the reads leaderboard (server/app-api.js)
+      app: s.app && typeof s.app === 'object' ? s.app : {},
     };
   }
 
