@@ -220,6 +220,7 @@ export function mountControlApp(app, { bots }) {
       viewsToday: viewsFor([today])[0].n,
       publishedToday,
       pending,
+      onMap: (store.state.alerts || []).filter((x) => x.is_active).length,
       publishingOn: Boolean(n.on),
       channel: config.channel,
       now: new Date().toISOString(),

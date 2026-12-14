@@ -23,12 +23,13 @@ function hm(iso) {
   if (Number.isNaN(d.getTime())) return '—';
   return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Damascus', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
 }
+const dateKey = (ms) => { const p = dparts(ms); return `${p.year}-${p.month}-${p.day}`; };
 function when(iso) {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
-  const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus' }).format(d);
-  const t = dparts().date, y = dparts(Date.now() - 86400000).date;
+  const p = dateKey(d.getTime());
+  const t = dateKey(Date.now()), y = dateKey(Date.now() - 86400000);
   if (p === t) return `اليوم ${hm(iso)}`;
   if (p === y) return `أمس ${hm(iso)}`;
   const [, m, day] = p.split('-');
@@ -215,7 +216,7 @@ async function renderNews(view) {
   view.innerHTML = `
     <div class="metrics">
       <div class="m"><div class="v">${m.publishedToday ?? '—'}</div><div class="l">منشور اليوم</div></div>
-      <div class="m"><div class="v">${state.stats?.alertsOnMap ?? '—'}</div><div class="l">عالخريطة</div></div>
+      <div class="m"><div class="v">${m.onMap ?? '—'}</div><div class="l">عالخريطة</div></div>
       <div class="m"><div class="v">${m.viewsToday ?? '—'}</div><div class="l">زيارة اليوم</div></div>
     </div>
     <div class="seg">
@@ -280,6 +281,7 @@ function closeSwipes(except = null) {
     const c = s.querySelector('.card');
     c.style.transform = '';
     c.dataset.open = '';
+    s.classList.remove('open');
   });
 }
 
@@ -318,6 +320,7 @@ function bindSwipe(el) {
     const open = dx < -62;
     card.style.transform = open ? 'translateX(-132px)' : '';
     card.dataset.open = open ? '1' : '';
+    el.classList.toggle('open', open);
     if (open) buzz(6);
   });
 }
