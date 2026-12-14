@@ -382,12 +382,16 @@ function alertPageHtml(id, lang, { path }) {
   const active = a.is_active !== false && !a.ended_at;
   const title = `${typeText}${placeLine ? ` — ${placeLine}` : ''} | ${en ? 'Red Alert Syria' : 'الإنذار الأحمر سوريا'}`;
   const metaDesc = `${desc ? desc.slice(0, 160) + ' · ' : ''}${when} (${en ? 'Damascus time' : 'بتوقيت دمشق'}). ${en ? 'Live map of alerts across Syria.' : 'خريطة سوريا المباشرة للتنبيهات.'}`;
+  // Only the fields that add something: the place line already carries the governorate, and a district that repeats
+  // the governorate (Daraa in Daraa) is noise on the page.
+  const nameOnly = en ? (p.name_en || p.governorate_en) : (p.name_ar || p.governorate_ar);
+  const distLine = district && district !== gov && district !== nameOnly ? district : '';
   const rows = [
-    `${en ? 'Place' : 'المكان'}: ${esc(placeLine || (en ? 'Syria' : 'سوريا'))}`,
-    `${en ? 'Governorate' : 'المحافظة'}: ${esc(gov || '—')}${district ? ` · ${en ? 'District' : 'المنطقة'}: ${esc(district)}` : ''}`,
+    `${en ? 'Place' : 'المكان'}: ${esc([nameOnly, distLine].filter(Boolean).join(en ? ', ' : '، ') || (en ? 'Syria' : 'سوريا'))}`,
+    `${en ? 'Governorate' : 'المحافظة'}: ${esc(gov || '—')}`,
     `${en ? 'Time' : 'الوقت'}: ${esc(when)} (${en ? 'Damascus time' : 'بتوقيت دمشق'})`,
   ];
-  if (lastUpdated) rows.push(`${en ? 'Last updated' : 'آخر تحديث'}: ${esc(lastUpdated)}`);
+  if (lastUpdated && alertLastUpdate(a) - (Date.parse(a.timestamp) || 0) > 60_000) rows.push(`${en ? 'Last updated' : 'آخر تحديث'}: ${esc(lastUpdated)}`);
   const body = `<h1>${esc(typeText)}${placeLine ? ` — ${esc(placeLine)}` : ''}</h1>
 ${active ? '' : `<p class="lead"><b>${en ? 'This alert is no longer active.' : 'هذا التنبيه لم يعد نشطاً.'}</b> ${en ? 'The record below is kept as it was published.' : 'السجل أدناه محفوظ كما نُشر.'}</p>`}
 ${rows.map((r) => `<p class="lead">${r}</p>`).join('\n')}
