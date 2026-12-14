@@ -136,7 +136,8 @@ function loginAllowed(ip) {
   return row.n <= 10;
 }
 
-const apiOf = () => (botsRef.admin ? botsRef.admin.api : null);
+// Read the live bot registry on every call: the bots are created after this module mounts.
+const apiOf = () => (botsRef.registry?.admin?.api || null);
 /** Channel member count with a fallback; returns {count, why} so a failure is visible, not silent. */
 async function followersOf(api) {
   if (!api) return { count: null, why: 'bot_not_ready' };
@@ -152,7 +153,7 @@ async function followersOf(api) {
     return { count: null, why };
   }
 }
-const botsRef = { admin: null };
+const botsRef = { registry: null };
 
 function auth(req, res, next) {
   if (!password()) return res.status(503).json({ error: 'not_configured' });
@@ -192,7 +193,7 @@ function drafts() {
 
 // ---------------------------------------------------------------- router
 export function mountControlApp(app, { bots }) {
-  botsRef.admin = bots.admin;
+  botsRef.registry = bots;
   const r = express.Router();
   const json = express.json({ limit: '64kb' });
 
