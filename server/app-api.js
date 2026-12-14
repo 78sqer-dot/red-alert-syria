@@ -531,7 +531,7 @@ export function mountControlApp(app, { bots }) {
       .filter((x) => x && x.status === 'approved' && !j.deleted[x.id])
       .sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')))
       .slice(0, 80)
-      .map((x) => ({ id: x.id, title: clean(x.title, 140), place: x.location?.label_ar || null, deadline: x.applicationDeadline || null, at: x.publishedAt || null }));
+      .map((x) => ({ id: x.id, title: clean(x.title, 140), text: String(x.text || '').slice(0, 1200), place: x.location?.label_ar || null, placeId: x.location?.place_id || null, deadline: x.applicationDeadline || null, at: x.publishedAt || null }));
     const pendingCount = Object.keys(j.pending || {}).length;
     res.json({ jobs: list, pendingCount });
   });

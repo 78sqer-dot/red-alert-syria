@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#0f1729" />
+<meta name="theme-color" content="#070b12" />
 <meta name="robots" content="noindex, nofollow" />
 <title>تحكّم · عاجل سوريا</title>
 <link rel="manifest" href="/app/manifest.webmanifest" />
@@ -12,75 +12,68 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <symbol id="i-news" viewBox="0 0 24 24"><path d="M4 5h13a2 2 0 0 1 2 2v10a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2V5Z"/><path d="M19 7h1a1 1 0 0 1 1 1v9"/><path d="M8 9h6M8 13h6M8 17h3"/></symbol>
-    <symbol id="i-pending" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5l3 1.8"/></symbol>
-    <symbol id="i-publish" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6.5 10.5 5.5-5.5 5.5 5.5"/><path d="M5 19h14"/></symbol>
-    <symbol id="i-stats" viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M7 16v-4M12 16V7M17 16v-7"/></symbol>
-    <symbol id="i-bots" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3.5"/><path d="M12 8V5"/><circle cx="9" cy="13" r="1.1"/><circle cx="15" cy="13" r="1.1"/><path d="M9.5 16.2h5"/></symbol>
-    <symbol id="i-jobs" viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5"/><path d="M3.5 12.5h17"/></symbol>
-    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
-    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10-10a2.5 2.5 0 0 0-3.5-3.5L4.5 16.5 4 20Z"/></symbol>
-    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9.5 7V5.5A1.5 1.5 0 0 1 11 4h2a1.5 1.5 0 0 1 1.5 1.5V7"/><path d="M6.5 7l.8 11a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.8-11"/><path d="M10.5 11v5M13.5 11v5"/></symbol>
-    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1.2 1.2"/><path d="M14 10.5a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1.2-1.2"/></symbol>
-    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
-    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></symbol>
-    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h7"/><path d="M17 8.5 20.5 12 17 15.5"/><path d="M20.5 12H11"/></symbol>
-    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6.5 6.2 12 6.2 21.2 12 21.2 12 17.5 17.8 12 17.8 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.6"/></symbol>
-    <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12 20 5l-6 15-3-6.5L4 12Z"/></symbol>
+    <symbol id="i-feed" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="6" rx="2"/><rect x="3.5" y="13.5" width="17" height="6" rx="2"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M20.5 3.5 10 14"/><path d="M20.5 3.5 14 20.5l-4-6.5-6.5-4 17-6.5Z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19.5h16"/><rect x="6" y="12" width="3.4" height="7.5" rx="1.2"/><rect x="11" y="7" width="3.4" height="12.5" rx="1.2"/><rect x="16" y="14" width="3.4" height="5.5" rx="1.2"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11.5" rx="4"/><path d="M12 8V5.2"/><circle cx="12" cy="4.2" r="1.1"/><path d="M9.2 13.2h.01M14.8 13.2h.01"/><path d="M9.5 16.4h5"/></symbol>
+    <symbol id="i-brief" viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="12" rx="2.6"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5"/><path d="M3.5 12.6h17"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.4"/><path d="m15.8 15.8 4 4"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h3.8L18 9.8a2.4 2.4 0 0 0-3.4-3.4L4.4 16.6 4 20Z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15"/><path d="M9.5 7V5.6A1.6 1.6 0 0 1 11.1 4h1.8a1.6 1.6 0 0 1 1.6 1.6V7"/><path d="M6.6 7l.7 11.2a2 2 0 0 0 2 1.8h5.4a2 2 0 0 0 2-1.8L17.4 7"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.2 13.8a3.6 3.6 0 0 0 5.1 0l2.9-2.9a3.6 3.6 0 1 0-5.1-5.1l-1.2 1.2"/><path d="M13.8 10.2a3.6 3.6 0 0 0-5.1 0l-2.9 2.9a3.6 3.6 0 1 0 5.1 5.1l1.2-1.2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2L18.5 7.9"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.5V9h-4.5"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 5H7.5A2.5 2.5 0 0 0 5 7.5v9A2.5 2.5 0 0 0 7.5 19H14"/><path d="m16.5 8.5 3.5 3.5-3.5 3.5"/><path d="M20 12H10.5"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6.6 6.4 12 6.4 21.2 12 21.2 12 17.4 17.6 12 17.6 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3 1.9"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/></symbol>
   </defs>
 </svg>
 
 <div class="login" id="login">
-  <div class="login-card">
-    <div class="mark"><span class="pulse"></span></div>
-    <h1>تحكّم <span class="brand">عاجل سوريا</span></h1>
-    <p class="muted">لوحة إدارة المشروع من تلفونك</p>
-    <form id="login-form" autocomplete="on">
-      <label class="field">
-        <input id="pw" type="password" name="password" inputmode="text" placeholder="كلمة السر" autocomplete="current-password" required />
-      </label>
-      <button class="btn primary wide" type="submit" id="login-btn">دخول</button>
-      <p class="err" id="login-err" role="alert"></p>
-    </form>
-  </div>
+  <div class="brandmark"><span></span></div>
+  <h1>تحكّم <span style="color:var(--accent)">عاجل سوريا</span></h1>
+  <p>لوحة إدارة المشروع من تلفونك</p>
+  <form id="login-form">
+    <input class="inp" id="pw" type="password" name="password" placeholder="كلمة السر" autocomplete="current-password" required />
+    <div style="height:12px"></div>
+    <button class="btn primary wide" type="submit" id="login-btn">دخول</button>
+    <p class="err" id="login-err" role="alert"></p>
+  </form>
 </div>
 
-<div class="app" id="app" hidden>
-  <header class="top">
-    <div class="brandline">
-      <span class="dot"></span>
-      <strong>تحكّم</strong>
-      <span class="muted small" id="chan">@Red_Alert_Syria</span>
-    </div>
-    <div class="top-actions">
-      <button class="icon-btn" id="theme-btn" aria-label="المظهر"><span id="theme-ico">◐</span></button>
-      <button class="icon-btn" id="logout-btn" aria-label="خروج"><svg class="ic"><use href="#i-logout"/></svg></button>
+<div class="shell" id="app" hidden>
+  <header class="hdr" id="hdr">
+    <div class="hdr-row">
+      <div style="min-width:0">
+        <h1 id="h-title">الأخبار</h1>
+        <div class="sub" id="h-sub"></div>
+      </div>
+      <div class="hdr-actions" id="h-actions"></div>
     </div>
   </header>
-
   <main id="view" class="view"></main>
-
-  <nav class="tabs" id="tabs">
-    <button data-tab="news" class="tab active"><svg class="ic"><use href="#i-news"/></svg><span>الأخبار</span><i class="badge" id="badge-pending" hidden>0</i></button>
-    <button data-tab="publish" class="tab"><svg class="ic"><use href="#i-publish"/></svg><span>النشر</span></button>
-    <button data-tab="stats" class="tab"><svg class="ic"><use href="#i-stats"/></svg><span>الأرقام</span></button>
-    <button data-tab="bots" class="tab"><svg class="ic"><use href="#i-bots"/></svg><span>البوتات</span></button>
-    <button data-tab="jobs" class="tab"><svg class="ic"><use href="#i-jobs"/></svg><span>الوظائف</span></button>
-  </nav>
   <button class="fab" id="fab" aria-label="خبر جديد"><svg class="ic"><use href="#i-plus"/></svg></button>
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="news"><svg class="ic"><use href="#i-feed"/></svg><span>الأخبار</span><i class="badge" id="badge" hidden>0</i></button>
+    <button class="tab" data-tab="publish"><svg class="ic"><use href="#i-send"/></svg><span>النشر</span></button>
+    <button class="tab" data-tab="stats"><svg class="ic"><use href="#i-chart"/></svg><span>الأرقام</span></button>
+    <button class="tab" data-tab="bots"><svg class="ic"><use href="#i-bot"/></svg><span>البوتات</span></button>
+    <button class="tab" data-tab="jobs"><svg class="ic"><use href="#i-brief"/></svg><span>الوظائف</span></button>
+  </nav>
 </div>
 
 <div class="sheet-wrap" id="sheet-wrap" hidden>
-  <div class="sheet-backdrop" id="sheet-backdrop"></div>
-  <section class="sheet" id="sheet" role="dialog" aria-modal="true">
-    <div class="grabber"></div>
-    <div id="sheet-body"></div>
-  </section>
+  <div class="backdrop" id="backdrop"></div>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheet-body"></div></section>
 </div>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast"><svg class="ic"><use href="#i-check"/></svg><span id="toast-text"></span></div>
+
 <script src="/app/app.js" type="module"></script>
 </body>
 </html>
