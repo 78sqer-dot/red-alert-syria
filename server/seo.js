@@ -355,6 +355,48 @@ function alertSharePage(id, lang) {
   return html;
 }
 
+// A real per-alert page, no redirect and no fragment, for outside posters whose checker refuses fragment links.
+// Server-rendered from the same alert data the API returns, in the project's own shell (fonts, colours, header and
+// footer), with Open Graph and Twitter tags so a paste into WhatsApp or Telegram previews correctly. It never
+// redirects and needs no JavaScript: the map link is a plain href, the same map URL the channel button already uses.
+function alertPageHtml(id, lang, { path }) {
+  const en = lang === 'en';
+  const site = SITE();
+  const a = store.getAlert(id);
+  const mapUrl = `/${lang}/#${encodeURIComponent(id)}`;
+  if (!a) {
+    const body = `<h1>${en ? 'No alert with this number' : 'لا يوجد تنبيه بهذا الرقم'}</h1>
+<p class="lead">${en ? 'The alert id does not exist, or it is older than the window the site keeps.' : 'رقم التنبيه غير موجود، أو أنه أقدم من المدة التي يحتفظ بها الموقع.'}</p>
+<div class="cta"><a class="btn red" href="/${lang}/">${en ? 'Open the live map' : 'افتح الخريطة المباشرة'}</a></div>`;
+    return { status: 404, html: shell({ lang, title: `${en ? 'Alert not found' : 'تنبيه غير موجود'} | ${en ? 'Red Alert Syria' : 'الإنذار الأحمر سوريا'}`, desc: en ? 'This alert id does not exist on Red Alert Syria.' : 'رقم التنبيه غير موجود على الإنذار الأحمر سوريا.', path, ogImage: `${site}/og/site-${lang}.png`, body, robots: 'noindex,follow' }) };
+  }
+  const p = a.place || {};
+  const place = en ? (p.name_en || p.governorate_en) : (p.name_ar || p.governorate_ar);
+  const district = en ? p.district_en : p.district_ar;
+  const gov = en ? p.governorate_en : p.governorate_ar;
+  const placeLine = [place, district, gov].filter((x, i, arr) => x && arr.indexOf(x) === i).join(en ? ', ' : '، ');
+  const typeText = typeLabel(a.type, lang);
+  const when = fmtWhen(Date.parse(a.timestamp), lang);
+  const lastUpdated = alertLastUpdate(a) ? fmtWhen(alertLastUpdate(a), lang) : '';
+  const desc = (en && a.description_en) || a.description || '';
+  const active = a.is_active !== false && !a.ended_at;
+  const title = `${typeText}${placeLine ? ` — ${placeLine}` : ''} | ${en ? 'Red Alert Syria' : 'الإنذار الأحمر سوريا'}`;
+  const metaDesc = `${desc ? desc.slice(0, 160) + ' · ' : ''}${when} (${en ? 'Damascus time' : 'بتوقيت دمشق'}). ${en ? 'Live map of alerts across Syria.' : 'خريطة سوريا المباشرة للتنبيهات.'}`;
+  const rows = [
+    `${en ? 'Place' : 'المكان'}: ${esc(placeLine || (en ? 'Syria' : 'سوريا'))}`,
+    `${en ? 'Governorate' : 'المحافظة'}: ${esc(gov || '—')}${district ? ` · ${en ? 'District' : 'المنطقة'}: ${esc(district)}` : ''}`,
+    `${en ? 'Time' : 'الوقت'}: ${esc(when)} (${en ? 'Damascus time' : 'بتوقيت دمشق'})`,
+  ];
+  if (lastUpdated) rows.push(`${en ? 'Last updated' : 'آخر تحديث'}: ${esc(lastUpdated)}`);
+  const body = `<h1>${esc(typeText)}${placeLine ? ` — ${esc(placeLine)}` : ''}</h1>
+${active ? '' : `<p class="lead"><b>${en ? 'This alert is no longer active.' : 'هذا التنبيه لم يعد نشطاً.'}</b> ${en ? 'The record below is kept as it was published.' : 'السجل أدناه محفوظ كما نُشر.'}</p>`}
+${rows.map((r) => `<p class="lead">${r}</p>`).join('\n')}
+${desc ? `<p>${esc(desc)}</p>` : ''}
+<div class="cta"><a class="btn red" href="${mapUrl}">${en ? 'Open on the map' : 'افتح على الخريطة'}</a><a class="btn tg" href="${CHANNEL_URL}">${en ? 'Follow on Telegram' : 'تابعنا على تيليغرام'}</a></div>`;
+  const version = alertLastUpdate(a) || Date.parse(a.timestamp) || 0;
+  return { status: 200, html: shell({ lang, title, desc: metaDesc, path, alt: `/${en ? 'ar' : 'en'}/alert/${encodeURIComponent(id)}`, ogImage: `${site}/og/a/${encodeURIComponent(id)}-${lang}.png?v=${encodeURIComponent(version)}`, ogW: 820, ogH: 791, body, robots: 'index,follow' }) };
+}
+
 // ------------------------------------------------------------------ preview images
 const imgCache = new Map(); // key -> { at, png }
 function cached(key, ttlMs, make) {
@@ -754,6 +796,15 @@ export function mountSeo(app, { limiter } = {}) {
     if (!area) return res.status(404).type('text').send('Not found');
     html(res, areaPage(area, req.path.startsWith('/en') ? 'en' : 'ar'));
   });
+  // Plain per-alert pages: /alert/<id> (Arabic), /ar/alert/<id> and /en/alert/<id>. No redirect, no fragment, no
+  // JavaScript needed. Added 2026-12-14 because an outside poster's message checker refuses fragment links.
+  app.get(['/alert/:id', '/alert/:id/', '/ar/alert/:id', '/ar/alert/:id/', '/en/alert/:id', '/en/alert/:id/'], ...lim, (req, res) => {
+    const lang = req.path.startsWith('/en') ? 'en' : 'ar';
+    const id = String(req.params.id).slice(0, 80);
+    if (!/^[A-Za-z0-9_-]{4,80}$/.test(id)) return res.status(404).type('text').send('Not found');
+    const page = alertPageHtml(id, lang, { path: req.path });
+    res.status(page.status).type('html').send(page.html);
+  });
   app.get(['/ar/a/:id', '/en/a/:id'], ...lim, (req, res) => {
     const lang = req.path.startsWith('/en') ? 'en' : 'ar';
     const id = String(req.params.id).slice(0, 80);
@@ -790,4 +841,4 @@ export function notFoundPage(lang) {
   });
 }
 
-export const _test = { legalPage, AREAS, BY_SLUG, areaPage, hubPage, aboutPage, glossaryPage, pressPage, archivePage, notFoundPage, umamiScriptTag, alertInfo, alertLastUpdate, alertSharePage, sitemapXml, robotsTxt, areaOgPng, siteOgPng, summary };
+export const _test = { legalPage, AREAS, BY_SLUG, areaPage, hubPage, aboutPage, glossaryPage, pressPage, archivePage, notFoundPage, umamiScriptTag, alertInfo, alertLastUpdate, alertSharePage, alertPageHtml, sitemapXml, robotsTxt, areaOgPng, siteOgPng, summary };
