@@ -137,6 +137,21 @@ function loginAllowed(ip) {
 }
 
 const apiOf = () => (botsRef.admin ? botsRef.admin.api : null);
+/** Channel member count with a fallback; returns {count, why} so a failure is visible, not silent. */
+async function followersOf(api) {
+  if (!api) return { count: null, why: 'bot_not_ready' };
+  try {
+    const n = await api.getChatMemberCount(config.channel);
+    return { count: Number.isFinite(n) ? n : null, why: Number.isFinite(n) ? null : 'no_number' };
+  } catch (e) {
+    const why = String(e?.description || e?.message || e).slice(0, 120);
+    try {
+      const chat = await api.getChat(config.channel);
+      if (Number.isFinite(chat?.member_count)) return { count: chat.member_count, why: null };
+    } catch { /* keep the first error */ }
+    return { count: null, why };
+  }
+}
 const botsRef = { admin: null };
 
 function auth(req, res, next) {
@@ -197,10 +212,10 @@ export function mountControlApp(app, { bots }) {
     const n = newsState();
     const pending = drafts().filter((d) => d.status === 'pending').length;
     const publishedToday = store.logBetween(dayStart(today)).length;
-    let subs = null;
-    if (api) { try { subs = await api.getChatMemberCount(config.channel); } catch { subs = null; } }
+    const subs = await followersOf(api);
     res.json({
-      followers: subs,
+      followers: subs.count,
+      followersWhy: subs.why,
       viewsToday: viewsFor([today])[0].n,
       publishedToday,
       pending,
@@ -441,11 +456,11 @@ export function mountControlApp(app, { bots }) {
     const today = damascus().date;
     const dates = [];
     for (let i = 6; i >= 0; i -= 1) dates.push(damascus(Date.now() - i * 86400_000).date);
-    let subs = null;
-    if (api) { try { subs = await api.getChatMemberCount(config.channel); } catch { subs = null; } }
+    const subs = await followersOf(api);
     const reads = readsFor(8).filter((x) => x.title);
     res.json({
-      followers: subs,
+      followers: subs.count,
+      followersWhy: subs.why,
       channel: config.channel,
       views: { today: viewsFor([today])[0].n, days: viewsFor(dates) },
       reads,
