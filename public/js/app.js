@@ -329,6 +329,7 @@ function detailHtml(a) {
     </div>`;
 }
 function renderDetail() {
+  if (state.missingId && !state.selectedId) { $('#detailBody').innerHTML = missingAlertHtml(); return; }
   const a = state.alerts.get(state.selectedId);
   if (!a) return showList();
   const shown = isLive(a) ? a : { ...a, is_active: false };
@@ -458,7 +459,7 @@ function openDirectAlert(id) {
     .then((r) => (r.ok ? r.json() : { missing: true }))
     .then((j) => {
       if (j?.missing) {
-        if (location.hash.slice(1) === id) { state.missingId = id; renderList(); }
+        if (location.hash.slice(1) === id) { state.missingId = id; state.selectedId = null; showDetail(); }
         return;
       }
       const alert = j?.alert;
