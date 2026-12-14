@@ -66,6 +66,10 @@ const state = {
   contacts: {},
   support: null,
   search: '',
+  connFailed: false,
+  reconnectTimer: null,
+  emptyPollAt: 0,
+  missingId: null,
 };
 let amap = null;
 let svc = null; // 💱 ⚡ 🛣 🏥 public/js/services.js
@@ -233,6 +237,10 @@ function cardHtml(a, fresh) {
     </div></article>`;
 }
 let freshIds = new Set();
+// Shown when the first snapshot never arrives: the page says so instead of spinning on skeletons forever.
+const connFailHtml = () => `<div class="empty"><div class="radar"></div><h3>${esc(LANG === 'ar' ? 'تعذّر الاتصال بالخريطة' : 'Could not reach the map')}</h3><p>${esc(LANG === 'ar' ? 'لم تصلنا بيانات التنبيهات بعد. تحقّق من الاتصال وأعد المحاولة.' : 'The alert data has not arrived yet. Check your connection and try again.')}</p><button class="btn-sm" data-act="retry-conn">${esc(LANG === 'ar' ? 'إعادة المحاولة' : 'Try again')}</button></div>`;
+// Shown when an alert link points at an id that no longer exists, instead of a blank panel.
+const missingAlertHtml = () => `<div class="empty"><div class="radar"></div><h3>${esc(LANG === 'ar' ? 'هذا التنبيه لم يعد متاحاً' : 'This alert is no longer available')}</h3><p>${esc(LANG === 'ar' ? 'انتهت مدة عرضه أو حُذف. افتح الخريطة لمتابعة التنبيهات الحالية.' : 'It has expired or was removed. Open the map to follow current alerts.')}</p><a class="btn-sm" href="/${LANG}/">${esc(LANG === 'ar' ? 'افتح الخريطة' : 'Open the map')}</a></div>`;
 function renderList() {
   const list = visibleAlerts();
   const n = list.filter((a) => a.is_active).length;
@@ -245,8 +253,10 @@ function renderList() {
   box.setAttribute('aria-busy', String(state.firstSnapshot));
   const search = $('#alertSearch');
   if (search && search.value !== state.search) search.value = state.search;
-  if (state.firstSnapshot) {
+  if (state.firstSnapshot && !state.connFailed) {
     box.innerHTML = `<div class="alert-skeletons" aria-hidden="true">${Array.from({ length: 4 }, () => '<div class="card-skeleton"><i></i><b></b><span></span><span></span></div>').join('')}</div>`;
+  } else if (!list.length && (state.connFailed || state.missingId)) {
+    box.innerHTML = state.missingId ? missingAlertHtml() : connFailHtml();
   } else if (!list.length) {
     const filtered = state.search || (s.filter.length < TYPE_KEYS.length || (s.governorate !== 'all' && GOV_C[s.governorate])) && state.alerts.size;
     box.innerHTML = `<div class="empty"><div class="radar"></div><h3>${esc(filtered ? T.noMatch : T.noAlerts)}</h3><p>${esc(filtered ? '' : T.noAlertsSub)}</p>${filtered ? `<button class="btn-sm" data-act="clear-filter">${esc(T.clearFilter)}</button>` : ''}</div>`;
@@ -437,6 +447,7 @@ function select(id, { fromMap = false, fly = true } = {}) {
 const directAlertLookups = new Map();
 function openDirectAlert(id) {
   if (!id) return;
+  state.missingId = null;
   if (state.alerts.has(id)) {
     if (state.selectedId !== id) select(id);
     else if(isMobile() && !hasLoc(state.alerts.get(id))){showDetail();setSheetOpen(true);}
@@ -444,8 +455,12 @@ function openDirectAlert(id) {
   }
   if (directAlertLookups.has(id)) return;
   const request = fetch('/api/alerts/' + encodeURIComponent(id), { cache: 'no-store' })
-    .then((r) => (r.ok ? r.json() : null))
+    .then((r) => (r.ok ? r.json() : { missing: true }))
     .then((j) => {
+      if (j?.missing) {
+        if (location.hash.slice(1) === id) { state.missingId = id; renderList(); }
+        return;
+      }
       const alert = j?.alert;
       if (!alert) return;
       state.alerts.set(alert.id, alert);
@@ -1283,6 +1298,15 @@ function bindEvents() {
 
   // list
   $('#alertList').addEventListener('click', (e) => {
+    if (e.target.closest('[data-act="retry-conn"]')) {
+      state.connFailed = false;
+      state.missingId = null;
+      setConn('connecting');
+      renderList();
+      poll();
+      connect();
+      return;
+    }
     if (e.target.closest('[data-act="clear-filter"]')) {
       settings.set({ filter: [...TYPE_KEYS], governorate: 'all' });
       return refresh();
@@ -1634,6 +1658,7 @@ function connect() {
     setInterval(poll, 15000);
     return;
   }
+  if (state.reconnectTimer) { clearTimeout(state.reconnectTimer); state.reconnectTimer = null; }
   setConn('connecting');
   if (state.es) { try { state.es.close(); } catch { /* ignore */ } }
   const es = new EventSource('/api/stream');
@@ -1645,7 +1670,12 @@ function connect() {
     errors = 0;
     beat();
   });
-  es.addEventListener('ping', beat);
+  es.addEventListener('ping', (e) => {
+    beat();
+    // A snapshot that arrived empty must not leave the page saying "no active alerts" forever:
+    // pings keep the connection fresh, so nothing else would ever re-sync it.
+    if (!state.alerts.size && Date.now() - (state.emptyPollAt || 0) > 30_000) { state.emptyPollAt = Date.now(); poll(); }
+  });
   es.addEventListener('snapshot', (e) => {
     const j = JSON.parse(e.data);
     // a new version of the site was deployed while this page was open: reload to get it
@@ -1668,6 +1698,7 @@ function connect() {
     }
     const first = state.firstSnapshot;
     state.firstSnapshot = false;
+    state.connFailed = false;
     setConn('live');
     refresh();
     startTicker();
@@ -1710,13 +1741,12 @@ function connect() {
   es.addEventListener('error', () => {
     if (state.es !== es) return;
     errors++;
-    setConn(es.readyState === EventSource.CLOSED ? 'offline' : 'connecting');
-    if (es.readyState === EventSource.CLOSED || errors > 6) {
-      es.close();
-      setConn('offline');
-      poll();
-      setTimeout(() => { if (state.es === es) connect(); }, 8000);
-    }
+    setConn('offline');
+    try { es.close(); } catch { /* ignore */ }
+    if (state.reconnectTimer) return;
+    // Back off instead of retrying on a fixed beat: a reader on a bad line was reconnecting every 4s forever.
+    const delay = Math.min(30_000, 4_000 * 2 ** Math.min(errors - 1, 3));
+    state.reconnectTimer = setTimeout(() => { state.reconnectTimer = null; connect(); }, delay);
   });
 }
 // Keep the live status honest: the server sends a heartbeat every 25 s; if nothing arrives for
@@ -1726,6 +1756,14 @@ function reconnectIfStale(maxAge) {
   if (state.es.readyState === EventSource.CLOSED || Date.now() - (state.lastBeat || 0) > maxAge) connect();
 }
 setInterval(() => { if (!document.hidden) reconnectIfStale(60_000); }, 10_000);
+// A tab that never receives its first snapshot says so after 12s instead of spinning on skeletons forever.
+setTimeout(() => {
+  if (!state.firstSnapshot) return;
+  state.connFailed = true;
+  setConn('offline');
+  renderList();
+  poll();
+}, 12_000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { reconnectIfStale(35_000); tickIdx = 0; if (typeof renderTicker === 'function' && state.alerts) renderTicker(); } });
 window.addEventListener('online', () => connect());
 window.addEventListener('offline', () => setConn('offline'));
