@@ -85,7 +85,7 @@ export function mergeAlertMediaItems(existing, incoming, { replaceSameType = fal
 class Store extends EventEmitter {
   constructor() {
     super();
-    this.state = { version: 1, publicationCleanup: [], alerts: [], editors: [], banned: [], users: {}, stats: { published: 0 }, settings: { autoDeleteHours: 1, autoDel1h: true, daily: { on: true, time: '23:00', last: null }, weekly: { on: true, day: 5, time: '23:00', last: null }, support: sanitizeSupportSettings() }, push: { subscriptions: {} }, log: [], relay: {}, threads: {} };
+    this.state = { version: 1, publicationCleanup: [], alerts: [], archive: [], editors: [], banned: [], users: {}, stats: { published: 0 }, settings: { autoDeleteHours: 1, autoDel1h: true, daily: { on: true, time: '23:00', last: null }, weekly: { on: true, day: 5, time: '23:00', last: null }, support: sanitizeSupportSettings() }, push: { subscriptions: {} }, log: [], relay: {}, threads: {} };
     this.file = path.join(config.dataDir, 'state.json');
     this.backup = null; // { save(jsonString), load() -> jsonString|null }
     this._saveTimer = null;
@@ -181,6 +181,8 @@ class Store extends EventEmitter {
       version: 1,
       publicationCleanup: sanitizePublicationCleanup(s.publicationCleanup),
       alerts,
+      // rolling 24h archive for the timeline strip: separate from the live list, never touched by boot-time cleanup
+      archive: Array.isArray(s.archive) ? s.archive.filter((a) => a && a.id && Number.isFinite(Date.parse(a.timestamp))) : [],
       editors: Array.isArray(s.editors) ? s.editors.map(Number).filter(Number.isFinite) : [],
       banned: Array.isArray(s.banned) ? s.banned.map(Number).filter(Number.isFinite) : [],
       users: s.users && typeof s.users === 'object' ? s.users : {},
@@ -314,6 +316,12 @@ class Store extends EventEmitter {
       const serialAt=Date.now(); const json=JSON.stringify(this.state);recordStage('backup.serialize',Date.now()-serialAt);
       await this.backup.save(json, { force });
       this.lastBackupAt = new Date().toISOString();
+      if (typeof this.backup.snapshot === 'function') {
+        try {
+          const rot = await this.backup.snapshot(json, this.state.maint?.['bk-rot'], { hasData: this.state.alerts.length > 0 || (this.state.archive || []).length > 0 });
+          if (rot) { (this.state.maint ||= {})['bk-rot'] = rot; this.persist({ backupSoon: false }); }
+        } catch (e) { console.error('[store] rotating backup copy failed', e.description || e.message); }
+      }
       return true;
     })();
     this._backupFlight = flight;
@@ -444,6 +452,7 @@ class Store extends EventEmitter {
     if (i < 0) return null;
     const [a] = this.state.alerts.splice(i, 1);
     this._tomb([id]);
+    this._archiveDrop([id]);
     // an alert removed by hand was a mistake -> it should not count in the statistics
     this.state.log = (this.state.log || []).filter((e) => e.id !== id);
     this.persist();
@@ -549,6 +558,12 @@ class Store extends EventEmitter {
       };
     }
     st.reports ||= {}; st.reportsDone ||= {}; st.gone ||= {};
+    // timeline archive: union of both instances' entries
+    if (Array.isArray(o.archive)) {
+      const byId = new Map((st.archive || []).map((a) => [a.id, a]));
+      for (const a of o.archive) if (a && a.id && !byId.has(a.id) && Number.isFinite(Date.parse(a.timestamp))) byId.set(a.id, a);
+      st.archive = [...byId.values()];
+    }
     for (const namespace of ['reportContacts', 'reportsAudit']) {
       st[namespace] ||= {};
       for (const [id, value] of Object.entries(o[namespace] || {})) if (!Object.hasOwn(st[namespace], id) || (namespace === 'reportsAudit' && Number(value?.at || 0) > Number(st[namespace][id]?.at || 0))) st[namespace][id] = structuredClone(value);
@@ -693,6 +708,7 @@ class Store extends EventEmitter {
     const ids = new Set(gone.map((a) => a.id));
     this.state.alerts = this.state.alerts.filter((a) => !ids.has(a.id));
     this._tomb([...ids]);
+    if (!this._inSweep) this._archiveDrop([...ids]); // the 1h sweep keeps its archive copy; a hand delete does not
     for (const a of gone) this.emit('remove', { id: a.id });
     this.persist();
     return gone;
@@ -702,10 +718,47 @@ class Store extends EventEmitter {
     const h = this.autoDeleteHours;
     if (!h) return [];
     const cutoff = Date.now() - h * 3600_000;
-    const gone = this.deleteMany((a) => Date.parse(a.timestamp) < cutoff);
+    this.archiveSync();
+    this._inSweep = true;
+    let gone;
+    try { gone = this.deleteMany((a) => Date.parse(a.timestamp) < cutoff); } finally { this._inSweep = false; }
     // still-active alerts removed by the timer: mark their channel post as ended (the post itself stays)
     for (const a of gone) if (a.is_active && a.channel_message_id) { a.ended_at = new Date().toISOString(); this.emit('expired', a); }
     return gone;
+  }
+  // ---- 24h archive (timeline strip) ----
+  _archiveDrop(ids) {
+    if (!Array.isArray(this.state.archive) || !this.state.archive.length) return;
+    const set = new Set(ids);
+    const before = this.state.archive.length;
+    this.state.archive = this.state.archive.filter((a) => !set.has(a.id));
+    if (this.state.archive.length !== before) this.persist();
+  }
+  /** Copy live alerts into the archive (compact public shape) and drop entries older than 24h. */
+  archiveSync() {
+    const arc = (this.state.archive ||= []);
+    const now = Date.now();
+    const byId = new Map(arc.map((a) => [a.id, a]));
+    let changed = false;
+    for (const a of this.state.alerts) {
+      if (!ALERT_TYPES[a.type]) continue;
+      const t = Date.parse(a.timestamp);
+      if (!Number.isFinite(t) || now - t > 24 * 3600_000) continue;
+      let pub;
+      try { pub = publicAlert(a); } catch { continue; }
+      for (const k of ['updates', 'history', 'verification', 'source_info', 'media', 'media_items', 'political_sources']) delete pub[k];
+      const next = JSON.stringify(pub);
+      const prev = byId.get(a.id);
+      if (!prev || JSON.stringify(prev) !== next) { byId.set(a.id, pub); changed = true; }
+    }
+    const kept = [...byId.values()].filter((a) => now - Date.parse(a.timestamp) <= 24 * 3600_000);
+    if (kept.length !== byId.size) changed = true;
+    if (changed) { this.state.archive = kept.sort((x, y) => Date.parse(y.timestamp) - Date.parse(x.timestamp)); this.persist(); }
+  }
+  /** What the timeline reads: archive entries from the last 24h, with the live copy winning for the same id. */
+  archiveList() {
+    this.archiveSync();
+    return this.state.archive || [];
   }
   activeAlerts() {
     return this.state.alerts.filter((a) => ALERT_TYPES[a.type] && a.is_active && (!this._backupWritesPaused || !a.expires_at || Date.parse(a.expires_at) > Date.now()));

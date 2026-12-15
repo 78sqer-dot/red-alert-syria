@@ -4039,6 +4039,23 @@ export function telegramBackupAdapter(api0) {
         } catch (e) { console.error('[store] mirror backup failed', e.description || e.message); }
       }
     },
+    // Rotating history (15 Dec 2026): the pinned backup is edited in place, so it has no past. Every few hours a
+    // separate, unpinned copy is sent and only the newest KEEP copies are kept. Never copies an empty state.
+    async snapshot(rawJson, rot, { hasData = false } = {}) {
+      const EVERY = Number(process.env.BACKUP_ROTATE_MS) || 6 * 3600_000;
+      const KEEP = 7;
+      if (!hasData) return null;
+      if (rot && Number.isFinite(rot.last) && Date.now() - rot.last < EVERY) return null;
+      const api = APIS.admin || api0;
+      const owner = config.ownerIds[0];
+      const json = stripRegenerableBackupState(rawJson).json;
+      const payload = await encodeBackupAsync(json, { interactive: false });
+      const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
+      const m = await api.sendDocument(owner, new InputFile(payload, `ras-rotating-copy-${stamp}.bin`), { caption: '🗂 نسخة احتياطية دورية (غير مثبّتة) — تُحفظ آخر 7 نسخ.\nRotating backup copy (not pinned), last 7 kept.', disable_notification: true, _keep: 'b' });
+      const ids = [...(Array.isArray(rot?.ids) ? rot.ids : []), m.message_id];
+      while (ids.length > KEEP) { const old = ids.shift(); try { await api.deleteMessage(owner, old); } catch { /* already gone */ } }
+      return { last: Date.now(), ids };
+    },
     async load() {
       const key = `${config.botToken}|${config.ownerIds[0]}`;
       confirmed.delete(key);

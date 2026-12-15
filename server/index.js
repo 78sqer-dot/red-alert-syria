@@ -205,6 +205,13 @@ app.get('/api/alerts', apiLimiter, (req, res) => {
   res.json({ alerts: list, history_hours: store.historyWindow, server_time: new Date().toISOString(), support: store.publicSupport });
 });
 
+// Timeline strip: the rolling 24h archive (separate from the 1h live list). Read-only, same public alert shape.
+app.get('/api/timeline', apiLimiter, (req, res) => {
+  const now = Date.now();
+  const alerts = store.archiveList().map((x) => ({ ...x, is_active: x.is_active !== false && (x.expires_at == null || Date.parse(x.expires_at) > now) }));
+  res.json({ alerts, span_hours: 24, server_time: new Date(now).toISOString() });
+});
+
 app.get('/api/alerts/:id', apiLimiter, (req, res) => {
   if (!/^[\w-]{36}$/.test(req.params.id)) return res.status(400).json({ error: 'bad id' });
   const a = store.getAlert(req.params.id);

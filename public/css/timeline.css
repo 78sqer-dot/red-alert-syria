@@ -1,5 +1,4 @@
-/* Preview only — 24-hour timeline under the map. Uses the site's own tokens
-   so the map keeps its identity (same fonts, colours, glass surfaces). */
+/* 24-hour timeline under the map. Uses the site's own tokens so the map keeps its identity. */
 
 .pv-tl {
   position: absolute;
@@ -94,20 +93,26 @@
   pointer-events: none;
 }
 
-.pv-tl-bars i {
+.pv-tl-bars .b {
   flex: 1 1 0;
   height: 6px;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1px;
   border-radius: 2px;
+  overflow: hidden;
   background: rgba(255, 255, 255, 0.1);
-  transition: height 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+  transition: height 0.18s ease, opacity 0.18s ease;
 }
 
-.pv-tl-bars i.on {
-  background: var(--red, #e2413c);
-  opacity: 0.85;
+.pv-tl-bars .b i {
+  display: block;
+  flex: 1 1 0;
+  min-height: 2px;
+  opacity: 0.92;
 }
 
-.pv-tl-bars i.dim {
+.pv-tl-bars .b.dim {
   opacity: 0.22;
 }
 
