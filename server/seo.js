@@ -12,6 +12,10 @@ import { governorates, places, getGov, getDist } from './places.js';
 import { ALERT_TYPES } from '../shared/types.js';
 import { svgToPng, renderAlertPng, channelBadge, badgeWidth, logoAt } from './alert-image.js';
 import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from './indexnow.js';
+import { areaFaq } from './area-faq.js';
+
+// Data-backed FAQ on governorate pages. One page first (sample for the owner's review), widened once it is approved.
+const FAQ_GOVS = new Set(['hasakah']);
 
 const TZ = 'Asia/Damascus';
 const SITE = () => (config.publicUrl || process.env.PUBLIC_URL || DEFAULT_PUBLIC_URL).replace(/\/+$/, '');
@@ -252,6 +256,9 @@ function areaPage(area, lang) {
     return `<li class="ev" style="--c:${typeColor(e.ty)}"><div><div class="t">${esc(typeLabel(e.ty, lang))}${live}</div>${placeLine ? `<div class="p">📍 ${esc(placeLine)}</div>` : ''}</div><div class="w">${esc(fmtWhen(Date.parse(e.ts), lang))}${tg ? `<br>${tg}` : ''}</div></li>`;
   }).join('');
   const chips = Object.entries(s.byType).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="chip"><i style="background:${typeColor(k)}"></i>${esc(typeLabel(k, lang))}: ${num(n, lang)}</span>`).join('');
+  const faq = area.kind === 'gov' && FAQ_GOVS.has(area.slug)
+    ? areaFaq({ area, name, govName, s, lang, when: (ms) => fmtWhen(ms, lang), channel: '@Red_Alert_Syria' })
+    : null;
   const siblings = area.kind === 'gov' ? citiesOf(area.code) : citiesOf(area.gov).filter((c) => c.slug !== area.slug);
   const govLinks = AREAS.filter((a) => a.kind === 'gov').map((g) => `<a href="/${lang}/area/${g.slug}/"${g.slug === (gov?.slug) ? ' class="cur"' : ''}>${esc(areaName(g, lang))}</a>`).join('');
   const crumbs = [[en ? 'Live map' : 'الخريطة المباشرة', `/${lang}/`], [en ? 'Areas' : 'المناطق', `/${lang}/areas/`], ...(area.kind === 'city' && gov ? [[govName, `/${lang}/area/${gov.slug}/`]] : []), [name, path]];
@@ -275,6 +282,8 @@ ${shareLinks(site + path, shareText, lang)}
 ${siblings.length ? `<h2>${en ? (area.kind === 'gov' ? `Towns in ${esc(name)}` : `Other towns in ${esc(govName)}`) : (area.kind === 'gov' ? `مدن ومناطق ${esc(name)}` : `مناطق تانية بمحافظة ${esc(govName)}`)}</h2>
 <div class="areas">${siblings.map((c) => `<a href="/${lang}/area/${c.slug}/">${esc(areaName(c, lang))}</a>`).join('')}</div>` : ''}
 <h2>${en ? 'All governorates' : 'كل المحافظات'}</h2><div class="areas">${govLinks}</div>
+${faq ? `<h2>${en ? `Questions about ${esc(name)}` : `أسئلة شائعة عن ${esc(name)}`}</h2>
+<div class="faq">${faq.map((x) => `<p><b>${esc(x.q)}</b><br>${esc(x.a)}</p>`).join('')}</div>` : ''}
 <h2>${en ? 'About this page' : 'عن هالصفحة'}</h2>
 <div class="faq">${en
     ? `<p><b>Where do the alerts come from?</b> From reports verified by the Red Alert Syria team and from Syrian news channels; every alert is reviewed before it is published.</p><p><b>How do I get notified instantly?</b> Join the Telegram channel <a href="${CHANNEL_URL}">@Red_Alert_Syria</a> or keep the live map open — it updates by itself.</p>`
@@ -291,6 +300,7 @@ ${siblings.length ? `<h2>${en ? (area.kind === 'gov' ? `Towns in ${esc(name)}` :
         primaryImageOfPage: { '@type': 'ImageObject', url: `${site}/og/area/${area.slug}-${lang}.png` },
       },
       { '@type': 'BreadcrumbList', itemListElement: crumbs.map(([t, h], i) => ({ '@type': 'ListItem', position: i + 1, name: t, item: site + h })) },
+      ...(faq ? [{ '@type': 'FAQPage', mainEntity: faq.map((x) => ({ '@type': 'Question', name: x.q, acceptedAnswer: { '@type': 'Answer', text: x.a } })) }] : []),
     ],
   }];
   return shell({ lang, title, desc, path, alt, ogImage: `${site}/og/area/${area.slug}-${lang}.png`, jsonld, body });
