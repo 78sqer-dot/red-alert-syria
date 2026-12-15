@@ -267,7 +267,28 @@ export function statsSvg(st, lang = 'ar') {
   // types
   const maxT = Math.max(1, ...Object.values(st.byType));
   const visibleTypes = TYPE_KEYS.filter((k) => (st.byType[k] || 0) > 0);
-  const rowH = Math.min(58, (colH - 120) / Math.max(1, visibleTypes.length)); let ry = y + 104;
+  const rowH = Math.min(58, (colH - 120) / Math.max(1, visibleTypes.length));
+  // The name column is sized from the longest label, so a bar never runs under a name, and a name that still
+  // does not fit is shortened with an ellipsis at a smaller size (a word cut off without one reads as a mistake).
+  const estW = (str, size) => Math.round(String(str).length * size * 0.6);
+  const fitName = (str, maxW) => {
+    if (estW(str, 22) <= maxW) return { s: str, size: 22 };
+    if (estW(str, 19) <= maxW) return { s: str, size: 19 };
+    let cut = str;
+    while (cut.length > 1 && estW(`${cut}...`, 19) > maxW) cut = cut.slice(0, -1);
+    const sp = cut.lastIndexOf(' ');
+    if (sp > Math.floor(cut.length * 0.5)) cut = cut.slice(0, sp);
+    return { s: `${cut.trim()}...`, size: 19 }; // three dots: the Kufi font has no single ellipsis glyph
+  };
+  const typeLabel = (k) => { const ty = ALERT_TYPES[k]; return lang === 'en' ? (ty.button_en || ty.en) : ty.button_ar; };
+  const nameAnchor = rtl ? typeX + colW - 80 : typeX + 80;        // where the name column starts
+  const countEdge = rtl ? typeX + 64 : typeX + colW - 64;          // the number column's inner edge
+  const budget = Math.abs(nameAnchor - countEdge) - 32;            // name + bar, less the two gaps
+  const widest = visibleTypes.length ? Math.max(...visibleTypes.map((k) => estW(typeLabel(k), 22))) : 90;
+  const nameW = Math.max(90, Math.min(200, widest, budget - 110));
+  const barW = Math.max(90, Math.min(170, budget - nameW));
+  const bx0 = rtl ? nameAnchor - nameW - 16 - barW : nameAnchor + nameW + 16;
+  let ry = y + 104;
   for (const k of visibleTypes) {
     const ty = ALERT_TYPES[k]; const n = st.byType[k] || 0; const col = BAR[k] || ty.icon || ty.color;
     const sub = ty.parent === 'civil';
@@ -279,14 +300,13 @@ export function statsSvg(st, lang = 'ar') {
     }
     out.push(`<g opacity="${n ? 1 : 0.42}">`);
     out.push(glyph(ty.glyph, ix, ry, 19, col));
-    const name = lang === 'en' ? (ty.button_en || ty.en) : ty.button_ar;
     const nx = rtl ? ix - 34 : ix + 34;
-    out.push(text(nx, ry + 8, name, { size: 22, weight: 600, fill: '#e5e7eb', anchor: A }));
-    // bar track
-    const bw = 170; const bx0 = rtl ? typeX + 92 : typeX + colW - 92 - bw;
-    out.push(`<rect x="${bx0}" y="${ry - 6}" width="${bw}" height="12" rx="6" fill="#1f2937"/>`);
-    const fw = n ? Math.max(12, (bw * n) / maxT) : 0;
-    if (fw) out.push(`<rect x="${rtl ? bx0 + bw - fw : bx0}" y="${ry - 6}" width="${fw}" height="12" rx="6" fill="${col}"/>`);
+    const shown = fitName(typeLabel(k), nameW - ind);
+    out.push(text(nx, ry + 8, shown.s, { size: shown.size, weight: 600, fill: '#e5e7eb', anchor: A }));
+    // bar track, clear of the name column
+    out.push(`<rect x="${bx0}" y="${ry - 6}" width="${barW}" height="12" rx="6" fill="#1f2937"/>`);
+    const fw = n ? Math.max(12, (barW * n) / maxT) : 0;
+    if (fw) out.push(`<rect x="${rtl ? bx0 + barW - fw : bx0}" y="${ry - 6}" width="${fw}" height="12" rx="6" fill="${col}"/>`);
     out.push(text(rtl ? typeX + 30 : typeX + colW - 30, ry + 9, nf(n), { size: 26, weight: 700, fill: n ? '#ffffff' : '#6b7280', anchor: rtl ? 'start' : 'end', family: 'Noto Sans' }));
     out.push('</g>');
     ry += rowH;
