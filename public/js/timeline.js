@@ -154,7 +154,7 @@ function paint() {
   panel.querySelector('#pvLast').textContent = upto ? `${L.last}: ${name} · ${fmtTime(upto.t)}` : `${L.last}: —`;
   // The list shows the same window; entries with no coordinates are listed but never drawn on the map.
   window.__rasArchive?.set(atNow ? [] : allSorted().filter(inWindow).filter((a) => !hasGeo(a)),
-    atNow ? '' : `${L.title} · ${L.until} ${fmtTime(endMs)}`);
+    atNow ? '' : `${L.title} · ${L.until} ${fmtTime(endMs)}`, endMs);
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { buildUI(); loadArchive(); });

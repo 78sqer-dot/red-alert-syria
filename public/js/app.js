@@ -143,15 +143,18 @@ function matchesSearch(a) {
 // They appear in the list only (many have no coordinates by design, so they never go to the map).
 let archiveExtras = [];
 let archiveLabel = ''; // set while the strip is scrubbed back: the list then speaks for that window
+let archiveCutoff = 0; // the playhead: entries newer than this are not in that window yet
 const extraById = (id) => archiveExtras.find((a) => a && a.id === id);
 window.__rasArchive = {
-  set(list, label) {
+  set(list, label, cutoff) {
     const next = Array.isArray(list) ? list : [];
     const key = next.map((a) => a.id).sort().join(',');
     const lab = typeof label === 'string' ? label : '';
-    if (key === archiveExtras.map((a) => a.id).sort().join(',') && lab === archiveLabel) return;
+    const cut = Number.isFinite(cutoff) ? cutoff : 0;
+    if (key === archiveExtras.map((a) => a.id).sort().join(',') && lab === archiveLabel && cut === archiveCutoff) return;
     archiveExtras = next;
     archiveLabel = lab;
+    archiveCutoff = cut;
     renderList();
   },
 };
@@ -168,6 +171,7 @@ function visibleAlerts() {
     .filter((a) => s.filter.includes(a.type))
     .filter(matchesSearch)
     .filter((a) => a.is_active || s.showInactive || (archiveLabel && extraById(a.id)))
+    .filter((a) => !archiveLabel || !(Date.parse(a.timestamp) > archiveCutoff))
     .sort((x, y) => (y.is_active - x.is_active) || (isUrgent(y) - isUrgent(x)) || (isNear(y) - isNear(x)) || Date.parse(y.timestamp) - Date.parse(x.timestamp));
 }
 
