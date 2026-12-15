@@ -75,7 +75,7 @@ async function api(path, { method = 'GET', body } = {}) {
 function applyTheme(mode) {
   const dark = mode !== 'light';
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#070b12' : '#f5f7fb');
+  document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#08090b' : '#f4f5f7');
   localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
 }
 function toggleTheme() {
