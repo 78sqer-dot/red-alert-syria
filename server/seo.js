@@ -284,10 +284,10 @@ ${siblings.length ? `<h2>${en ? (area.kind === 'gov' ? `Towns in ${esc(name)}` :
 <h2>${en ? 'All governorates' : 'كل المحافظات'}</h2><div class="areas">${govLinks}</div>
 ${faq ? `<h2>${en ? `Questions about ${esc(name)}` : `أسئلة شائعة عن ${esc(name)}`}</h2>
 <div class="faq">${faq.map((x) => `<p><b>${esc(x.q)}</b><br>${esc(x.a)}</p>`).join('')}</div>` : ''}
-<h2>${en ? 'About this page' : 'عن هالصفحة'}</h2>
+${faq ? '' : `<h2>${en ? 'About this page' : 'عن هالصفحة'}</h2>
 <div class="faq">${en
     ? `<p><b>Where do the alerts come from?</b> From reports verified by the Red Alert Syria team and from Syrian news channels; every alert is reviewed before it is published.</p><p><b>How do I get notified instantly?</b> Join the Telegram channel <a href="${CHANNEL_URL}">@Red_Alert_Syria</a> or keep the live map open — it updates by itself.</p>`
-    : `<p><b>من وين التنبيهات؟</b> من بلاغات بيتحقق منها فريق الإنذار الأحمر سوريا ومن قنوات الأخبار السورية، وكل تنبيه بيتراجع قبل ما ينشر.</p><p><b>كيف بوصلني التنبيه فوراً؟</b> اشترك بقناة تيليغرام <a href="${CHANNEL_URL}">@Red_Alert_Syria</a> أو خلّي الخريطة المباشرة مفتوحة، بتتحدّث لحالها.</p>`}</div>`;
+    : `<p><b>من وين التنبيهات؟</b> من بلاغات بيتحقق منها فريق الإنذار الأحمر سوريا ومن قنوات الأخبار السورية، وكل تنبيه بيتراجع قبل ما ينشر.</p><p><b>كيف بوصلني التنبيه فوراً؟</b> اشترك بقناة تيليغرام <a href="${CHANNEL_URL}">@Red_Alert_Syria</a> أو خلّي الخريطة المباشرة مفتوحة، بتتحدّث لحالها.</p>`}</div>`}`;
   const jsonld = [{
     '@context': 'https://schema.org',
     '@graph': [

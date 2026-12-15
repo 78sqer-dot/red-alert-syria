@@ -631,8 +631,9 @@ async function start() {
   // 2) apply hand-over overrides saved from the bot (owner / tokens / channel)
   applyProject(store.project);
   try { console.log('[archive-backfill]', JSON.stringify(backfillArchiveFromChannel(store))); } catch (e) { console.error('[archive-backfill]', e.message); }
-  // Every boot is a deploy: the pages under the map may have changed, so tell IndexNow about them once.
-  pingIndexNow(['/ar/', '/en/', '/ar/areas/', '/en/areas/', '/ar/archive/', '/en/archive/']);
+  // Every boot is a deploy: the pages under the map may have changed, so tell IndexNow about them once — a minute
+  // after start, because the engines verify the key by fetching it from this host and the server must be listening.
+  setTimeout(() => { pingIndexNow(['/ar/', '/en/', '/ar/areas/', '/en/areas/', '/ar/archive/', '/en/archive/']); }, 60_000).unref?.();
   // The one-time "clean start" wipe of 23 Oct 2026 is gone (15 Dec 2026). It deleted every alert on boot
   // whenever its maint marker was missing, and on 15 Dec a deploy booted without its restored state, the
   // marker was absent, and it wiped the map and wrote the empty state over the Telegram backup. A migration
