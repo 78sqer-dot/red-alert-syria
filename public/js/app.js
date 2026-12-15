@@ -13,6 +13,7 @@ import { playRingtone, unlockAudio, RINGTONES } from './sound.js';
 import { AlertMap, typeIcon, glyphDisc } from './map.js?v=100';
 import { disablePushSubscription } from './push-subscription.js?v=1';
 import { initInstall, scheduleInstallCard, showInstallCard, installMode, promptInstall, onInstallChange, stepsHtml } from './install.js?v=2';
+import { initPushCard, maybeOfferPush } from './push-card.js?v=1';
 import { isLegacyQuneitraArchiveAlert } from '/shared/flight-path.js?v=6';
 
 const LANG = document.documentElement.lang === 'en' ? 'en' : 'ar';
@@ -24,6 +25,14 @@ let BOT = 'https://t.me/Rad_Alert_Syria1_bot';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// Counters only, no identifiers (see /api/track on the server). Never blocks the page.
+function track(event) {
+  try {
+    const body = JSON.stringify({ event });
+    if (navigator.sendBeacon) { navigator.sendBeacon('/api/track', new Blob([body], { type: 'application/json' })); return; }
+    fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+  } catch { /* ignore */ }
+}
 const safeExternalUrl = (value) => {
   if (typeof value !== 'string' || value.length > 2048 || /[\u0000-\u0020\\]/.test(value)) return null;
   try { const u = new URL(value); return ['http:', 'https:'].includes(u.protocol) && u.hostname && !u.username && !u.password ? u.href : null; }
@@ -922,9 +931,24 @@ async function enableNotifications() {
   if ('Notification' in window && Notification.permission === 'default') {
     try { await Notification.requestPermission(); } catch { /* ignore */ }
   }
-  if ('Notification' in window && Notification.permission === 'denied') toast(T.permissionDenied);
-  else { try { await subscribeToPush(); } catch { /* permission may still support local notifications only */ } toast(T.notifEnabled); }
+  if ('Notification' in window && Notification.permission === 'denied') { track('push_denied'); toast(T.permissionDenied); }
+  else {
+    let ok = false;
+    try { ok = await subscribeToPush(); } catch { /* permission may still support local notifications only */ }
+    track(ok ? 'push_optin' : 'push_fail');
+    toast(T.notifEnabled);
+  }
   syncNotificationButton();
+}
+async function enableNotificationsForCard() {
+  // The push card asks for the same permission but needs a yes/no answer, not a toast.
+  unlockAudio();
+  settings.set({ notifications: { enabled: true } });
+  if ('Notification' in window && Notification.permission === 'default') {
+    try { await Notification.requestPermission(); } catch { /* ignore */ }
+  }
+  if ('Notification' in window && Notification.permission === 'denied') return false;
+  try { const ok = await subscribeToPush(); syncNotificationButton(); return ok; } catch { return false; }
 }
 function syncNotificationButton() {
   const b = $('#btnNotifications');
@@ -1122,6 +1146,7 @@ function lastUpdateInfo(a) {
 }
 function openShareCard(a) {
   if (!a) return;
+  track('share_open');
   shareAlert = a;
   const url = shareUrl(a);
   const update = lastUpdateInfo(a);
@@ -1145,17 +1170,23 @@ function openShareCard(a) {
     const fallback = $('#shareCardMapFallback');
     if (fallback) fallback.hidden = false;
   }, { once: true });
+  // Which channel people actually use when they share one alert.
+  for (const link of document.querySelectorAll('.share-menu a')) {
+    const cls = link.classList.contains('wa') ? 'share_wa' : link.classList.contains('tg') ? 'share_tg' : link.classList.contains('fb') ? 'share_fb' : '';
+    if (cls) link.addEventListener('click', () => track(cls), { once: true });
+  }
 }
 async function shareCardAction(action) {
   const a = shareAlert;
   if (!a) return;
   const url = shareUrl(a);
-  if (action === 'copy') return copy(url);
+  if (action === 'copy') { track('share_copy'); return copy(url); }
   if (action !== 'share') return;
   if (navigator.share) {
-    try { await navigator.share({ title: titleOf(a), text: shareText(a), url }); return; }
+    try { await navigator.share({ title: titleOf(a), text: shareText(a), url }); track('share_native'); return; }
     catch (error) { if (error?.name === 'AbortError') return; }
   }
+  track('share_copy');
   copy(url);
 }
 function share(a) { openShareCard(a); }
@@ -1650,6 +1681,8 @@ function refresh() {
   renderList();
   if (state.view === 'detail') renderDetail();
   amap && amap.setAlerts(visibleAlerts(), state.selectedId);
+  // The push offer waits until there is something to be alerted about, so the ask has a reason behind it.
+  if (!state.firstSnapshot && state.alerts.size) maybeOfferPush();
 }
 function upsert(a, isNew) {
   state.alerts.set(a.id, a);
@@ -1825,6 +1858,7 @@ async function boot() {
     isBusy: () => !$('#modalBackdrop').hidden || !$('#tour').hidden || $('#drawer').classList.contains('open')
       || $('#aboutSheet').classList.contains('open') || document.hidden || Date.now() - (state.lastAlertAt || 0) < 20_000,
   });
+  initPushCard({ icon, esc, toast, enable: enableNotificationsForCard });
   const refreshInstallButton = () => {
     const button = $('#btnInstallApp');
     button.hidden = !installMode(); button.title = T.instTitle; button.setAttribute('aria-label', T.instTitle);

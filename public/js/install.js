@@ -12,14 +12,21 @@ const STOP_AFTER = 4; // after 4 dismissals, wait 60 days
 const BOT_UA = /bot|crawler|spider|crawling|googlebot|bingbot|slurp|duckduckbot|baiduspider|yandex|facebookexternalhit|embedly|quora link preview|outbrain|pinterest|slackbot|whatsapp|telegrambot|w3c_validator|lighthouse|headless/i;
 const INAPP_UA = /FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|TikTok|musical_ly|; wv\)|GSA\//i;
 
-const st = { deferred: window.__bip || null, installed: false };
-const listeners = new Set();
+const st = { deferred: window.__bip || null, installed: false };const listeners = new Set();
 const changed = () => listeners.forEach((f) => { try { f(); } catch { /* ignore */ } });
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); st.deferred = e; window.__bip = e; changed(); });
 window.addEventListener('ras-bip', () => { if (window.__bip) { st.deferred = window.__bip; changed(); } });
 window.addEventListener('appinstalled', () => { st.installed = true; st.deferred = null; save({ installed: Date.now() }); hideCard(); changed(); });
 
 function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } }
+// counters only (see /api/track); never blocks the card
+function track(event) {
+  try {
+    const body = JSON.stringify({ event });
+    if (navigator.sendBeacon) { navigator.sendBeacon('/api/track', new Blob([body], { type: 'application/json' })); return; }
+    fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+  } catch { /* ignore */ }
+}
 function save(patch) { try { localStorage.setItem(KEY, JSON.stringify({ ...load(), ...patch })); } catch { /* ignore */ } }
 
 function platform() {
@@ -107,18 +114,19 @@ export function showInstallCard(force = false) {
     const b = e.target.closest('[data-i]');
     if (!b) return;
     const a = b.dataset.i;
-    if (a === 'close') return snooze(SNOOZE_CLOSE);
-    if (a === 'later') return snooze(SNOOZE_LATER);
+    if (a === 'close') { track('install_later'); return snooze(SNOOZE_CLOSE); }
+    if (a === 'later') { track('install_ack'); return snooze(SNOOZE_LATER); }
     if (a === 'go') {
       const r = await promptInstall();
-      if (r === 'accepted') { save({ installed: Date.now() }); hideCard(); ctx.toast(T.instDone); }
-      else if (r === 'dismissed') snooze(SNOOZE_NATIVE_NO);
+      if (r === 'accepted') { track('install_ok'); save({ installed: Date.now() }); hideCard(); ctx.toast(T.instDone); }
+      else if (r === 'dismissed') { track('install_later'); snooze(SNOOZE_NATIVE_NO); }
       else hideCard();
     }
   });
   (document.getElementById('app') || document.body).appendChild(card);
   requestAnimationFrame(() => requestAnimationFrame(() => card && card.classList.add('show')));
   save({ shown: (load().shown || 0) + 1, lastShown: Date.now() });
+  track('install_shown');
   return true;
 }
 

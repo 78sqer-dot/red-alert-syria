@@ -159,6 +159,26 @@ app.delete('/api/push/subscribe', apiLimiter, express.json({ limit: '8kb' }), (r
   res.json({ ok: removeSubscription(store, req.body?.subscription || req.body?.endpoint) });
 });
 
+// Conversion counters for the growth work (push opt-in, install card, share buttons). Counters only: no IP, no
+// identifier, no cookie. The list is closed, so nothing arbitrary can grow the state file.
+const TRACK_EVENTS = new Set([
+  'push_card_shown', 'push_card_later', 'push_card_close', 'push_optin', 'push_denied', 'push_fail',
+  'install_shown', 'install_ok', 'install_later', 'install_ack',
+  'share_open', 'share_wa', 'share_tg', 'share_fb', 'share_native', 'share_copy',
+]);
+let trackPersistTimer = 0;
+function bumpMetric(event) {
+  const m = (store.state.maint.metrics = store.state.maint.metrics || {});
+  m[event] = (m[event] || 0) + 1;
+  m.last = new Date().toISOString();
+  if (!trackPersistTimer) trackPersistTimer = setTimeout(() => { trackPersistTimer = 0; try { store.persist(); } catch { /* ignore */ } }, 20_000);
+}
+app.post('/api/track', apiLimiter, express.json({ limit: '1kb' }), (req, res) => {
+  const event = String(req.body?.event || '');
+  if (TRACK_EVENTS.has(event)) bumpMetric(event);
+  res.status(204).end();
+});
+
 app.get('/api/places/search', apiLimiter, (req, res) => {
   res.json({ places: searchFollowPlaces(req.query.q, req.query.gov) });
 });
@@ -199,7 +219,7 @@ const bandwidthView = () => {
     };
   } catch { return null; }
 };
-app.get('/api/health', (req, res) => res.json({ ok: true, uptime: Math.round(process.uptime()), img: imageEncodeView(), active: store.activeAlerts().length, clients: clients.size, fixes1208: store.state.maint?.['fix-results-1208']?.r || null, botClean1208: store.state.maint?.['bot-clean-1208'] || null, armyPlace2000: store.state.maint?.['army-channel-place-2000'] || store.state.maint?.['army-channel-place-2000-diag'] || null, sched: scheduleView(), bw: bandwidthView(), feeds: (() => { try { const d = pricesDebug(); return { spErr: d.spErr || null, sypErr: d.sypErr || null, offErr: d.offErr || null, sanaErr: d.sanaErr || null }; } catch { return null; } })() }));
+app.get('/api/health', (req, res) => res.json({ ok: true, uptime: Math.round(process.uptime()), img: imageEncodeView(), active: store.activeAlerts().length, clients: clients.size, fixes1208: store.state.maint?.['fix-results-1208']?.r || null, botClean1208: store.state.maint?.['bot-clean-1208'] || null, armyPlace2000: store.state.maint?.['army-channel-place-2000'] || store.state.maint?.['army-channel-place-2000-diag'] || null, sched: scheduleView(), bw: bandwidthView(), metrics: store.state.maint?.metrics || null, feeds: (() => { try { const d = pricesDebug(); return { spErr: d.spErr || null, sypErr: d.sypErr || null, offErr: d.offErr || null, sanaErr: d.sanaErr || null }; } catch { return null; } })() }));
 
 app.get('/api/alerts', apiLimiter, (req, res) => {
   const includeInactive = req.query.include === 'inactive' || req.query.all === '1';
