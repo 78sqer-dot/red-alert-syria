@@ -10,6 +10,7 @@ import {correct1690} from './correct-1690-administrative-zone.js';
 import {correct1689} from './correct-1689-treatment-location.js';
 import {correct1687} from './correct-1687-visit-location.js';
 import {timedStage,installApiTiming,recordPublicPublicationTiming} from './operation-timing.js';
+import { pingIndexNow, alertPaths } from './indexnow.js';
 import {correct1686} from './correct-1686-road-reference.js';
 import {callbackTiming} from './bot-timing.js';
 import {bindWeather1675}from'./weather-1675-binding.js';
@@ -1830,6 +1831,8 @@ export async function publishInput(api, input, { toChannel = true, renderSnapsho
   assertPublicCopySafe(input?.title, input?.title_en, input?.description, input?.description_en, input?.meta?.channelTitle);
   const alert = store.addAlert(input);
   if (input.meta) alert.meta = input.meta;
+  // The alert's own pages exist from this moment on (channel or not): tell the search engines they changed.
+  pingIndexNow([...alertPaths(alert.id), '/ar/', '/en/']);
   if (!toChannel || !config.channel) return alert;
   // Persist the new public template version; alerts already present in storage keep their legacy headers.
   alert.channel_format = 2;

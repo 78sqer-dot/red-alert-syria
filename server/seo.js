@@ -11,6 +11,7 @@ import { config, DEFAULT_PUBLIC_URL } from './config.js';
 import { governorates, places, getGov, getDist } from './places.js';
 import { ALERT_TYPES } from '../shared/types.js';
 import { svgToPng, renderAlertPng, channelBadge, badgeWidth, logoAt } from './alert-image.js';
+import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from './indexnow.js';
 
 const TZ = 'Asia/Damascus';
 const SITE = () => (config.publicUrl || process.env.PUBLIC_URL || DEFAULT_PUBLIC_URL).replace(/\/+$/, '');
@@ -398,7 +399,29 @@ ${rows.map((r) => `<p class="lead">${r}</p>`).join('\n')}
 ${desc ? `<p>${esc(desc)}</p>` : ''}
 <div class="cta"><a class="btn red" href="${mapUrl}">${en ? 'Open on the map' : 'افتح على الخريطة'}</a><a class="btn tg" href="${CHANNEL_URL}">${en ? 'Follow on Telegram' : 'تابعنا على تيليغرام'}</a></div>`;
   const version = alertLastUpdate(a) || Date.parse(a.timestamp) || 0;
-  return { status: 200, html: shell({ lang, title, desc: metaDesc, path, alt: `/${en ? 'ar' : 'en'}/alert/${encodeURIComponent(id)}`, ogImage: `${site}/og/a/${encodeURIComponent(id)}-${lang}.png?v=${encodeURIComponent(version)}`, ogW: 820, ogH: 791, body, robots: 'index,follow' }) };
+  // One canonical URL per alert per language, whatever path the visitor arrived on (/alert/x, /ar/alert/x, ...).
+  const canon = `/${lang}/alert/${encodeURIComponent(id)}/`;
+  // NewsArticle so search engines can read the alert as a dated news item: headline, time, place, publisher.
+  const news = {
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    mainEntityOfPage: { '@type': 'WebPage', '@id': site + canon },
+    headline: title.slice(0, 110),
+    description: metaDesc,
+    datePublished: new Date(Date.parse(a.timestamp) || version).toISOString(),
+    dateModified: new Date(version).toISOString(),
+    inLanguage: lang,
+    isAccessibleForFree: true,
+    image: [`${site}/og/a/${encodeURIComponent(id)}-${lang}.png`],
+    author: { '@type': 'Organization', name: 'Red Alert Syria', alternateName: 'الإنذار الأحمر سوريا', url: `${site}/` },
+    publisher: ORG(),
+    ...(placeLine ? { contentLocation: {
+      '@type': 'Place',
+      name: placeLine,
+      address: { '@type': 'PostalAddress', addressCountry: 'SY', ...(gov ? { addressRegion: gov } : {}), ...(nameOnly ? { addressLocality: nameOnly } : {}) },
+    } } : {}),
+  };
+  return { status: 200, html: shell({ lang, title, desc: metaDesc, path: canon, alt: `/${en ? 'ar' : 'en'}/alert/${encodeURIComponent(id)}/`, ogImage: `${site}/og/a/${encodeURIComponent(id)}-${lang}.png?v=${encodeURIComponent(version)}`, ogW: 820, ogH: 791, jsonld: [news], body, robots: 'index,follow' }) };
 }
 
 // ------------------------------------------------------------------ preview images
@@ -751,6 +774,16 @@ function sitemapXml() {
   for (const l of ['ar', 'en']) out.push(url(`/${l}/areas/`, `/${l === 'ar' ? 'en' : 'ar'}/areas/`, now, 'daily', '0.8'));
   for (const pg of ['about', 'glossary', 'press']) for (const l of ['ar', 'en']) out.push(url(`/${l}/${pg}/`, `/${l === 'ar' ? 'en' : 'ar'}/${pg}/`, now, 'monthly', '0.6'));
   for (const l of ['ar', 'en']) out.push(url(`/${l}/archive/`, `/${l === 'ar' ? 'en' : 'ar'}/archive/`, now, 'daily', '0.7'));
+  // Per-alert pages: the ones a visitor can still reach (active now, or kept in the log) — newest first, capped.
+  const seen = new Set();
+  const alerts = [...store.activeAlerts(), ...[...(store.state.log || [])].reverse().map((e) => store.getAlert(e.id)).filter(Boolean)];
+  for (const a of alerts) {
+    if (!a?.id || seen.has(a.id)) continue;
+    seen.add(a.id);
+    const lm = new Date(alertLastUpdate(a) || Date.parse(a.timestamp) || Date.now()).toISOString();
+    for (const l of ['ar', 'en']) out.push(url(`/${l}/alert/${encodeURIComponent(a.id)}/`, `/${l === 'ar' ? 'en' : 'ar'}/alert/${encodeURIComponent(a.id)}/`, lm, 'daily', '0.8'));
+    if (seen.size >= 300) break;
+  }
   for (const a of AREAS) {
     const ev = areaEvents(a, 30);
     const lm = ev[0] ? new Date(ev[0].ts).toISOString() : new Date(Date.now() - 86400_000).toISOString().slice(0, 10);
@@ -768,6 +801,7 @@ export function mountSeo(app, { limiter } = {}) {
   const png = (res, buf, maxAge = 600) => { res.setHeader('Cache-Control', `public, max-age=${maxAge}`); res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'); res.type('png').send(buf); };
 
   app.get('/robots.txt', (req, res) => res.type('text/plain').send(robotsTxt()));
+  app.get(`/${INDEXNOW_KEY_FILE}`, (req, res) => { res.setHeader('Cache-Control', 'public, max-age=86400'); res.type('text/plain').send(INDEXNOW_KEY); });
   app.get('/sitemap.xml', (req, res) => { res.setHeader('Cache-Control', 'public, max-age=600'); res.type('application/xml').send(sitemapXml()); });
   // Google Search Console "HTML file" verification (env GOOGLE_VERIFY_FILE=google1234abcd.html)
   app.get('/:f', (req, res, next) => {

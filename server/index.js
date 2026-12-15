@@ -18,6 +18,7 @@ import {runContext1660Correction} from './context-1660-correction.js';
 import { createFajrReminder } from './fajr-reminder.js';
 import { FAJR_REMINDER_TEXT } from './fajr-reminder-text.js';
 import { backfillArchiveFromChannel } from './backfill-archive.js';
+import { pingIndexNow } from './indexnow.js';
 import { seedPromoTexts20261213Once } from './promo-texts-2026-12-13.js';
 import { createChannelSchedule, seedFeatureText20261130Once, seedMapIntroText20261201Once, seedVerse20261201Once, seedVerse20261202Once, seedPromoTexts20261202Once, seedPromoTexts20261203Once, seedPromoTexts20261204Once, seedVerse20261204Once, seedVerse20261205Once, seedPromoTexts20261205Once, seedPromoTexts20261206Once, seedPromoTexts20261207Once, seedPromoTexts20261208Once, seedPromoTexts20261209Once, seedPromoTexts20261211Once, rearmPromo20261211FeaturesOnce, expireStalePending, scheduleState, damascusClock, approveVerseListOnce } from './channel-schedule.js';
 import { migrateSiteHostOnce } from './migrate-site-host.js';
@@ -485,7 +486,7 @@ const BUILD = String(process.env.RENDER_GIT_COMMIT || Date.now().toString(36)).s
 // so modulepreload URLs match the exact imports used by app.js.
 const indexHtml = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8').replace(/\?v=(\d+)(?=["&])/g, `?v=${BUILD}`);
 function renderIndex(lang) {
-  const url = config.publicUrl || '';
+  const url = config.publicUrl || DEFAULT_PUBLIC_URL;
   const head = `${verifyMetaTags()}${umamiScriptTag()}<link rel="alternate" hreflang="x-default" href="${url}/ar/" /><meta property="og:locale" content="${lang === 'ar' ? 'ar_SY' : 'en_US'}" />`
     + homeJsonLd(lang).map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('');
   return indexHtml
@@ -630,6 +631,8 @@ async function start() {
   // 2) apply hand-over overrides saved from the bot (owner / tokens / channel)
   applyProject(store.project);
   try { console.log('[archive-backfill]', JSON.stringify(backfillArchiveFromChannel(store))); } catch (e) { console.error('[archive-backfill]', e.message); }
+  // Every boot is a deploy: the pages under the map may have changed, so tell IndexNow about them once.
+  pingIndexNow(['/ar/', '/en/', '/ar/areas/', '/en/areas/', '/ar/archive/', '/en/archive/']);
   // The one-time "clean start" wipe of 23 Oct 2026 is gone (15 Dec 2026). It deleted every alert on boot
   // whenever its maint marker was missing, and on 15 Dec a deploy booted without its restored state, the
   // marker was absent, and it wiped the map and wrote the empty state over the Telegram backup. A migration
