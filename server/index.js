@@ -82,28 +82,6 @@ app.use(transferCounters.middleware);
 // Control-app visit counters (owner app, 14 Dec 2026): counts map and alert page opens only.
 app.use(metricsMiddleware);
 
-// TEMPORARY bandwidth attribution (15 Dec 2026, approved by the owner): one log line per request until the end of the
-// day, then silent even before the code is removed. Fields only: path, status, bytes written, the first three octets
-// of the client IP, and a shortened User-Agent. Nothing is stored — it goes to the service log and nowhere else.
-const ACCESS_LOG_UNTIL = Date.parse('2026-12-15T23:59:00+03:00');
-app.use((req, res, next) => {
-  if (!(Date.now() < ACCESS_LOG_UNTIL)) return next();
-  const started = Date.now();
-  let bytes = 0;
-  const w = res.write;
-  const e = res.end;
-  res.write = function (chunk, enc) { try { if (chunk) bytes += Buffer.byteLength(chunk, typeof enc === 'string' ? enc : 'utf8'); } catch { /* ignore */ } return Reflect.apply(w, this, arguments); };
-  res.end = function (chunk, enc) { try { if (chunk && typeof chunk !== 'function') bytes += Buffer.byteLength(chunk, typeof enc === 'string' ? enc : 'utf8'); } catch { /* ignore */ } return Reflect.apply(e, this, arguments); };
-  res.once('finish', () => {
-    try {
-      const ip = String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim().split('.').slice(0, 3).join('.') + '.x';
-      const ua = String(req.headers['user-agent'] || '-').slice(0, 60);
-      console.log(`[access] ${req.method} ${String(req.path).slice(0, 80)} ${res.statusCode} ${bytes}B ${Date.now() - started}ms ${ip} ${ua}`);
-    } catch { /* a log line must never break a request */ }
-  });
-  next();
-});
-
 // ------------------------------------------------------------------ security headers
 app.use(
   helmet({
