@@ -611,17 +611,11 @@ async function start() {
   await store.init(backup, { deferSweep: !!backup && config.telegramBackup });
   // 2) apply hand-over overrides saved from the bot (owner / tokens / channel)
   applyProject(store.project);
-  // One-time clean start requested by the owner: remove every alert (active and ended) from the map,
-  // the local file and the Telegram backup. Runs once (marker saved in the backup); channel posts stay.
-  const WIPE_ID = 'wipe-all-alerts-2026-10-23';
-  if (startupMaintenanceEnabled && !store.state.maint?.[WIPE_ID]) {
-    const n = store.deleteMany(() => true).length;
-    store.state.maint = { ...(store.state.maint || {}), [WIPE_ID]: new Date().toISOString() };
-    store.persist();
-    store._writeLocal();
-    await store.flushBackup();
-    console.log(`[store] one-time wipe: removed ${n} alerts`);
-  }
+  // The one-time "clean start" wipe of 23 Oct 2026 is gone (15 Dec 2026). It deleted every alert on boot
+  // whenever its maint marker was missing, and on 15 Dec a deploy booted without its restored state, the
+  // marker was absent, and it wiped the map and wrote the empty state over the Telegram backup. A migration
+  // that runs on boot and destroys data when a marker is lost is not safe to keep, so it is removed outright
+  // rather than re-marked. The marker itself is left in place; nothing reads it.
 
   const server = app.listen(config.port, () => console.log(`[web] listening on :${config.port}`));
   server.keepAliveTimeout = 65_000;
