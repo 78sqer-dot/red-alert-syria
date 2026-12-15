@@ -152,6 +152,8 @@ function paint() {
   const upto = allSorted().map((a) => ({ a, t: alertTime(a) })).filter((x) => x.t !== null && x.t <= endMs).sort((x, y) => y.t - x.t)[0];
   const name = upto ? (EN ? upto.a.place?.name_en : upto.a.place?.name_ar) || upto.a.areas?.[0] || '—' : null;
   panel.querySelector('#pvLast').textContent = upto ? `${L.last}: ${name} · ${fmtTime(upto.t)}` : `${L.last}: —`;
+  // The list shows the same window; entries with no coordinates are listed but never drawn on the map.
+  window.__rasArchive?.set(atNow ? [] : allSorted().filter(inWindow).filter((a) => !hasGeo(a)));
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { buildUI(); loadArchive(); });

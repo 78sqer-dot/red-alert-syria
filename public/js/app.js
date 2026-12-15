@@ -139,9 +139,27 @@ function matchesSearch(a) {
   const text = [titleOf(a), descOf(a), typeName(a.type), p.name_ar, p.name_en, p.district_ar, p.district_en, p.governorate_ar, p.governorate_en, ...(a.areas || [])].join(' ');
   return searchKey(text).includes(q);
 }
+// Entries the 24h timeline playhead has scrubbed back to that the live feed no longer holds.
+// They appear in the list only (many have no coordinates by design, so they never go to the map).
+let archiveExtras = [];
+const extraById = (id) => archiveExtras.find((a) => a && a.id === id);
+window.__rasArchive = {
+  set(list) {
+    const next = Array.isArray(list) ? list : [];
+    const key = next.map((a) => a.id).sort().join(',');
+    if (key === archiveExtras.map((a) => a.id).sort().join(',')) return;
+    archiveExtras = next;
+    renderList();
+  },
+};
+function allAlerts() {
+  if (!archiveExtras.length) return [...state.alerts.values()];
+  const seen = new Set(state.alerts.keys());
+  return [...state.alerts.values(), ...archiveExtras.filter((a) => a && !seen.has(a.id))];
+}
 function visibleAlerts() {
   const s = settings.get();
-  const list = [...state.alerts.values()].map((a) => (isLive(a) ? a : { ...a, is_active: false }));
+  const list = allAlerts().map((a) => (isLive(a) ? a : { ...a, is_active: false }));
   return list
     .filter((a) => matchesGovernorate(a, s.governorate, GOV_C))
     .filter((a) => s.filter.includes(a.type))
@@ -330,7 +348,7 @@ function detailHtml(a) {
 }
 function renderDetail() {
   if (state.missingId && !state.selectedId) { $('#detailBody').innerHTML = missingAlertHtml(); return; }
-  const a = state.alerts.get(state.selectedId);
+  const a = state.alerts.get(state.selectedId) || extraById(state.selectedId);
   if (!a) return showList();
   const shown = isLive(a) ? a : { ...a, is_active: false };
   $('#detailBody').innerHTML = detailHtml(shown);
@@ -433,12 +451,12 @@ function select(id, { fromMap = false, fly = true } = {}) {
     if (state.view === 'detail') showList();
     return;
   }
-  const a = state.alerts.get(id);
+  const a = state.alerts.get(id) || extraById(id);
   if (!a) return;
   state.selectedId = id;
   if (history.replaceState) history.replaceState(null, '', '#' + encodeURIComponent(id));
   const shown = isLive(a) ? a : { ...a, is_active: false };
-  amap && amap.select(shown, { fly: fly, popup: true });
+  if (hasLoc(a)) amap && amap.select(shown, { fly: fly, popup: true });
   showDetail();
   if (isMobile()) setSheetOpen(!hasLoc(a));
   else if ($('#app').classList.contains('sb-hidden') && !fromMap) {
@@ -1314,7 +1332,7 @@ function bindEvents() {
     }
     const card = e.target.closest('.card');
     if (!card) return;
-    const a = state.alerts.get(card.dataset.id);
+    const a = state.alerts.get(card.dataset.id) || extraById(card.dataset.id);
     if (!a) return;
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'share') return share(a);
