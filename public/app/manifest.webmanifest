@@ -7,8 +7,8 @@
   "scope": "/app/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#08090b",
-  "theme_color": "#08090b",
+  "background_color": "#070b12",
+  "theme_color": "#070b12",
   "dir": "rtl",
   "lang": "ar",
   "icons": [

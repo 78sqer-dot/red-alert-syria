@@ -75,7 +75,7 @@ async function api(path, { method = 'GET', body } = {}) {
 function applyTheme(mode) {
   const dark = mode !== 'light';
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#08090b' : '#f4f5f7');
+  document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#070b12' : '#f5f7fb');
   localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
 }
 function toggleTheme() {
@@ -162,7 +162,7 @@ const TABS = {
   news: { title: 'الأخبار', sub: () => `${todayLabel()}${state.home ? ` · ${state.home.publishedToday} منشور اليوم` : ''}`, actions: () => headerIcons() },
   publish: { title: 'النشر', sub: () => (state.publishing ? (state.publishing.on ? 'النشر التلقائي شغّال' : 'النشر التوقّف') : ''), actions: () => headerIcons() },
   stats: { title: 'الأرقام', sub: () => state.home?.channel || '', actions: () => headerIcons() },
-  bots: { title: 'البوتات', sub: () => (state.bots ? `${state.bots.bots.filter((b) => b.on).length} شغّالة من ${state.bots.bots.length}` : ''), actions: () => headerIcons() },
+  bots: { title: 'البوتات', sub: () => (state.bots ? `${state.bots.bots.filter((b) => b.on).length} شغّال من ${state.bots.bots.length}` : ''), actions: () => headerIcons() },
   jobs: { title: 'الوظائف', sub: () => (state.jobs ? `${state.jobs.jobs.length} منشورة` : ''), actions: () => headerIcons(true) },
 };
 function headerIcons(withAdd = false) {
