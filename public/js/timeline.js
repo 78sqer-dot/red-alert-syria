@@ -29,6 +29,8 @@ const inWindow = (a) => {
   return t <= endMs && t >= endMs - SPAN * HOUR;
 };
 const allSorted = () => [...ARC.values()];
+// Entries restored from the channel can have no coordinates: they count in the strip but have no marker.
+const hasGeo = (a) => Number.isFinite(a?.location?.latitude) && Number.isFinite(a?.location?.longitude) || !!a?.geographic_reference;
 
 async function loadArchive() {
   try {
@@ -52,7 +54,7 @@ AlertMap.prototype.setAlerts = function (list, sel) {
   liveList = Array.isArray(list) ? list : [];
   for (const a of liveList) if (a && a.id) ARC.set(a.id, a);
   if (atNow) { paint(); return origSetAlerts.call(this, list, sel); }
-  return origSetAlerts.call(this, allSorted().filter(inWindow), sel);
+  return origSetAlerts.call(this, allSorted().filter(inWindow).filter(hasGeo), sel);
 };
 
 let raf = 0;
@@ -61,7 +63,7 @@ function applyFilter() {
   raf = requestAnimationFrame(() => {
     const m = window.__amap;
     if (!m) return;
-    origSetAlerts.call(m, atNow ? liveList : allSorted().filter(inWindow), null);
+    origSetAlerts.call(m, atNow ? liveList : allSorted().filter(inWindow).filter(hasGeo), null);
   });
 }
 
@@ -144,7 +146,7 @@ function paint() {
   const backHours = (now - endMs) / HOUR;
   panel.querySelector('#pvWindow').style.width = `${Math.max(0, 100 - (backHours / SPAN) * 100)}%`;
 
-  const shown = atNow ? liveList : allSorted().filter(inWindow);
+  const shown = atNow ? liveList : allSorted().filter(inWindow); // the count includes entries without a marker
   const count = shown.length;
   panel.querySelector('#pvCount').textContent = count === 0 ? L.none : atNow ? `${L.alerts(count)} · ${L.live}` : `${L.alerts(count)} · ${L.until} ${fmtTime(endMs)}`;
   const upto = allSorted().map((a) => ({ a, t: alertTime(a) })).filter((x) => x.t !== null && x.t <= endMs).sort((x, y) => y.t - x.t)[0];

@@ -17,6 +17,7 @@ import {wireMaintenanceUpdates} from './maintenance-update.js';
 import {runContext1660Correction} from './context-1660-correction.js';
 import { createFajrReminder } from './fajr-reminder.js';
 import { FAJR_REMINDER_TEXT } from './fajr-reminder-text.js';
+import { backfillArchiveFromChannel } from './backfill-archive.js';
 import { seedPromoTexts20261213Once } from './promo-texts-2026-12-13.js';
 import { createChannelSchedule, seedFeatureText20261130Once, seedMapIntroText20261201Once, seedVerse20261201Once, seedVerse20261202Once, seedPromoTexts20261202Once, seedPromoTexts20261203Once, seedPromoTexts20261204Once, seedVerse20261204Once, seedVerse20261205Once, seedPromoTexts20261205Once, seedPromoTexts20261206Once, seedPromoTexts20261207Once, seedPromoTexts20261208Once, seedPromoTexts20261209Once, seedPromoTexts20261211Once, rearmPromo20261211FeaturesOnce, expireStalePending, scheduleState, damascusClock, approveVerseListOnce } from './channel-schedule.js';
 import { migrateSiteHostOnce } from './migrate-site-host.js';
@@ -628,6 +629,7 @@ async function start() {
   }
   // 2) apply hand-over overrides saved from the bot (owner / tokens / channel)
   applyProject(store.project);
+  try { console.log('[archive-backfill]', JSON.stringify(backfillArchiveFromChannel(store))); } catch (e) { console.error('[archive-backfill]', e.message); }
   // The one-time "clean start" wipe of 23 Oct 2026 is gone (15 Dec 2026). It deleted every alert on boot
   // whenever its maint marker was missing, and on 15 Dec a deploy booted without its restored state, the
   // marker was absent, and it wiped the map and wrote the empty state over the Telegram backup. A migration

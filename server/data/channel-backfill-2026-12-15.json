@@ -1,0 +1,284 @@
+[
+ {
+  "id": "1b031365-cd80-4790-bd1b-4a173b889e41",
+  "type": "brawl",
+  "title": "مشاجرة — البارة",
+  "description": "\"35 شجرة زيتون و30 شجرة تين\".. مزارع من بلدة البارة بريف إدلب يوثّق تعرض الأشجار في أرضه للاعتداء والقطع من قبل مجهولين",
+  "place": {
+   "name_ar": "البارة",
+   "governorate_ar": "إدلب"
+  },
+  "areas": [
+   "البارة",
+   "إدلب"
+  ],
+  "scope": "place",
+  "timestamp": "2026-12-14T10:02:23.000Z",
+  "is_active": false,
+  "telegram_url": "https://t.me/Red_Alert_Syria/2096",
+  "restored_from_channel": true,
+  "channel_post": 2096
+ },
+ {
+  "id": "dc741f86-1b34-4f77-9a79-4aed2f499888",
+  "type": "military_incursion",
+  "title": "توغل عسكري — عابدين",
+  "description": "قوات الأندوف الأممية تزور قرية عابدين غربي درعا لمعاينة انتهاكات قوات الاحتلال الإسرائيلي خلال توغلها ليل أمس في القرية.",
+  "place": {
+   "name_ar": "عابدين",
+   "governorate_ar": "درعا"
+  },
+  "areas": [
+   "عابدين",
+   "درعا"
+  ],
+  "scope": "place",
+  "timestamp": "2026-12-14T10:32:02.000Z",
+  "is_active": false,
+  "telegram_url": "https://t.me/Red_Alert_Syria/2097",
+  "restored_from_channel": true,
+  "channel_post": 2097
+ },
+ {
+  "id": "93240d3c-f2a8-41d2-9e81-55659da5d8a3",
+  "type": "protest",
+  "title": "مظاهرة — إدلب",
+  "description": "اعتصام عدد من سائقي سيارات تحميل الحجر في إدلب للمطالبة بمعايير واضحة للمخالفات المتعلقة بالوزن وظروف التحميل.",
+  "place": {
+   "name_ar": "إدلب"
+  },
+  "areas": [
+   "إدلب"
+  ],
+  "scope": "place",
+  "timestamp": "2026-12-14T11:07:43.000Z",
+  "is_active": false,
+  "telegram_url": "https://t.me/Red_Alert_Syria/2099",
+  "restored_from_channel": true,
+  "channel_post": 2099
+ },
+ {
+  "id": "c50e7189-99a6-45e2-958a-a561930db900",
+  "type": "protest",
+  "title": "مظاهرة — الرقة",
+  "description": "استمرار اعتصام معلمي الرقة عند دوار الساعة لليوم الثاني على التوالي.",
+  "place": {
+   "name_ar": "الرقة"
+  },
+  "areas": [
+   "الرقة"
+  ],
+  "scope": "place",
+  "timestamp": "2026-12-14T12:10:17.000Z",
+  "is_active": false,
+  "telegram_url": "https://t.me/Red_Alert_Syria/2101",
+  "restored_from_channel": true,
+  "channel_post": 2101
+ },
+ {
+  "id": "40228da2-1ee0-4424-b160-1d5dea69ca50",
+  "type": "military_incursion",
+  "title": "توغل عسكري — صمدانية شرقية",
+  "description": "قوات الاحتلال تتوغل عبر عدة آليات في قرية الصمدانية الشرقية بريف القنيطرة الشمالي.",
+  "place": {
+   "name_ar": "صمدانية شرقية",
+   "governorate_ar": "القنيطرة"
+  },
+  "areas": [
+   "صمدانية شرقية",
+   "القنيطرة"
+  ],
+  "scope": "place",
+  "timestamp": "2026-12-14T13:04:19.000Z",
+  "is_active": false,
+  "telegram_url": "https://t.me/Red_Alert_Syria/2102",
+  "restored_from_channel": true,
+  "channel_post": 2102
+ },
+ {
+  "id": "ecce1d85-8b0c-4f74-9c37-157058a1c6f8",
+  "type": "arrest",
+  "title": "اعتقال — القامشلي",
+  "description": "وفاة الشاب عمار بديع جنيد من حي قناة السويس في القامشلي في أحد المعتقلات بعد نحو عام على اعتقاله.",
+  "place": {
+   "name_ar": "القامشلي",
+   "governorate_ar": "الحسكة"
+  },
+  "areas": [
+   "القامشلي",
+   "الحسكة"
+  ],
+  "scope": "place",
+  "timestamp": "2026-12-14T13:49:19.000Z",
+  "is_active": false,
+  "telegram_url": "https://t.me/Red_Alert_Syria/2103",
+  "restored_from_channel": true,
+  "channel_post": 2103
+ },
+ {
+  "id": "2c5570d2-370f-4fde-9809-826e5b95fdca",
+  "type": "protest",
+  "title": "مظاهرة — حمص",
+  "description": "أصحاب الدراجات النارية ينظمون وقفة احتجاجية أمام ساعة حمص رفضاً لقرار منع دخول دراجاتهم إلى مركز المدينة.",
+  "place": {
+   "name_ar": "حمص"
+  },
+  "areas": [
+   "حمص"
+  ],
+  "scope": "place",
+  "timestamp": "2026-12-14T16:09:43.000Z",
+  "is_active": false,
+  "telegram_url": "https://t.me/Red_Alert_Syria/2106",
+  "restored_from_channel": true,
+  "channel_post": 2106
+ },
+ {
+  "id": "3ab2645c-fd38-4e61-9b29-5841d54d039e",
+  "type": "shooting",
+  "title": "إطلاق نار — الحسكة",
+  "description": "سماع أصوات إطلاق نار كثيف في مدينة الحسكة.",
+  "place": {
+   "name_ar": "الحسكة"
+  },
+  "areas": [
+   "الحسكة"
+  ],
+  "scope": "place",
+  "timestamp": "2026-12-14T17:22:11.000Z",
+  "is_active": false,
+  "telegram_url": "https://t.me/Red_Alert_Syria/2107",
+  "restored_from_channel": true,
+  "channel_post": 2107
+ },
+ {
+  "id": "2648a741-10d4-422b-bd83-9d16fd4edd5e",
+  "type": "attack",
+  "title": "هجوم — حماة",
+  "description": "أقدم مسلحون مجهولون يستقلون سيارة على إطلاق النار باتجاه عناصر الأمن الداخلي المتواجدين عند مدخل المصرف المركزي في ساحة العاصي بمدينة حماة، وسط أنباء أولية عن وقوع إصابات في صفوف العناصر.",
+  "place": {
+   "name_ar": "حماة"
+  },
+  "areas": [
+   "حماة"
+  ],
+  "scope": "place",
+  "timestamp": "2026-12-14T18:29:27.000Z",
+  "is_active": false,
+  "telegram_url": "https://t.me/Red_Alert_Syria/2109",
+  "restored_from_channel": true,
+  "channel_post": 2109
+ },
+ {
+  "id": "2118ec85-3c58-4c98-9e48-30a3a52ba034",
+  "type": "political",
+  "title": "تطور سياسي — دمشق",
+  "description": "مباحثات سورية يابانية بدمشق حول بناء منظومة إنذار مبكر متعددة المخاطر sana.sy/syria-and-the-world/2665184",
+  "place": {
+   "name_ar": "دمشق"
+  },
+  "areas": [
+   "دمشق"
+  ],
+  "scope": "place",
+  "timestamp": "2026-12-14T20:58:04.000Z",
+  "is_active": false,
+  "telegram_url": "https://t.me/Red_Alert_Syria/2114",
+  "restored_from_channel": true,
+  "channel_post": 2114
+ },
+ {
+  "id": "1c24f8de-c536-49f3-89d2-2d8eeadb675c",
+  "type": "death",
+  "title": "وفاة — دير الزور",
+  "description": "وفاة الشاب (حم)، البالغ من العمر 21 عاماً، إثر إلقاء نفسه من سطح منزله في حي مساكن الحزب بمدينة دير الزور.",
+  "place": {
+   "name_ar": "دير الزور"
+  },
+  "areas": [
+   "دير الزور"
+  ],
+  "scope": "place",
+  "timestamp": "2026-12-14T21:01:38.000Z",
+  "is_active": false,
+  "telegram_url": "https://t.me/Red_Alert_Syria/2115",
+  "restored_from_channel": true,
+  "channel_post": 2115
+ },
+ {
+  "id": "670e2eb0-11df-4910-815d-1ec40df715a8",
+  "type": "brawl",
+  "title": "مشاجرة — البارة",
+  "description": "قطع نحو 35 شجرة أثار غضباً واسعاً.. مزارع من بلدة البارة بريف إدلب يوثق الاعتداء على أشجار التين والزيتون في أرضه",
+  "place": {
+   "name_ar": "البارة",
+   "governorate_ar": "إدلب"
+  },
+  "areas": [
+   "البارة",
+   "إدلب"
+  ],
+  "scope": "place",
+  "timestamp": "2026-12-14T22:37:35.000Z",
+  "is_active": false,
+  "telegram_url": "https://t.me/Red_Alert_Syria/2116",
+  "restored_from_channel": true,
+  "channel_post": 2116
+ },
+ {
+  "id": "aecdb27b-8980-4a07-a82e-688dcfaac46d",
+  "type": "arrest",
+  "title": "اعتقال — الحسكة",
+  "description": "قيادة الأمن الداخلي في الحسكة: • القبض على 3 أشخاص اثنان منهم متهمان بسرقة السيارات وتزوير بياناتها في حين أوقف الثالث بتهمة ممانعة دورية أمنية •خلال العملية ضُبطت سيارة مسروقة ولوحات مزورة",
+  "place": {
+   "name_ar": "الحسكة"
+  },
+  "areas": [
+   "الحسكة"
+  ],
+  "scope": "place",
+  "timestamp": "2026-12-15T07:56:38.000Z",
+  "is_active": false,
+  "telegram_url": "https://t.me/Red_Alert_Syria/2118",
+  "restored_from_channel": true,
+  "channel_post": 2118
+ },
+ {
+  "id": "bad59a7e-e297-4c0f-9be8-97310ad2fbbc",
+  "type": "political",
+  "title": "تطور سياسي — عدرا",
+  "description": "توقيع اتفاق تعاون استراتيجي بين مجموعة كابلات الرياض السعودية والصندوق السيادي السوري لإعادة إحياء وتشغيل مصنع الكابلات السورية في عدرا.",
+  "place": {
+   "name_ar": "عدرا",
+   "governorate_ar": "ريف دمشق"
+  },
+  "areas": [
+   "عدرا",
+   "ريف دمشق"
+  ],
+  "scope": "place",
+  "timestamp": "2026-12-15T08:14:04.000Z",
+  "is_active": false,
+  "telegram_url": "https://t.me/Red_Alert_Syria/2119",
+  "restored_from_channel": true,
+  "channel_post": 2119
+ },
+ {
+  "id": "4a7e98cc-3bde-4102-b370-03e3d975e55f",
+  "type": "political",
+  "title": "تطور سياسي — الحسكة",
+  "description": "محافظ الحسكة نور الدين أحمد يعلن تخصيص أكثر من 10 ملايين دولار لصرف رواتب وتعويضات العاملين المدمجين ضمن وزارة الإدارة المحلية.",
+  "place": {
+   "name_ar": "الحسكة"
+  },
+  "areas": [
+   "الحسكة"
+  ],
+  "scope": "place",
+  "timestamp": "2026-12-15T08:17:19.000Z",
+  "is_active": false,
+  "telegram_url": "https://t.me/Red_Alert_Syria/2120",
+  "restored_from_channel": true,
+  "channel_post": 2120
+ }
+]
