@@ -85,8 +85,8 @@ export function areaFaq({ area, name, govName, s, lang, when, channel }) {
   out.push({
     q: en ? 'Where do these alerts come from?' : 'من وين بتجي هالتنبيهات؟',
     a: en
-      ? 'From reports the Red Alert Syria team checks and from Syrian news channels; each alert page names its source.'
-      : 'من بلاغات بيتحقق منها فريق الإنذار الأحمر سوريا ومن قنوات الأخبار السورية، وكل صفحة تنبيه بتذكر مصدرها.',
+      ? 'From the Red Alert Syria channel monitoring and from Syrian news reports. Every alert page carries a source line saying where it came from.'
+      : 'من رصد قناة الإنذار الأحمر سوريا وتقارير إخبارية سورية. كل صفحة تنبيه بتحمل سطر «المصدر» بيبيّن من وين إجا التنبيه.',
   });
 
   return out;

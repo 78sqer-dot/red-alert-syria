@@ -15,7 +15,7 @@ import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from './indexnow.js';
 import { areaFaq } from './area-faq.js';
 
 // Data-backed FAQ on governorate pages. One page first (sample for the owner's review), widened once it is approved.
-const FAQ_GOVS = new Set(['hasakah']);
+const FAQ_GOVS = null; // null = every governorate page; a Set of slugs limits it to those
 
 const TZ = 'Asia/Damascus';
 const SITE = () => (config.publicUrl || process.env.PUBLIC_URL || DEFAULT_PUBLIC_URL).replace(/\/+$/, '');
@@ -256,7 +256,7 @@ function areaPage(area, lang) {
     return `<li class="ev" style="--c:${typeColor(e.ty)}"><div><div class="t">${esc(typeLabel(e.ty, lang))}${live}</div>${placeLine ? `<div class="p">📍 ${esc(placeLine)}</div>` : ''}</div><div class="w">${esc(fmtWhen(Date.parse(e.ts), lang))}${tg ? `<br>${tg}` : ''}</div></li>`;
   }).join('');
   const chips = Object.entries(s.byType).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="chip"><i style="background:${typeColor(k)}"></i>${esc(typeLabel(k, lang))}: ${num(n, lang)}</span>`).join('');
-  const faq = area.kind === 'gov' && FAQ_GOVS.has(area.slug)
+  const faq = area.kind === 'gov' && (!FAQ_GOVS || FAQ_GOVS.has(area.slug))
     ? areaFaq({ area, name, govName, s, lang, when: (ms) => fmtWhen(ms, lang), channel: '@Red_Alert_Syria' })
     : null;
   const siblings = area.kind === 'gov' ? citiesOf(area.code) : citiesOf(area.gov).filter((c) => c.slug !== area.slug);
@@ -286,8 +286,8 @@ ${faq ? `<h2>${en ? `Questions about ${esc(name)}` : `أسئلة شائعة عن
 <div class="faq">${faq.map((x) => `<p><b>${esc(x.q)}</b><br>${esc(x.a)}</p>`).join('')}</div>` : ''}
 ${faq ? '' : `<h2>${en ? 'About this page' : 'عن هالصفحة'}</h2>
 <div class="faq">${en
-    ? `<p><b>Where do the alerts come from?</b> From reports verified by the Red Alert Syria team and from Syrian news channels; every alert is reviewed before it is published.</p><p><b>How do I get notified instantly?</b> Join the Telegram channel <a href="${CHANNEL_URL}">@Red_Alert_Syria</a> or keep the live map open — it updates by itself.</p>`
-    : `<p><b>من وين التنبيهات؟</b> من بلاغات بيتحقق منها فريق الإنذار الأحمر سوريا ومن قنوات الأخبار السورية، وكل تنبيه بيتراجع قبل ما ينشر.</p><p><b>كيف بوصلني التنبيه فوراً؟</b> اشترك بقناة تيليغرام <a href="${CHANNEL_URL}">@Red_Alert_Syria</a> أو خلّي الخريطة المباشرة مفتوحة، بتتحدّث لحالها.</p>`}</div>`}`;
+    ? `<p><b>Where do the alerts come from?</b> From the Red Alert Syria channel's own monitoring and from Syrian news reports; every alert is reviewed before it is published, and each alert page carries a source line.</p><p><b>How do I get notified instantly?</b> Join the Telegram channel <a href="${CHANNEL_URL}">@Red_Alert_Syria</a> or keep the live map open — it updates by itself.</p>`
+    : `<p><b>من وين التنبيهات؟</b> من رصد قناة الإنذار الأحمر سوريا وتقارير إخبارية سورية، وكل تنبيه بيتراجع قبل ما ينشر.</p><p><b>كيف بوصلني التنبيه فوراً؟</b> اشترك بقناة تيليغرام <a href="${CHANNEL_URL}">@Red_Alert_Syria</a> أو خلّي الخريطة المباشرة مفتوحة، بتتحدّث لحالها.</p>`}</div>`}`;
   const jsonld = [{
     '@context': 'https://schema.org',
     '@graph': [
@@ -403,6 +403,24 @@ function alertPageHtml(id, lang, { path }) {
     `${en ? 'Time' : 'الوقت'}: ${esc(when)} (${en ? 'Damascus time' : 'بتوقيت دمشق'})`,
   ];
   if (lastUpdated && alertLastUpdate(a) - (Date.parse(a.timestamp) || 0) > 60_000) rows.push(`${en ? 'Last updated' : 'آخر تحديث'}: ${esc(lastUpdated)}`);
+  // Where this alert came from, from what the record actually holds: an explicit source with a link, a named
+  // source, the channel post itself, or the channel. Nothing is inferred beyond those fields.
+  const srcInfo = a.source_info && typeof a.source_info === 'object' ? a.source_info : null;
+  const srcUrl = typeof srcInfo?.url === 'string' && /^https?:\/\//.test(srcInfo.url) ? srcInfo.url : '';
+  const srcName = typeof srcInfo?.name === 'string' ? srcInfo.name.trim() : '';
+  const postUrl = typeof a.telegram_url === 'string' && /^https:\/\/t\.me\//.test(a.telegram_url) ? a.telegram_url : '';
+  const channelLink = postUrl ? `<a href="${esc(postUrl)}" target="_blank" rel="noopener">${en ? 'the Red Alert Syria channel post' : 'منشور قناة الإنذار الأحمر سوريا'}</a>` : (en ? 'the Red Alert Syria channel' : 'قناة الإنذار الأحمر سوريا');
+  const sourceLine = srcUrl && srcName ? `<a href="${esc(srcUrl)}" target="_blank" rel="noopener">${esc(srcName)}</a>`
+    : srcName && srcInfo?.kind !== 'publisher' ? esc(srcName)
+      : channelLink;
+  rows.push(`${en ? 'Source' : 'المصدر'}: ${sourceLine}`);
+  const extraSources = Array.isArray(a.political_sources)
+    ? a.political_sources.filter((s) => s && typeof s.name === 'string' && s.name.trim()).slice(0, 3).map((s) => {
+      const u = typeof s.url === 'string' && /^https?:\/\//.test(s.url) ? s.url : '';
+      return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(s.name.slice(0, 90))}</a>` : esc(s.name.slice(0, 90));
+    })
+    : [];
+  if (extraSources.length) rows.push(`${en ? 'Also reported by' : 'مصادر إضافية'}: ${extraSources.join(' · ')}`);
   const body = `<h1>${esc(typeText)}${placeLine ? ` — ${esc(placeLine)}` : ''}</h1>
 ${active ? '' : `<p class="lead"><b>${en ? 'This alert is no longer active.' : 'هذا التنبيه لم يعد نشطاً.'}</b> ${en ? 'The record below is kept as it was published.' : 'السجل أدناه محفوظ كما نُشر.'}</p>`}
 ${rows.map((r) => `<p class="lead">${r}</p>`).join('\n')}
