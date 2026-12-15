@@ -142,13 +142,16 @@ function matchesSearch(a) {
 // Entries the 24h timeline playhead has scrubbed back to that the live feed no longer holds.
 // They appear in the list only (many have no coordinates by design, so they never go to the map).
 let archiveExtras = [];
+let archiveLabel = ''; // set while the strip is scrubbed back: the list then speaks for that window
 const extraById = (id) => archiveExtras.find((a) => a && a.id === id);
 window.__rasArchive = {
-  set(list) {
+  set(list, label) {
     const next = Array.isArray(list) ? list : [];
     const key = next.map((a) => a.id).sort().join(',');
-    if (key === archiveExtras.map((a) => a.id).sort().join(',')) return;
+    const lab = typeof label === 'string' ? label : '';
+    if (key === archiveExtras.map((a) => a.id).sort().join(',') && lab === archiveLabel) return;
     archiveExtras = next;
+    archiveLabel = lab;
     renderList();
   },
 };
@@ -164,7 +167,7 @@ function visibleAlerts() {
     .filter((a) => matchesGovernorate(a, s.governorate, GOV_C))
     .filter((a) => s.filter.includes(a.type))
     .filter(matchesSearch)
-    .filter((a) => a.is_active || s.showInactive)
+    .filter((a) => a.is_active || s.showInactive || (archiveLabel && extraById(a.id)))
     .sort((x, y) => (y.is_active - x.is_active) || (isUrgent(y) - isUrgent(x)) || (isNear(y) - isNear(x)) || Date.parse(y.timestamp) - Date.parse(x.timestamp));
 }
 
@@ -261,11 +264,11 @@ const connFailHtml = () => `<div class="empty"><div class="radar"></div><h3>${es
 const missingAlertHtml = () => `<div class="empty"><div class="radar"></div><h3>${esc(LANG === 'ar' ? 'هذا التنبيه لم يعد متاحاً' : 'This alert is no longer available')}</h3><p>${esc(LANG === 'ar' ? 'انتهت مدة عرضه أو حُذف. افتح الخريطة لمتابعة التنبيهات الحالية.' : 'It has expired or was removed. Open the map to follow current alerts.')}</p><a class="btn-sm" href="/${LANG}/">${esc(LANG === 'ar' ? 'افتح الخريطة' : 'Open the map')}</a></div>`;
 function renderList() {
   const list = visibleAlerts();
-  const n = list.filter((a) => a.is_active).length;
+  const n = archiveLabel ? list.length : list.filter((a) => a.is_active).length;
   const s = settings.get();
   $('#sbTitle').textContent = state.firstSnapshot ? T.status.connecting : T.alertsCount(n);
   const nearN = list.filter(isNear).length;
-  $('#sbSub').textContent = (s.showInactive ? T.withInactive : T.activeOnMap) + (nearN ? (LANG === 'ar' ? ` · ${nearN} قريب منك` : ` · ${nearN} near you`) : '');
+  $('#sbSub').textContent = archiveLabel || (s.showInactive ? T.withInactive : T.activeOnMap) + (nearN ? (LANG === 'ar' ? ` · ${nearN} قريب منك` : ` · ${nearN} near you`) : '');
   $('#fabCount').textContent = n;
   const box = $('#alertList');
   box.setAttribute('aria-busy', String(state.firstSnapshot));

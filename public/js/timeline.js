@@ -153,7 +153,8 @@ function paint() {
   const name = upto ? (EN ? upto.a.place?.name_en : upto.a.place?.name_ar) || upto.a.areas?.[0] || '—' : null;
   panel.querySelector('#pvLast').textContent = upto ? `${L.last}: ${name} · ${fmtTime(upto.t)}` : `${L.last}: —`;
   // The list shows the same window; entries with no coordinates are listed but never drawn on the map.
-  window.__rasArchive?.set(atNow ? [] : allSorted().filter(inWindow).filter((a) => !hasGeo(a)));
+  window.__rasArchive?.set(atNow ? [] : allSorted().filter(inWindow).filter((a) => !hasGeo(a)),
+    atNow ? '' : `${L.title} · ${L.until} ${fmtTime(endMs)}`);
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { buildUI(); loadArchive(); });
