@@ -1,0 +1,177 @@
+/* Preview only — 24-hour timeline under the map. Uses the site's own tokens
+   so the map keeps its identity (same fonts, colours, glass surfaces). */
+
+.pv-tl {
+  position: absolute;
+  z-index: 14;
+  inset-inline: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: 9px 12px 7px;
+  border-radius: 18px;
+  background: var(--bg-glass, rgba(20, 21, 28, 0.88));
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  backdrop-filter: blur(16px) saturate(1.15);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+  box-shadow: var(--shadow-lg, 0 12px 30px rgba(0, 0, 0, 0.45));
+  color: var(--text-primary, #fff);
+  font-family: var(--font-arabic, system-ui, sans-serif);
+  direction: rtl;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pv-tl-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.pv-tl-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.1px;
+}
+
+.pv-tl-badge {
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: var(--text-secondary, #c9ccd6);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+
+.pv-tl-read {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--text-secondary, #c9ccd6);
+  min-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.pv-tl-count {
+  font-weight: 700;
+  color: var(--text-primary, #fff);
+}
+
+.pv-tl-last {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pv-tl-rail {
+  position: relative;
+  height: 46px;
+  margin: 3px 0 1px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.07));
+  overflow: hidden;
+}
+
+.pv-tl-window {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  background: rgba(255, 255, 255, 0.06);
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+}
+
+.pv-tl-bars {
+  position: absolute;
+  inset: 4px 3px;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.pv-tl-bars i {
+  flex: 1 1 0;
+  height: 6px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  transition: height 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+}
+
+.pv-tl-bars i.on {
+  background: var(--red, #e2413c);
+  opacity: 0.85;
+}
+
+.pv-tl-bars i.dim {
+  opacity: 0.22;
+}
+
+.pv-tl-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  direction: rtl;
+  cursor: pointer;
+}
+
+.pv-tl-range:focus-visible {
+  outline: 2px solid var(--red, #e2413c);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+.pv-tl-range::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+}
+
+.pv-tl-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 11px;
+  height: 42px;
+  border-radius: 6px;
+  background: #fff;
+  border: 2px solid var(--red, #e2413c);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.pv-tl-range::-moz-range-track {
+  height: 100%;
+  background: transparent;
+}
+
+.pv-tl-range::-moz-range-thumb {
+  width: 11px;
+  height: 42px;
+  border-radius: 6px;
+  background: #fff;
+  border: 2px solid var(--red, #e2413c);
+}
+
+.pv-tl-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9.5px;
+  color: var(--text-muted, #8d92a0);
+  padding: 0 2px;
+}
+
+/* keep the map's own controls and credits clear of the timeline sheet */
+.map-wrap .map-bottom-controls {
+  bottom: calc(128px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.map .maplibregl-ctrl-bottom-left,
+.map .maplibregl-ctrl-bottom-right {
+  bottom: 122px !important;
+}
