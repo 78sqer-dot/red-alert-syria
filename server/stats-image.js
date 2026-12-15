@@ -59,6 +59,10 @@ const fmtShort = (ms, lang) => {
  * Collect statistics for a period.
  * kind: 'day'/'24h' (rolling 24 hours), 'today' (since Damascus midnight), '7d', '30d'
  */
+// Event types the editors publish under a single label: a drone strike and a targeted strike are one entry in the
+// summary (the channel itself published both today under "استهداف"), so they are counted as one row, not two.
+const SUMMARY_FOLD = { uav_strike: 'targeted_strike' };
+
 export function collectStats(kind = '24h', now = Date.now()) {
   const week = kind === 'week';
   if (week) kind = '7d';
@@ -99,7 +103,9 @@ export function collectStats(kind = '24h', now = Date.now()) {
   const hours = new Array(24).fill(0);
   for (const e of list) hours[damascusParts(Date.parse(e.ts)).h] += 1;
   for (const e of list) {
-    const ty = e.ty || 'other'; byType[ty] = (byType[ty] || 0) + 1; // never drop a type the log holds: the caption must add up to the total
+    // never drop a type the log holds (the caption must add up to the total), and fold the families the editors
+    // publish under one label so the same event never appears twice in the card
+    const ty = SUMMARY_FOLD[e.ty] || e.ty || 'other'; byType[ty] = (byType[ty] || 0) + 1;
     buckets[bucketOf(Date.parse(e.ts))] += 1;
     if (!e.g && !e.ga) { unassignedGov++; continue; }
     const key = e.g || e.ga; // a governorate named without its code still belongs to that governorate
@@ -129,7 +135,7 @@ const T = {
     title: { week: 'التقرير الأسبوعي', day: 'الملخص اليومي', today: 'الملخص اليومي', '24h': 'إحصاءات آخر 24 ساعة', '7d': 'إحصاءات آخر 7 أيام', '30d': 'إحصاءات آخر 30 يوماً' },
     total: 'إجمالي التنبيهات', activeNow: 'نشطة الآن', ended: 'انتهت', vsPrev: { week: 'مقارنة بالأسبوع السابق', day: 'مقارنة بالأمس', today: 'مقارنة بالأمس', '24h': 'مقارنة بالـ24 ساعة السابقة', '7d': 'مقارنة بالأسبوع السابق', '30d': 'مقارنة بالشهر السابق' },
     byType: 'حسب نوع الحدث', byGov: 'حسب المحافظة', chart: { week: 'النشاط اليومي', day: 'النشاط حسب الساعة', today: 'النشاط حسب الساعة', '24h': 'النشاط حسب الساعة', '7d': 'النشاط اليومي', '30d': 'النشاط اليومي' }, tz: 'بتوقيت دمشق',
-    hl: { day: 'أكثر الأيام نشاطاً', hour: 'ساعة الذروة', type: 'الحدث الأكثر', gov: 'المحافظة الأكثر' }, alerts: 'تنبيه', none: 'لا توجد تنبيهات في هذه الفترة', civil: 'مدني', updated: 'آخر تحديث', noPrev: 'لا بيانات سابقة', same: 'بلا تغيير',
+    hl: { day: 'أكثر الأيام نشاطاً', hour: 'ساعة الذروة', type: 'الحدث الأكثر', gov: 'المحافظة الأكثر' }, alerts: 'تنبيه', none: 'لا توجد تنبيهات في هذه الفترة', civil: 'مدني', updated: 'آخر تحديث', noPrev: 'لا بيانات أمس', same: 'بلا تغيير',
   },
   en: {
     brand: 'Live alerts map of Syria',
@@ -207,13 +213,19 @@ export function statsSvg(st, lang = 'ar') {
   const gap = 20; const cw = (W - 2 * P - 3 * gap) / 4; const ch = 170;
   const diff = st.total - st.prev;
   const pct = st.prev ? Math.round((diff / st.prev) * 100) : null;
-  const hasPct = st.prev > 0 && diff !== 0;
-  const trend = hasPct ? `${Math.abs(pct)}%` : st.prev === 0 && st.total > 0 ? t.noPrev : t.same;
+  // A percentage on a tiny base ("2100%") reads as a fault, so a small base is shown as a count instead, and the
+  // percentage is capped so one quiet day cannot print a four-digit number.
+  const hasPct = st.prev >= 5 && diff !== 0;
+  const trend = st.prev === 0
+    ? (st.total > 0 ? t.noPrev : t.same)
+    : st.prev < 5
+      ? `${diff > 0 ? '+' : diff < 0 ? '−' : '±'}${Math.abs(diff)}`
+      : (diff === 0 ? t.same : `${Math.abs(Math.min(pct, 999))}%`);
   const kpis = [
     { label: t.total, value: nf(st.total), color: '#ffffff', accent: '#ef233c' },
     { label: t.activeNow, value: nf(st.activeNow), color: '#ff6b7a', accent: '#ff6b7a', dot: true },
     { label: t.ended, value: nf(st.ended), color: '#9ca3af', accent: '#4b5563' },
-    { label: t.vsPrev[st.kind] || t.vsPrev['24h'], value: trend, color: !hasPct ? '#9ca3af' : diff > 0 ? '#fb7185' : '#34d399', accent: '#374151', small: !hasPct, arrow: hasPct ? (diff > 0 ? 1 : -1) : 0 },
+    { label: t.vsPrev[st.kind] || t.vsPrev['24h'], value: trend, color: diff === 0 || st.prev === 0 ? '#9ca3af' : diff > 0 ? '#fb7185' : '#34d399', accent: '#374151', small: !hasPct, arrow: st.prev > 0 && diff !== 0 ? (diff > 0 ? 1 : -1) : 0 },
   ];
   kpis.forEach((k, i) => {
     const x = rtl ? R - (i + 1) * cw - i * gap : P + i * (cw + gap);
