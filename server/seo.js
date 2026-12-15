@@ -408,7 +408,8 @@ function alertPageHtml(id, lang, { path }) {
   const srcInfo = a.source_info && typeof a.source_info === 'object' ? a.source_info : null;
   const srcUrl = typeof srcInfo?.url === 'string' && /^https?:\/\//.test(srcInfo.url) ? srcInfo.url : '';
   const srcName = typeof srcInfo?.name === 'string' ? srcInfo.name.trim() : '';
-  const postUrl = typeof a.telegram_url === 'string' && /^https:\/\/t\.me\//.test(a.telegram_url) ? a.telegram_url : '';
+  const postUrl = typeof a.telegram_url === 'string' && /^https:\/\/t\.me\//.test(a.telegram_url) ? a.telegram_url
+    : (a.channel_message_id && String(config.channel || '').startsWith('@') ? `https://t.me/${config.channel.slice(1)}/${a.channel_message_id}` : '');
   const channelLink = postUrl ? `<a href="${esc(postUrl)}" target="_blank" rel="noopener">${en ? 'the Red Alert Syria channel post' : 'منشور قناة الإنذار الأحمر سوريا'}</a>` : (en ? 'the Red Alert Syria channel' : 'قناة الإنذار الأحمر سوريا');
   const sourceLine = srcUrl && srcName ? `<a href="${esc(srcUrl)}" target="_blank" rel="noopener">${esc(srcName)}</a>`
     : srcName && srcInfo?.kind !== 'publisher' ? esc(srcName)
