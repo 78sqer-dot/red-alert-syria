@@ -100,11 +100,18 @@ class Store extends EventEmitter {
   async init(backupAdapter, { deferSweep = false } = {}) {
     this.backup = backupAdapter || null;
     fs.mkdirSync(config.dataDir, { recursive: true });
+    // What the durable backup held when this process started, and whether the state actually came from
+    // somewhere real. Both feed the boot guard in index.js and the empty-save guard in _flushBackup.
+    this._backupAlertCount = 0;
+    this._backupReadable = !this.backup;
+    this._stateRestored = false;
     let loaded = false;
     try {
       if (fs.existsSync(this.file)) {
         this._apply(JSON.parse(fs.readFileSync(this.file, 'utf8')));
         loaded = true;
+        this._stateRestored = true;
+        this._backupReadable = true;
         console.log(`[store] loaded ${this.state.alerts.length} alerts from disk`);
       }
     } catch (e) {
@@ -113,12 +120,18 @@ class Store extends EventEmitter {
     if (!loaded && this.backup) {
       try {
         const json = await this.backup.load();
+        this._backupReadable = true;
         if (json) {
-          this._apply(JSON.parse(json));
+          const parsed = JSON.parse(json);
+          this._backupAlertCount = Array.isArray(parsed.alerts) ? parsed.alerts.length : 0;
+          this._apply(parsed);
+          this._stateRestored = true;
           console.log(`[store] restored ${this.state.alerts.length} alerts from Telegram backup`);
           this._writeLocal();
         }
       } catch (e) {
+        // Do NOT carry on with a blank state: that is exactly how the backup gets overwritten with nothing.
+        this._backupReadable = false;
         console.error('[store] backup restore failed', e.message);
       }
     }
@@ -275,6 +288,14 @@ class Store extends EventEmitter {
   async _flushBackup(force = false) {
     clearTimeout(this._backupTimer); this._backupTimerArmed = false;
     if (this._backupWritesPaused) return false;
+    // Never write an empty alert list over a backup that held alerts. A restore that came back blank
+    // must not become the new truth; the boot guard in index.js normally stops us before this point,
+    // and this is the second line of defence for a state that empties itself later.
+    if (!this.state.alerts.length && this._backupAlertCount > 0 && !this._stateRestored) {
+      console.error(`[store] refusing to save an empty alert list over a backup holding ${this._backupAlertCount} alert(s)`);
+      this._backupPending = true;
+      return false;
+    }
     // A save that arrives while a pass is in flight queues behind it. If the pass that covers it
     // started after this call, its snapshot already holds this caller's change, so the burst
     // shares one upload instead of paying one each. Saves still land in snapshot order, so a slow

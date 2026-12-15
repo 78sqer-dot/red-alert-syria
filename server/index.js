@@ -609,6 +609,16 @@ async function start() {
     store._backupWritesPaused = true;
   }
   await store.init(backup, { deferSweep: !!backup && config.telegramBackup });
+  // Boot guard (15 Dec 2026): never start on a state that did not come from somewhere real. If the durable
+  // backup could not be read, or it holds alerts while the restored state has none, the process exits loudly.
+  // Render then keeps the previous instance serving and the backup is never overwritten by a blank state.
+  if (backup && config.telegramBackup) {
+    const restoredOk = store._stateRestored || (store._backupReadable && store._backupAlertCount === 0);
+    if (!restoredOk) {
+      console.error(`[store] FATAL: state did not restore (readable=${store._backupReadable}, backup alerts=${store._backupAlertCount}, restored alerts=${store.state.alerts.length}) — refusing to boot so the backup is not overwritten`);
+      process.exit(1);
+    }
+  }
   // 2) apply hand-over overrides saved from the bot (owner / tokens / channel)
   applyProject(store.project);
   // The one-time "clean start" wipe of 23 Oct 2026 is gone (15 Dec 2026). It deleted every alert on boot
