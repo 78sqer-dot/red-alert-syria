@@ -159,8 +159,26 @@ class Store extends EventEmitter {
     }
     if (historyMigrated) this.persist({ backupSoon: false });
     }
-    if (!Array.isArray(this.state.log)) this.state.log = this.state.alerts.map((a) => this._logEntry(a)).reverse();
+    this.repairLog();
     if (!deferSweep) this.beginSweeps();
+  }
+
+  /**
+   * The statistics log drives the daily summary, the area pages and the weekly report. An alert that is in the
+   * store but missing from the log is invisible to all of them (that is how the 15 Dec summary counted 19 of 22),
+   * so the log is completed from the alerts, never the other way round. Returns how many entries were added.
+   */
+  repairLog() {
+    if (!Array.isArray(this.state.log)) this.state.log = [];
+    const haveIds = new Set(this.state.log.map((e) => e && e.id).filter(Boolean));
+    let filled = 0;
+    for (const a of this.state.alerts) if (a && a.id && !haveIds.has(a.id)) { this.state.log.push(this._logEntry(a)); filled++; }
+    if (filled) {
+      this.state.log.sort((x, y) => (Date.parse(x.ts) || 0) - (Date.parse(y.ts) || 0));
+      console.log(`[store] statistics log repaired: +${filled} alert(s) had no entry`);
+      this.persist({ backupSoon: false });
+    }
+    return filled;
   }
 
   _apply(s) {

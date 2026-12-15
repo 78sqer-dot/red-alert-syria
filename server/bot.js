@@ -2223,18 +2223,35 @@ const reviewerIds = () => [...new Set([...config.ownerIds, ...store.state.editor
 // ---------------------------------------------------------------- daily summary
 const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const AR_MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
-function dailyCaption(st) {
+export function dailyCaption(st) {
   const p = damascusParts(st.to);
   const top = st.byGov[0]?.n !== st.byGov[1]?.n ? st.byGov[0] : null;
-  const types = Object.entries(st.byType).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, 3)
-    .map(([k, n]) => `${ALERT_TYPES[k].emoji} ${ALERT_TYPES[k].button_ar} ${n}`).join(' · ');
-  return `🗓 <b>الملخص اليومي — ${AR_DAYS[p.wd]} ${p.d} ${AR_MONTHS[p.m - 1]} ${p.y}</b>\n\n`
-    + `📊 إجمالي التنبيهات خلال 24 ساعة: <b>${st.total}</b>\n`
-    + (types ? `🔺 الأكثر: ${types}\n` : '')
+  const win = st.kind === 'today' ? 'اليوم' : 'خلال 24 ساعة';
+  const label = (k) => (ALERT_TYPES[k] ? `${ALERT_TYPES[k].emoji} ${ALERT_TYPES[k].button_ar}` : '📌 أخرى');
+  // Every non-zero category the log holds is printed, so the detail line can always be added up against the total
+  // (the old caption printed only the top three, which is why the published summary looked short). A type the app
+  // no longer knows is folded into "أخرى" instead of disappearing from the line.
+  const merged = new Map();
+  for (const [k, n] of Object.entries(st.byType)) {
+    if (!n) continue;
+    const key = ALERT_TYPES[k] ? k : 'other';
+    merged.set(key, (merged.get(key) || 0) + n);
+  }
+  const list = [...merged.entries()].sort((a, b) => b[1] - a[1]);
+  const build = (rows) => `🗓 <b>الملخص اليومي — ${AR_DAYS[p.wd]} ${p.d} ${AR_MONTHS[p.m - 1]} ${p.y}</b>\n\n`
+    + `📊 إجمالي التنبيهات ${win}: <b>${st.total}</b>\n`
+    + (rows.length ? `🔺 التفصيل: ${rows.map(([k, n]) => `${label(k)} ${n}`).join(' · ')}\n` : '')
     + (top ? `📍 أكثر المحافظات: <b>${esc(top.ar)}</b> (${top.n})\n` : '')
     + (st.unassignedGov ? `📍 بلا محافظة مسجّلة: <b>${st.unassignedGov}</b>\n` : '')
     + `\n🗺 الخريطة الحية: ${(config.publicUrl || DEFAULT_PUBLIC_URL).replace(/\/$/, '')}/ar/`;
+  // A photo caption is capped at 1024 characters, so keep the fullest detail line that fits.
+  for (const cut of [list.length, 6, 4, 3]) {
+    const text = build(list.slice(0, cut));
+    if (text.length <= 1000) return text;
+  }
+  return build(list.slice(0, 2));
 }
+
 function weeklyCaption(st) {
   const a = damascusParts(st.from + 3600_000); const b = damascusParts(st.to);
   const range = a.m === b.m ? `من ${a.d} إلى ${b.d} ${AR_MONTHS[b.m - 1]} ${b.y}` : `من ${a.d} ${AR_MONTHS[a.m - 1]} إلى ${b.d} ${AR_MONTHS[b.m - 1]} ${b.y}`;
@@ -2273,8 +2290,21 @@ export function startDailySummary(api0) {
     // The marker must survive a redeploy: confirm the pinned backup before posting, else retry next tick (2026-12-02: 1794 duplicated 1793).
     if (store.backup && config.telegramBackup && !await store.flushBackup(true)) { store.setDaily({ last: prevLast }); busy = false; return; }
     try {
-      const st = collectStats('day');
+      // The summary is the day's own record, so it is the Damascus calendar day (00:00–23:59), not a rolling 24 hours.
+      const filledLog = store.repairLog();
+      if (filledLog) console.log(`[daily] ${p.date}: log was missing ${filledLog} alert(s), repaired before the summary`);
+      const st = collectStats('today');
       if (!st.total) { console.log(`[daily] ${p.date}: no alerts, nothing posted`); return; }
+      // Never publish a number smaller than the record: the total must equal the category detail, the governorate
+      // detail, and the alerts the store holds for the same window.
+      const typeSum = Object.values(st.byType).reduce((a, n) => a + n, 0);
+      const govSum = st.byGov.reduce((a, g) => a + g.n, 0) + (st.unassignedGov || 0);
+      const heldAlerts = store.state.alerts.filter((a) => { const t = Date.parse(a.timestamp); return t >= st.from && t <= st.to; }).length;
+      if (typeSum !== st.total || govSum !== st.total || heldAlerts > st.total) {
+        console.error(`[daily] ${p.date}: numbers do not add up, nothing posted`, JSON.stringify({ total: st.total, typeSum, govSum, heldAlerts }));
+        for (const id of config.ownerIds) { try { await apiNow().sendMessage(id, `⚠️ ملخص اليوم ما اننشر — الأرقام ما تطابقت:\nالإجمالي ${st.total} · التفصيل ${typeSum} · المحافظات ${govSum} · التنبيهات المسجّلة ${heldAlerts}`); } catch {} }
+        return;
+      }
       const kb = new InlineKeyboard();
       kb.url('🗺 الخريطة الحية', `${(config.publicUrl || DEFAULT_PUBLIC_URL).replace(/\/$/, '')}/ar/`);
       if (config.reportBotUsername) kb.url('📝 أرسل بلاغاً', `https://t.me/${config.reportBotUsername}?start=report`);
@@ -2676,7 +2706,7 @@ export function createBot({ role = 'admin', token = config.botToken, reviewApi =
   bot.callbackQuery('dly:test', async (ctx) => {
     if (!owner(ctx)) return ctx.answerCallbackQuery();
     await ctx.answerCallbackQuery(langOf(ctx) === 'en' ? 'Sending a private test…' : 'جارٍ إرسال تجربة خاصة لك…');
-    const st = collectStats('day');
+    const st = collectStats('today'); // the private test shows exactly what the scheduler will publish
     const png = renderStatsPng(st, 'ar');
     const head = langOf(ctx) === 'en' ? '🧪 <b>Test only — not posted in the channel.</b>\nThis is exactly what the channel will receive:' : '🧪 <b>تجربة خاصة — لم تُنشر في القناة.</b>\nهكذا سيظهر الملخص في القناة:';
     await ctx.replyWithPhoto(new InputFile(png, 'daily-summary-test.png'), { caption: `${head}\n\n${dailyCaption(st)}`, parse_mode: 'HTML', reply_markup: new InlineKeyboard().text(L(ctx).btnHome, 'home') });

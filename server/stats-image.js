@@ -99,10 +99,10 @@ export function collectStats(kind = '24h', now = Date.now()) {
   const hours = new Array(24).fill(0);
   for (const e of list) hours[damascusParts(Date.parse(e.ts)).h] += 1;
   for (const e of list) {
-    if (byType[e.ty] != null) byType[e.ty] += 1;
+    const ty = e.ty || 'other'; byType[ty] = (byType[ty] || 0) + 1; // never drop a type the log holds: the caption must add up to the total
     buckets[bucketOf(Date.parse(e.ts))] += 1;
-    if (!e.g) { unassignedGov++; continue; }
-    const key = e.g;
+    if (!e.g && !e.ga) { unassignedGov++; continue; }
+    const key = e.g || e.ga; // a governorate named without its code still belongs to that governorate
     const g = gov.get(key) || { ar: e.ga || e.g, en: e.ge || e.g, n: 0 };
     g.n += 1;
     gov.set(key, g);
@@ -116,7 +116,9 @@ export function collectStats(kind = '24h', now = Date.now()) {
     kind: week ? 'week' : kind, from, to: now,
     hours, busiestDay: buckets[bd] ? { label: labels[bd], n: buckets[bd] } : null, busiestHour: hours[bh] ? { h: bh, n: hours[bh] } : null,
     topType: topType && topType[1] ? { key: topType[0], n: topType[1] } : null, total: list.length, prev, active, ended: list.length - active,
-    activeNow: activeIds.size, byType, unassignedGov, byGov: [...gov.values()].sort((a, b) => b.n - a.n),
+    activeNow: activeIds.size, byType, unassignedGov,
+    // One row per governorate: an entry keyed by code and one keyed by its Arabic name are the same governorate.
+    byGov: [...[...gov.values()].reduce((m, g) => { const k = g.ar || g.en; const cur = m.get(k) || { ...g, n: 0 }; cur.n += g.n; m.set(k, cur); return m; }, new Map()).values()].sort((a, b) => b.n - a.n),
     buckets, labels, reports: list.filter((e) => e.src === 'report').length,
   };
 }
@@ -124,16 +126,16 @@ export function collectStats(kind = '24h', now = Date.now()) {
 const T = {
   ar: {
     brand: 'الإنذار الأحمر سوريا',
-    title: { week: 'التقرير الأسبوعي', day: 'الملخص اليومي', '24h': 'إحصاءات آخر 24 ساعة', '7d': 'إحصاءات آخر 7 أيام', '30d': 'إحصاءات آخر 30 يوماً' },
-    total: 'إجمالي التنبيهات', activeNow: 'نشطة الآن', ended: 'انتهت', vsPrev: { week: 'مقارنة بالأسبوع السابق', day: 'مقارنة بالأمس', '24h': 'مقارنة بالـ24 ساعة السابقة', '7d': 'مقارنة بالأسبوع السابق', '30d': 'مقارنة بالشهر السابق' },
-    byType: 'حسب نوع الحدث', byGov: 'حسب المحافظة', chart: { week: 'النشاط اليومي', day: 'النشاط حسب الساعة', '24h': 'النشاط حسب الساعة', '7d': 'النشاط اليومي', '30d': 'النشاط اليومي' }, tz: 'بتوقيت دمشق',
+    title: { week: 'التقرير الأسبوعي', day: 'الملخص اليومي', today: 'الملخص اليومي', '24h': 'إحصاءات آخر 24 ساعة', '7d': 'إحصاءات آخر 7 أيام', '30d': 'إحصاءات آخر 30 يوماً' },
+    total: 'إجمالي التنبيهات', activeNow: 'نشطة الآن', ended: 'انتهت', vsPrev: { week: 'مقارنة بالأسبوع السابق', day: 'مقارنة بالأمس', today: 'مقارنة بالأمس', '24h': 'مقارنة بالـ24 ساعة السابقة', '7d': 'مقارنة بالأسبوع السابق', '30d': 'مقارنة بالشهر السابق' },
+    byType: 'حسب نوع الحدث', byGov: 'حسب المحافظة', chart: { week: 'النشاط اليومي', day: 'النشاط حسب الساعة', today: 'النشاط حسب الساعة', '24h': 'النشاط حسب الساعة', '7d': 'النشاط اليومي', '30d': 'النشاط اليومي' }, tz: 'بتوقيت دمشق',
     hl: { day: 'أكثر الأيام نشاطاً', hour: 'ساعة الذروة', type: 'الحدث الأكثر', gov: 'المحافظة الأكثر' }, alerts: 'تنبيه', none: 'لا توجد تنبيهات في هذه الفترة', civil: 'مدني', updated: 'آخر تحديث', noPrev: 'لا بيانات سابقة', same: 'بلا تغيير',
   },
   en: {
     brand: 'Live alerts map of Syria',
-    title: { week: 'Weekly report', day: 'Daily summary', '24h': 'Last 24 hours', '7d': 'Last 7 days', '30d': 'Last 30 days' },
-    total: 'Total alerts', activeNow: 'Active now', ended: 'Ended', vsPrev: { week: 'vs. previous week', day: 'vs. yesterday', '24h': 'vs. previous 24h', '7d': 'vs. previous week', '30d': 'vs. previous month' },
-    byType: 'By event type', byGov: 'By governorate', chart: { week: 'Daily activity', day: 'Activity by hour', '24h': 'Activity by hour', '7d': 'Daily activity', '30d': 'Daily activity' }, tz: 'Damascus time',
+    title: { week: 'Weekly report', day: 'Daily summary', today: 'Daily summary', '24h': 'Last 24 hours', '7d': 'Last 7 days', '30d': 'Last 30 days' },
+    total: 'Total alerts', activeNow: 'Active now', ended: 'Ended', vsPrev: { week: 'vs. previous week', day: 'vs. yesterday', today: 'vs. yesterday', '24h': 'vs. previous 24h', '7d': 'vs. previous week', '30d': 'vs. previous month' },
+    byType: 'By event type', byGov: 'By governorate', chart: { week: 'Daily activity', day: 'Activity by hour', today: 'Activity by hour', '24h': 'Activity by hour', '7d': 'Daily activity', '30d': 'Daily activity' }, tz: 'Damascus time',
     hl: { day: 'Busiest day', hour: 'Peak hour', type: 'Top event', gov: 'Top governorate' }, alerts: 'alerts', none: 'No alerts in this period', civil: 'Civil', updated: 'Updated', noPrev: 'no earlier data', same: 'no change',
   },
 };
@@ -176,7 +178,7 @@ export function statsSvg(st, lang = 'ar') {
   out.push(text(bx, hy + 44, 'RED ALERT SYRIA', { size: 34, weight: 700, fill: '#ffffff', anchor: A, family: 'Noto Sans' }));
   out.push(text(bx, hy + 84, t.brand, { size: 24, weight: 500, fill: '#9ca3af', anchor: A }));
   let pill;
-  if (st.kind === 'day' || st.kind === '24h') pill = fmtDay(st.to, lang);
+  if (st.kind === 'day' || st.kind === '24h' || st.kind === 'today') pill = fmtDay(st.to, lang);
   else {
     const a = damascusParts(st.from + 3600_000); const b = damascusParts(st.to);
     const sameM = a.m === b.m;
