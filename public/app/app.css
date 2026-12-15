@@ -25,7 +25,7 @@
   --pill-fg:#0b0c0e;
   --r-xl:30px; --r-lg:26px; --r-md:18px; --r-sm:13px;
   --nav:78px;
-  --glow:radial-gradient(120% 80% at 78% -12%, rgba(255,59,78,.16), transparent 58%),radial-gradient(90% 70% at 10% -8%, rgba(92,120,255,.13), transparent 60%);
+  --glow:radial-gradient(120% 90% at 80% -14%, rgba(255,59,78,.26), transparent 58%),radial-gradient(95% 80% at 6% -10%, rgba(92,120,255,.20), transparent 62%),radial-gradient(70% 50% at 50% 0%, rgba(255,150,120,.10), transparent 70%);
 }
 [data-theme="light"]{
   --bg:#f4f5f7;
@@ -84,7 +84,7 @@ button{border:0;background:none;cursor:pointer;padding:0}
 
 /* ---------- shell ---------- */
 .shell{min-height:100dvh;padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 22px);position:relative}
-.shell::before{content:"";position:absolute;inset:0 0 auto;height:340px;background:var(--glow);pointer-events:none;z-index:0}
+.shell::before{content:"";position:absolute;inset:-80px 0 auto;height:420px;background:var(--glow);filter:blur(6px);pointer-events:none;z-index:0}
 .hdr{
   position:sticky;top:0;z-index:30;padding:calc(env(safe-area-inset-top) + 18px) 22px 10px;
   background:linear-gradient(to bottom, color-mix(in srgb, var(--bg) 92%, transparent), color-mix(in srgb, var(--bg) 70%, transparent));

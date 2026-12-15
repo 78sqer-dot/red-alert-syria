@@ -162,7 +162,7 @@ const TABS = {
   news: { title: 'الأخبار', sub: () => `${todayLabel()}${state.home ? ` · ${state.home.publishedToday} منشور اليوم` : ''}`, actions: () => headerIcons() },
   publish: { title: 'النشر', sub: () => (state.publishing ? (state.publishing.on ? 'النشر التلقائي شغّال' : 'النشر التوقّف') : ''), actions: () => headerIcons() },
   stats: { title: 'الأرقام', sub: () => state.home?.channel || '', actions: () => headerIcons() },
-  bots: { title: 'البوتات', sub: () => (state.bots ? `${state.bots.bots.filter((b) => b.on).length} شغّال من ${state.bots.bots.length}` : ''), actions: () => headerIcons() },
+  bots: { title: 'البوتات', sub: () => (state.bots ? `${state.bots.bots.filter((b) => b.on).length} شغّالة من ${state.bots.bots.length}` : ''), actions: () => headerIcons() },
   jobs: { title: 'الوظائف', sub: () => (state.jobs ? `${state.jobs.jobs.length} منشورة` : ''), actions: () => headerIcons(true) },
 };
 function headerIcons(withAdd = false) {
