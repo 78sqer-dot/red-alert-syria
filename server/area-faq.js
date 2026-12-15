@@ -13,7 +13,14 @@ const arAlerts = (n) => {
   if (n >= 3 && n <= 10) return `${digits(n, 'ar')} تنبيهات`;
   return `${digits(n, 'ar')} تنبيه`;
 };
-const enAlerts = (n) => `${n} alert${n === 1 ? '' : 's'}`;const arActive = (n) => {
+const enAlerts = (n) => `${n} alert${n === 1 ? '' : 's'}`;
+// after "من أصل" the noun is genitive: تنبيهين, not تنبيهان
+const arAlertsGen = (n) => {
+  if (n === 1) return 'تنبيه واحد';
+  if (n === 2) return 'تنبيهين';
+  if (n >= 3 && n <= 10) return `${digits(n, 'ar')} تنبيهات`;
+  return `${digits(n, 'ar')} تنبيه`;
+};const arActive = (n) => {
   if (n === 1) return 'تنبيه واحد نشط';
   if (n === 2) return 'تنبيهان نشطان';
   return `${digits(n, 'ar')} تنبيهات نشطة`;
@@ -53,7 +60,7 @@ export function areaFaq({ area, name, govName, s, lang, when, channel }) {
   out.push({
     q: en ? `Which kind of alert repeated most ${at} in the last 7 days?` : `شو أكتر نوع تنبيه تكرّر ${at} بآخر ٧ أيام؟`,
     a: top
-      ? (en ? `"${label(top[0], lang)}" — ${top[1]} of ${enAlerts(s.d7)} that week.` : `«${label(top[0], lang)}» — ${arAlerts(top[1])} من أصل ${arAlerts(s.d7)} بهالأسبوع.`)
+      ? (en ? `"${label(top[0], lang)}" — ${top[1]} of ${enAlerts(s.d7)} that week.` : `«${label(top[0], lang)}» — ${arAlerts(top[1])} من أصل ${arAlertsGen(s.d7)} بهالأسبوع.`)
       : (en ? 'No alerts in the last 7 days.' : 'ما في تنبيهات بآخر ٧ أيام.'),
   });
 
