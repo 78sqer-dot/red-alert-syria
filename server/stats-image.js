@@ -343,10 +343,9 @@ export function statsSvg(st, lang = 'ar') {
     });
   }
 
-  if (st.unassignedGov) {
-    const label = lang === 'en' ? 'No governorate recorded' : 'بلا محافظة مسجّلة';
-    out.push(text(rtl ? govX + colW - 30 : govX + 30, y + colH - 30, `${label}: ${nf(st.unassignedGov)}`, { size: 22, weight: 500, fill: '#9ca3af', anchor: A }));
-  }
+  // The owner does not want a "no governorate recorded" line on a public card (relayed 16 Dec): an alert without a
+  // governorate (a quake whose epicentre is outside Syria, say) is still counted in the total and kept in the data,
+  // it simply does not get a line of its own here.
 
   // ---- activity chart
   y = 1230 + off;

@@ -2242,7 +2242,6 @@ export function dailyCaption(st) {
     + `📊 إجمالي التنبيهات ${win}: <b>${st.total}</b>\n`
     + (rows.length ? `🔺 التفصيل: ${rows.map(([k, n]) => `${label(k)} ${n}`).join(' · ')}\n` : '')
     + (top ? `📍 أكثر المحافظات: <b>${esc(top.ar)}</b> (${top.n})\n` : '')
-    + (st.unassignedGov ? `📍 بلا محافظة مسجّلة: <b>${st.unassignedGov}</b>\n` : '')
     + `\n🗺 الخريطة الحية: ${(config.publicUrl || DEFAULT_PUBLIC_URL).replace(/\/$/, '')}/ar/`;
   // A photo caption is capped at 1024 characters, so keep the fullest detail line that fits.
   for (const cut of [list.length, 6, 4, 3]) {
@@ -2268,7 +2267,6 @@ function weeklyCaption(st) {
     + (top ? `📍 أكثر المحافظات: <b>${esc(top.ar)}</b> (${top.n})\n` : '')
     + (bd ? `📆 أكثر الأيام نشاطاً: <b>${bd.label.ar} ${bd.label.d}</b> (${bd.n})\n` : '')
     + (bh ? `⏰ ساعة الذروة: <b>${String(bh.h).padStart(2, '0')}:00</b>\n` : '')
-    + (st.unassignedGov ? `📍 بلا محافظة مسجّلة: <b>${st.unassignedGov}</b>\n` : '')
     + `\n🗺 الخريطة الحية: ${url}/ar/`;
 }
 /** Built-in scheduler: posts the statistics image in the channel once a day at the configured Damascus time. */
