@@ -4025,14 +4025,18 @@ export function telegramBackupAdapter(api0) {
     const key = `${token}|${chat}`;
     const fingerprint = createHash('sha256').update(json).digest('hex');
     const prior = confirmed.get(key);
-    // Skip only routine byte-identical copies already confirmed at this exact
-    // destination. Forced decision/repair saves always retain their remote barrier.
-    if (!force && last.has(key) && prior?.messageId === last.get(key) && prior.fingerprint === fingerprint) {
+    // Skip a byte-identical copy already confirmed at this exact destination. A forced save (a publish step, a
+    // correction, a claim) keeps its remote barrier, but the barrier is already satisfied when the very same bytes
+    // were confirmed moments ago, so an identical forced save inside the freshness window is skipped too: the
+    // publish path asks for several confirmations per alert and each one used to be a full upload (main, 16 Dec).
+    // Past the window a forced save goes through, so a pinned copy that vanished upstream still heals.
+    const identical = last.has(key) && prior?.messageId === last.get(key) && prior.fingerprint === fingerprint;
+    if (identical && (!force || Date.now() - (prior?.at || 0) < 600_000)) {
       return { uploaded: false, bytes: prior.bytes };
     }
     const payload = await timedStage('backup.encode',()=>encodeBackupAsync(json,{interactive:force}));
     const accept = (messageId) => {
-      confirmed.set(key, { fingerprint, bytes: payload.length, messageId });
+      confirmed.set(key, { fingerprint, bytes: payload.length, messageId, at: Date.now() });
       return { uploaded: true, payload };
     };
     const file = () => new InputFile(payload, NAME);
