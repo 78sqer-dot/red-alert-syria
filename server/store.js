@@ -172,7 +172,12 @@ class Store extends EventEmitter {
     if (!Array.isArray(this.state.log)) this.state.log = [];
     const haveIds = new Set(this.state.log.map((e) => e && e.id).filter(Boolean));
     let filled = 0;
-    for (const a of this.state.alerts) if (a && a.id && !haveIds.has(a.id)) { this.state.log.push(this._logEntry(a)); filled++; }
+    const add = (a) => { if (a && a.id && !haveIds.has(a.id)) { this.state.log.push(this._logEntry(a)); haveIds.add(a.id); filled++; } };
+    for (const a of this.state.alerts) add(a);
+    // The 24h archive still holds the alerts that have already left the live list (including the ones restored from
+    // the channel), so it completes the log for the previous day as well. Without this the summary's "vs yesterday"
+    // reads a short number: on 16 Dec it compared 24 against 19 instead of 22.
+    for (const a of this.state.archive) add(a);
     if (filled) {
       this.state.log.sort((x, y) => (Date.parse(x.ts) || 0) - (Date.parse(y.ts) || 0));
       console.log(`[store] statistics log repaired: +${filled} alert(s) had no entry`);
