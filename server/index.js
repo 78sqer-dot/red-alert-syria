@@ -172,7 +172,9 @@ function bumpMetric(event) {
   const m = (store.state.maint.metrics = store.state.maint.metrics || {});
   m[event] = (m[event] || 0) + 1;
   m.last = new Date().toISOString();
-  if (!trackPersistTimer) trackPersistTimer = setTimeout(() => { trackPersistTimer = 0; try { store.persist(); } catch { /* ignore */ } }, 20_000);
+  // Usage counters are not worth a Telegram upload of their own: they are written to the local state and ride along
+  // with the next real backup (main, 16 Dec: space backups to 15 minutes, keep the important ones immediate).
+  if (!trackPersistTimer) trackPersistTimer = setTimeout(() => { trackPersistTimer = 0; try { store.persist({ backupSoon: false }); } catch { /* ignore */ } }, 20_000);
 }
 app.post('/api/track', apiLimiter, express.json({ limit: '1kb' }), (req, res) => {
   const event = String(req.body?.event || '');
