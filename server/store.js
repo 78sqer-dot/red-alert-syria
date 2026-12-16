@@ -300,6 +300,19 @@ class Store extends EventEmitter {
       }
     }
   }
+  /**
+   * PENDING (main, 16 Dec — not enabled): batch the confirmations that follow a channel publish.
+   * A published alert is already durable in the channel, so the bookkeeping saves that follow it (log entry,
+   * archive row, draft status, image info) do not each need their own upload barrier. Call sites in the publish
+   * path would switch from `await store.flushBackup(true)` to `store.flushBackupSoon()`, which coalesces them
+   * into one routine save (15-minute timer) while the pre-publish barrier stays a hard `flushBackup(true)`.
+   * Nothing calls this yet and nothing changes until that switch is made.
+   */
+  flushBackupSoon() {
+    this._backupPending = true;
+    this.persist();
+    return true;
+  }
   async flushBackup(force = false) {
     const t=Date.now(); const queued=!!this._backupFlight;let confirmed=false;
     try { confirmed=await timedStage('backup.flush',()=>this._flushBackup(force));return confirmed; }
