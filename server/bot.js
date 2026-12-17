@@ -2290,6 +2290,8 @@ export function startDailySummary(api0) {
     try {
       // The summary is the day's own record, so it is the Damascus calendar day (00:00–23:59), not a rolling 24 hours.
       const filledLog = store.repairLog();
+      const filledGov = store.repairLogGov();
+      if (filledGov) console.log(`[daily] ${p.date}: filled the governorate on ${filledGov} log entr(ies) before the summary`);
       if (filledLog) console.log(`[daily] ${p.date}: log was missing ${filledLog} alert(s), repaired before the summary`);
       const st = collectStats('today');
       if (!st.total) { console.log(`[daily] ${p.date}: no alerts, nothing posted`); return; }

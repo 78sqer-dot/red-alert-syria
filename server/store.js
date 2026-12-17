@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { config } from './config.js';
 import { ALERT_TYPES, POLITICAL_CATEGORIES, typeOf, droneLevel, BORDER_REGIONS, FLIGHT_DIRECTIONS, FLIGHT_AIRCRAFT } from '../shared/types.js';
-import { alertZones, selectedAlertZones, regionFix } from './places.js';
+import { alertZones, selectedAlertZones, regionFix, governorates } from './places.js';
 import { cleanAlertText, cleanAttributedNewsText, isPrivateEditorialCopy, isPublicEditorialCopy } from './public-copy-safety.js';
 import { publicSupportSettings, sanitizeSupportSettings } from './support-config.js';
 
@@ -29,6 +29,12 @@ export function sanitizePublicationCleanup(value) {
   }
   return [...rows.values()];
 }
+
+// Governorate names the app already ships (data/places.json): used to fill a missing governorate on a log entry
+// from the alert's own place and area names. Longest first, so "ريف دمشق" is matched before "دمشق".
+const GOV_BY_NAME = new Map();
+for (const g of governorates) { if (g?.ar) GOV_BY_NAME.set(g.ar, g); if (g?.en) GOV_BY_NAME.set(g.en, g); }
+const GOV_NAMES = [...GOV_BY_NAME.keys()].sort((a, b) => b.length - a.length);
 
 export const ALERT_MEDIA_MAX_BYTES = 20 * 1024 * 1024;
 export function sanitizeAlertMedia(media) {
@@ -161,6 +167,43 @@ class Store extends EventEmitter {
     }
     this.repairLog();
     if (!deferSweep) this.beginSweeps();
+  }
+
+  /**
+   * Fill a missing governorate on the statistics log from the alert itself, before a summary is built (main, 17 Dec).
+   * An alert can enter the log before its place carries a governorate code, and the card then shows fewer governorate
+   * rows than its total. The governorate is taken from the alert's own place, or from its area list when the place has
+   * none - matched against the governorate names the store already uses, so no list is hardcoded here.
+   */
+  repairLogGov() {
+    const log = Array.isArray(this.state.log) ? this.state.log : [];
+    if (!log.length) return 0;
+    const byId = new Map();
+    for (const a of this.state.alerts || []) if (a?.id) byId.set(a.id, a);
+    for (const a of this.state.archive || []) if (a?.id && !byId.has(a.id)) byId.set(a.id, a);
+    let filled = 0;
+    for (const e of log) {
+      if (!e || e.g || e.ga) continue;
+      const a = byId.get(e.id);
+      if (!a) continue;
+      const p = a.place || {};
+      let g = p.governorate || null;
+      let ga = p.governorate_ar || null;
+      if (!ga) {
+        const candidates = [p.name_ar, p.name_en, ...(Array.isArray(a.areas) ? a.areas : [])].filter(Boolean);
+        let hit = candidates.find((x) => GOV_BY_NAME.has(x));
+        if (!hit) hit = GOV_NAMES.find((n) => candidates.some((c) => String(c).includes(n)));
+        const gov = hit ? GOV_BY_NAME.get(hit) : null;
+        if (gov) { ga = gov.ar; g = g || gov.code; if (!e.ge && gov.en) e.ge = gov.en; }
+      }
+      if (!g && !ga) continue;
+      if (g) e.g = g;
+      if (ga) e.ga = ga;
+      if (p.governorate_en && !e.ge) e.ge = p.governorate_en;
+      filled++;
+    }
+    if (filled) this.persist({ backupSoon: false });
+    return filled;
   }
 
   /**
