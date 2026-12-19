@@ -59,6 +59,7 @@ import { renderNewsIllustrationPng } from './alert-image.js';
 import { startServices, publicRoads, publicPower } from './services.js';
 import { pushConfigured, pushPublicKey, saveSubscription, removeSubscription, sendPush } from './push.js';
 import { mountControlApp, metricsMiddleware } from './app-api.js';
+import { wipeOwnerBotHistoryOnce } from './owner-ui-wipe.js';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const PUBLIC = path.join(ROOT, 'public');
@@ -223,7 +224,7 @@ const bandwidthView = () => {
     };
   } catch { return null; }
 };
-app.get('/api/health', (req, res) => res.json({ ok: true, stats: (() => { try { const s = collectStats('today'); return { total: s.total, prev: s.prev }; } catch { return null; } })(), uptime: Math.round(process.uptime()), img: imageEncodeView(), active: store.activeAlerts().length, clients: clients.size, fixes1208: store.state.maint?.['fix-results-1208']?.r || null, botClean1208: store.state.maint?.['bot-clean-1208'] || null, armyPlace2000: store.state.maint?.['army-channel-place-2000'] || store.state.maint?.['army-channel-place-2000-diag'] || null, sched: scheduleView(), bw: bandwidthView(), metrics: store.state.maint?.metrics || null, feeds: (() => { try { const d = pricesDebug(); return { spErr: d.spErr || null, sypErr: d.sypErr || null, offErr: d.offErr || null, sanaErr: d.sanaErr || null }; } catch { return null; } })() }));
+app.get('/api/health', (req, res) => res.json({ ok: true, stats: (() => { try { const s = collectStats('today'); return { total: s.total, prev: s.prev }; } catch { return null; } })(), uptime: Math.round(process.uptime()), img: imageEncodeView(), active: store.activeAlerts().length, clients: clients.size, fixes1208: store.state.maint?.['fix-results-1208']?.r || null, botClean1208: store.state.maint?.['bot-clean-1208'] || null, uiWipe1219: store.state.maint?.['ui-wipe-1219'] || null, armyPlace2000: store.state.maint?.['army-channel-place-2000'] || store.state.maint?.['army-channel-place-2000-diag'] || null, sched: scheduleView(), bw: bandwidthView(), metrics: store.state.maint?.metrics || null, feeds: (() => { try { const d = pricesDebug(); return { spErr: d.spErr || null, sypErr: d.sypErr || null, offErr: d.offErr || null, sanaErr: d.sanaErr || null }; } catch { return null; } })() }));
 
 app.get('/api/alerts', apiLimiter, (req, res) => {
   const includeInactive = req.query.include === 'inactive' || req.query.all === '1';
@@ -818,6 +819,9 @@ async function start() {
     };
     setTimeout(runOwnerFixes1201, 90000).unref();
     setTimeout(async()=>{try{console.log('[bot-clean-1208]',JSON.stringify(await cleanBots20261208Once()));}catch(e){console.error('[bot-clean-1208]',e?.message||e)}},150000).unref();
+    let uiWipe1219Attempts=0;
+    const runUiWipe1219=async()=>{ if(store._backupWritesPaused){ if(++uiWipe1219Attempts<20) setTimeout(runUiWipe1219,5000).unref(); return; } try{ console.log('[ui-wipe-1219]',JSON.stringify(await wipeOwnerBotHistoryOnce({admin:bots.admin,report:bots.report,owners:config.ownerIds}))); }catch(e){ console.error('[ui-wipe-1219]',e?.message||e); } };
+    setTimeout(runUiWipe1219, 60000).unref();
     const runQuoteStrip1201 = async () => {
       if (store._backupWritesPaused) { setTimeout(runQuoteStrip1201, 10000).unref(); return; }
       try { const r=await stripQuoteBlock1201Once(bots.admin.api); console.log('[quote-strip-1201]',JSON.stringify(r)); if(r.failed&&++quoteStrip1201Attempts<3) setTimeout(runQuoteStrip1201,120000).unref(); }

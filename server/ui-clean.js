@@ -173,6 +173,10 @@ export function cleanChat(role) {
       await als.run(st, () => nextMw());
     } finally {
       try {
+        // A new screen replaces the previous ones, so a long chat never fills with old menus and cards.
+        if (st.screen && ctx.api) await autoCleanScreens(ctx.api, role, chat, st.start);
+      } catch (e) { console.warn('[ui] auto-clean failed', e.description || e.message); }
+      try {
         const msg = ctx.message;
         // Ordinary navigation is untouched; menu handlers explicitly clean only old bot screens.
         if (msg && !ctx.ras?.keepInput) add(role, chat, { id: msg.message_id, t: (msg.date || 0) * 1000 || Date.now(), s: st.start - 0.5, u: 1 });
@@ -186,3 +190,33 @@ export async function wipeChat(api, role, chat) {
   return sweep(api, role, chat, Infinity);
 }
 export const _test = { als, bucket };
+
+/** Owner order 2026-12-19 («مسحلي سجل بوتات»): delete everything the tracker knows in this private chat,
+ * including cards that were kept for a decision, but never the pinned automatic backup (k === 'b').
+ * Messages older than Telegram's 48 h window are blanked by editing instead of deleted. */
+export async function wipeChatAll(api, role, chat) {
+  const id = privId(chat);
+  if (id == null) return { candidates: 0, deleted: 0, blanked: 0 };
+  let pinnedId = null;
+  try { pinnedId = Number((await api.getChat(id))?.pinned_message?.message_id) || null; }
+  catch { return { candidates: 0, deleted: 0, blanked: 0, state: 'chat-unreachable' }; }
+  const list = bucket(role, id, false) || [];
+  // Bot messages only: the owner's own messages in the chat stay where they are.
+  const keepOut = (x) => !x.u && x.id !== pinnedId && x.k !== 'b';
+  const eligible = list.filter(keepOut);
+  const now = Date.now();
+  const staleCount = eligible.filter((x) => now - x.t >= DELETE_WINDOW).length;
+  const done = await sweep(api, role, id, Infinity, false, keepOut, true);
+  const freshCount = eligible.length - staleCount;
+  const deleted = Math.min(freshCount, done);
+  return { candidates: eligible.length, deleted, blanked: Math.max(0, done - deleted), remaining: Math.max(0, eligible.length - done) };
+}
+
+/** After a new bot screen (menu, card, notice with buttons) the previous screens go, so nothing piles up. */
+export async function autoCleanScreens(api, role, chat, before) {
+  const id = privId(chat);
+  if (id == null) return 0;
+  // Earlier bot screens only (menus, cards, notices with buttons). Never the owner's own messages,
+  // never a message still kept for a decision, never the pinned backup.
+  return sweep(api, role, id, before, false, (x) => Boolean(x.c) && !x.u && x.k !== 'b', false);
+}
