@@ -126,3 +126,54 @@
   .mb-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px 10px; color: var(--text-secondary, #9db0d3); font-size: 13px; font-weight: 700; }
   .mb-head .mb-clock { display: inline-flex !important; height: auto; padding: 0; border: 0; background: transparent; }
 }
+
+/* Phone map controls (owner request 19 Dec 2026, same deploy as the bar): the two bottom buttons become one small
+   capsule, and the big red grid button is gone from phones — its panel is not reachable there any more. */
+@media (max-width: 767px) {
+  html[data-mbv] #mapControlsToggle { display: none !important; }
+
+  html[data-mbv] .map-bottom-controls {
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 2px;
+    padding: 3px !important;
+    border-radius: 999px !important;
+    background: var(--bg-glass, rgba(20, 21, 28, 0.9)) !important;
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.12)) !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4) !important;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  html[data-mbv] .map-bottom-controls::before { display: none !important; }
+
+  html[data-mbv] .map-bottom-controls #aboutPill,
+  html[data-mbv] .map-bottom-controls #resetView {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: var(--text-primary, #fff) !important;
+  }
+  html[data-mbv] .map-bottom-controls #aboutPill::after,
+  html[data-mbv] .map-bottom-controls #resetView::after { display: none !important; }
+  html[data-mbv] .map-bottom-controls #aboutPill [data-icon="info"],
+  html[data-mbv] .map-bottom-controls #resetView svg {
+    visibility: visible !important;
+    width: 17px !important;
+    height: 17px !important;
+    opacity: .92;
+  }
+}
+
+@media (max-width: 767px) {
+  /* keep the credits line clear of the bottom capsule on phones */
+  html[data-mbv] .map-wrap .maplibregl-ctrl-bottom-left:has(.maplibregl-ctrl-attrib),
+  html[data-mbv] .map-wrap .maplibregl-ctrl-bottom-right:has(.maplibregl-ctrl-attrib) { bottom: 78px !important; }
+}
