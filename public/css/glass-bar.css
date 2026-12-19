@@ -6,13 +6,15 @@
 .gbar-wrap { display: none; }
 
 @media (max-width: 767px) {
+  /* Owner 19 Dec (round 3): a vertical glass rail on the left, centred, opening to the right. */
   html[data-mbv] .gbar-wrap {
     display: block;
     position: fixed;
-    inset-inline-end: 8px;
-    top: 84px; /* JS sets the real value from the bar + ticker height */
+    left: 8px;
+    right: auto;
+    top: 50%;
+    translate: 0 -50%;
     width: fit-content;
-    max-width: calc(100vw - 16px);
     z-index: 33;
     padding: 0;
   }
@@ -23,6 +25,7 @@
 
   html[data-mbv] .gbar {
     display: flex;
+    flex-direction: column;
     align-items: center;
     gap: 1px;
     width: fit-content;
@@ -59,42 +62,47 @@
   html[data-mbv] .gbar-item:active,
   html[data-mbv] .gbar-toggle:active { transform: scale(.9); background: color-mix(in srgb, var(--text-primary) 10%, transparent); }
   html[data-mbv] .gbar-item.on { color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 8%, transparent); }
-  html[data-mbv] .gbar-sep { width: 1px; height: 18px; flex: none; margin: 0 2px; background: var(--border); opacity: .7; }
+  html[data-mbv] .gbar-sep { width: 18px; height: 1px; flex: none; margin: 2px 0; background: var(--border); opacity: .7; }
   html[data-mbv] .gbar-toggle {
     color: var(--text-primary);
     background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   }
-  html[data-mbv] .gbar-toggle svg { transition: transform .24s cubic-bezier(.22, 1.2, .36, 1); }
-  html[data-mbv] .gbar-wrap.open .gbar-toggle svg { transform: rotate(180deg); }
+  html[data-mbv] .gbar-toggle svg { transform: rotate(-90deg); transition: transform .24s cubic-bezier(.22, 1.2, .36, 1); }
+  html[data-mbv] .gbar-wrap.open .gbar-toggle svg { transform: rotate(90deg); }
 
   /* the capsule of names */
   html[data-mbv] .gpanel {
     position: absolute;
-    top: calc(100% + 4px);
-    inset-inline: 0;
+    left: calc(100% + 8px);
+    right: auto;
+    top: 50%;
+    translate: 0 -50%;
+    width: max-content;
+    min-width: 176px;
+    max-width: calc(100vw - 72px);
     padding: 8px;
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4px;
+    grid-template-columns: 1fr;
+    gap: 2px;
     border-radius: 18px;
     background: color-mix(in srgb, var(--bg-elevated) 76%, transparent);
     border: 1px solid var(--border);
     box-shadow: 0 18px 44px rgba(0, 0, 0, .5);
     -webkit-backdrop-filter: blur(14px) saturate(150%);
     backdrop-filter: blur(14px) saturate(150%);
-    transform-origin: top center;
-    transform: translateY(-8px) scale(.96);
+    transform-origin: left center;
+    scale: .96;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: transform .18s ease-in, opacity .14s ease-in, visibility 0s linear .18s;
+    transition: scale .18s ease-in, opacity .14s ease-in, visibility 0s linear .18s;
   }
   html[data-mbv] .gbar-wrap.open .gpanel {
-    transform: none;
+    scale: 1;
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    transition: transform .24s cubic-bezier(.22, 1.2, .36, 1), opacity .16s ease-out, visibility 0s;
+    transition: scale .24s cubic-bezier(.22, 1.2, .36, 1), opacity .16s ease-out, visibility 0s;
   }
 
   html[data-mbv] .gpanel-row {
@@ -115,12 +123,12 @@
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     opacity: 0;
-    transform: translateY(-5px);
-    transition: opacity .16s ease, transform .16s ease, background .14s ease;
+    translate: -6px 0;
+    transition: opacity .16s ease, translate .16s ease, background .14s ease;
   }
   html[data-mbv] .gbar-wrap.open .gpanel-row {
     opacity: 1;
-    transform: none;
+    translate: 0 0;
     transition-delay: calc(var(--i, 0) * 10ms);
   }
   html[data-mbv] .gpanel-row:active { background: color-mix(in srgb, var(--text-primary) 10%, transparent); }
