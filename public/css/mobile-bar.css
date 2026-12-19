@@ -177,3 +177,55 @@
   html[data-mbv] .map-wrap .maplibregl-ctrl-bottom-left:has(.maplibregl-ctrl-attrib),
   html[data-mbv] .map-wrap .maplibregl-ctrl-bottom-right:has(.maplibregl-ctrl-attrib) { bottom: 78px !important; }
 }
+
+/* Owner 19 Dec 2026 (second round, "الواجهة بدها ترتيب"): one single row above the ticker.
+   - one clock only, 24-hour (the 12-hour age inside the live pill is gone)
+   - the "سطح المكتب" strip is gone from the top; that row still exists in the menu
+   - the alerts pill (list + count) sits on the same line as the "⋯" button, one alignment */
+@media (max-width: 767px) {
+  html[data-mbv] #topbar {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    grid-template-rows: none !important;
+    min-height: 0 !important;
+    height: auto !important;
+    padding: calc(env(safe-area-inset-top, 0px) + 5px) 6px 5px !important;
+  }
+  html[data-mbv] .topbar .phone-header-actions { display: contents !important; }
+  html[data-mbv] .topbar .status-age { display: none !important; }
+  html[data-mbv] .topbar .status {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 9px !important;
+    grid-template-rows: none !important;
+    order: 1;
+  }
+  html[data-mbv] .topbar .status .lbl { white-space: nowrap; }
+  html[data-mbv] .topbar .mb-clock { order: 2; height: 34px !important; }
+  html[data-mbv] .topbar .spacer { order: 3; flex: 1 1 auto; }
+  html[data-mbv] .topbar .brand { order: 0; }
+  html[data-mbv] #dmStrip { display: none !important; }
+  html[data-mbv] #listFab {
+    position: static !important;
+    inset: auto !important;
+    order: 4;
+    flex: none;
+    height: 34px !important;
+    min-height: 34px !important;
+    width: auto;
+    margin: 0 !important;
+    padding: 0 9px;
+    gap: 5px;
+    border-radius: 10px;
+    background: var(--bg-elevated, #14151c);
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+    box-shadow: none;
+    color: var(--text-primary, #fff);
+  }
+  html[data-mbv] #listFab .fab-count { min-width: 16px; height: 16px; padding: 0 3px; border-radius: 9px; font-size: 9.5px; }
+  html[data-mbv] #mbBtn { order: 5; height: 34px; min-height: 34px; }
+}
