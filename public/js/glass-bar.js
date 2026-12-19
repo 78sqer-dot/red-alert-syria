@@ -108,6 +108,24 @@ function build() {
   wrap.appendChild(panel);
   document.body.appendChild(wrap);
 
+  // Desktop-view mode: give the strip its own row under the ticker so it never floats over the details panel,
+  // and park the "عرض الهاتف" toggle at the end of that row.
+  if (document.documentElement.classList.contains('desktop-map')) {
+    const strip = document.createElement('div');
+    strip.className = 'gbar-strip';
+    strip.id = 'gbarStrip';
+    const anchor = document.querySelector('.mobile-ticker') || bar;
+    anchor.after(strip);
+    strip.appendChild(wrap);
+    let tries = 0;
+    const seatToggle = () => {
+      const dt = document.getElementById('desktopMapToggle');
+      if (dt && !strip.contains(dt)) { strip.appendChild(dt); return; }
+      if (++tries < 20) setTimeout(seatToggle, 250);
+    };
+    seatToggle();
+  }
+
   const place = () => {
     const tick = document.querySelector('.mobile-ticker') || bar;
     const bottom = tick.getBoundingClientRect().bottom;
