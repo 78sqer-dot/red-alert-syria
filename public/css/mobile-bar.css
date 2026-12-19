@@ -1,0 +1,128 @@
+/* Phone top bar: three preview variants behind a URL flag (?mbv=1|2|3) so nothing changes until one is chosen.
+   Owner request 19 Dec 2026: on phones the top bar collapses to one button whose menu holds the current
+   buttons (download, refresh, EN, desktop, alerts, channel, dark mode, tools). Desktop is untouched. */
+
+.mb-btn { display: none; }
+.mb-clock { display: none; }
+
+.mb-menu {
+  position: fixed;
+  z-index: 60;
+  top: calc(var(--header-h, 54px) + env(safe-area-inset-top, 0px) + 6px);
+  inset-inline: 8px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--bg-elevated, #14151c);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+  display: none;
+}
+.mb-menu.open { display: block; }
+
+.mb-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: 11px;
+  background: transparent;
+  border: 0;
+  color: var(--text-primary, #fff);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.mb-row:active { background: var(--bg-card-hover, rgba(255, 255, 255, 0.07)); }
+.mb-row .mb-ico { width: 22px; height: 22px; flex: none; display: inline-grid; place-content: center; color: var(--text-secondary, #9db0d3); }
+.mb-row .mb-ico svg { width: 19px; height: 19px; }
+.mb-row .mb-lbl { flex: 0 0 auto; min-width: 0; text-align: start; }
+.mb-row .mb-sp { flex: 1 1 auto; }
+.mb-row .mb-val { color: var(--text-muted, #7d8798); font-weight: 700; font-size: 12.5px; }
+.mb-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--online, #22c55e); display: inline-block; box-shadow: 0 0 0 3px color-mix(in srgb, var(--online, #22c55e) 22%, transparent); }
+.mb-sep { height: 1px; margin: 6px 10px; background: var(--border, rgba(255, 255, 255, 0.1)); }
+
+@media (max-width: 767px) {
+  /* The buttons that now live inside the menu leave the bar. */
+  html[data-mbv] .topbar .refresh-btn,
+  html[data-mbv] .topbar .lang-btn,
+  html[data-mbv] .topbar .report-btn,
+  html[data-mbv] .topbar .install-btn,
+  html[data-mbv] .topbar .m-settings,
+  html[data-mbv] .topbar .theme-btn,
+  html[data-mbv] .topbar .tg-btn { display: none !important; }
+
+  html[data-mbv] .mb-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    flex: none;
+    border-radius: 10px;
+    background: var(--bg-elevated, #14151c);
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+    color: var(--text-primary, #fff);
+  }
+  html[data-mbv] .mb-btn svg { width: 20px; height: 20px; }
+
+  html[data-mbv] .mb-clock {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--bg-elevated, #14151c) 80%, transparent);
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+    color: var(--text-secondary, #9db0d3);
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .5px;
+    flex: none;
+  }
+
+  /* ---- variant 1: dots button at the far end, logo + live + clock stay */
+  html[data-mbv="1"] .topbar { justify-content: flex-start; }
+  html[data-mbv="1"] .topbar .spacer { display: block; flex: 1 1 auto; }
+  html[data-mbv="1"] .topbar .status { flex: 0 1 auto; min-width: 0; }
+  html[data-mbv="1"] .topbar .status .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html[data-mbv="1"] #mbBtn { order: 99; }
+
+  /* ---- variant 2: one button holds everything, the bar keeps only the logo */
+  html[data-mbv="2"] .topbar .status,
+  html[data-mbv="2"] .topbar .mb-clock { display: none !important; }
+  html[data-mbv="2"] .topbar .spacer { display: block; flex: 1 1 auto; }
+
+  /* ---- variant 3: very thin bar with a small capsule (button + clock) hanging under the logo */
+  html[data-mbv="3"] { --header-h: 44px; }
+  html[data-mbv="3"] .topbar { height: calc(44px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 8px 0; }
+  html[data-mbv="3"] .topbar .brand img { height: 26px; }
+  html[data-mbv="3"] .topbar .status,
+  html[data-mbv="3"] .topbar .mb-clock { display: none !important; }
+  html[data-mbv="3"] .mb-capsule {
+    position: absolute;
+    inset-inline-start: 8px;
+    top: calc(100% - 6px);
+    z-index: 33;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 6px 3px 3px;
+    border-radius: 999px;
+    background: var(--bg-glass, rgba(20, 21, 28, 0.9));
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.14));
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  html[data-mbv="3"] .mb-capsule .mb-btn { width: 34px; height: 34px; min-width: 34px; border: 0; background: transparent; }
+  html[data-mbv="3"] .mb-capsule .mb-clock { height: 26px; border: 0; background: transparent; font-size: 12px; }
+  html[data-mbv="3"] .mb-menu { top: calc(44px + env(safe-area-inset-top, 0px) + 44px); }
+  .mb-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px 10px; color: var(--text-secondary, #9db0d3); font-size: 13px; font-weight: 700; }
+  .mb-head .mb-clock { display: inline-flex !important; height: auto; padding: 0; border: 0; background: transparent; }
+}

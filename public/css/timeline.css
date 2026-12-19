@@ -180,3 +180,13 @@
 .map .maplibregl-ctrl-bottom-right {
   bottom: 122px !important;
 }
+
+/* Phones: the owner finds the 24-hour timeline panel too crowded over the map (19 Dec 2026), so it is hidden
+   there. It is an absolutely positioned overlay, so nothing reflows into its place; the few elements that were
+   pushed up to clear it drop back to their normal bottom offsets. Desktop keeps the panel. */
+@media (max-width: 767px) {
+  .pv-tl { display: none !important; }
+  .about-pill { bottom: 14px; }
+  .site-share { bottom: 64px; }
+  .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right { bottom: 0; }
+}
