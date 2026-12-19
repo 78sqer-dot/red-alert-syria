@@ -502,7 +502,22 @@ app.use('/vendor', express.static(path.join(PUBLIC, 'vendor'), longCache));
 app.use('/fonts', express.static(path.join(PUBLIC, 'fonts'), longCache));
 app.use('/img/badge', express.static(path.join(PUBLIC, 'img', 'badge'), longCache)); // approved category badges, one PNG per type
 app.use('/shared', express.static(SHARED, { setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache') }));
-app.use(express.static(PUBLIC, { index: false, maxAge: '1h', setHeaders: (res, p) => { if (/\.(html|js|mjs|css|webmanifest)$/.test(p)) res.setHeader('Cache-Control', 'no-cache'); } }));
+app.use(express.static(PUBLIC, {
+  index: false,
+  maxAge: '1h',
+  setHeaders: (res, p) => {
+    // Versioned build assets (?v= changes on every deploy for CSS/JS) are safe to cache for a year,
+    // so a returning visitor does not re-download ~300 KB of CSS and JS. Anything without a version,
+    // and every HTML/API response, keeps its short cache.
+    const url = String((res.req && (res.req.originalUrl || res.req.url)) || '');
+    const versioned = /[?&]v=[\w.-]+/.test(url);
+    if (versioned && /\.(js|mjs|css)$/i.test(p)) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      return;
+    }
+    if (/\.(html|js|mjs|css|webmanifest)$/.test(p)) res.setHeader('Cache-Control', 'no-cache');
+  },
+}));
 
 // build id: changes on every deploy so browsers fetch fresh files and open pages reload themselves
 const BUILD = String(process.env.RENDER_GIT_COMMIT || Date.now().toString(36)).slice(0, 10);
