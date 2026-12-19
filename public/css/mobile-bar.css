@@ -265,3 +265,77 @@
   html[data-mbv] .topbar .status { margin-inline: auto !important; }
   html[data-mbv] .topbar #listFab { margin-inline-start: 0 !important; }
 }
+
+/* Phone "desktop view" (owner 19 Dec 2026): the same clean single row as the phone bar, no 24h card,
+   no red FAB, and the horizontal glass strip instead of the old desktop button row. */
+html.desktop-map #topbar {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  grid-template-rows: none !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 5px 6px !important;
+}
+html.desktop-map .topbar .phone-header-actions { display: contents !important; }
+html.desktop-map .topbar .spacer { display: none !important; }
+html.desktop-map .topbar .brand { order: 0; }
+html.desktop-map .topbar .status {
+  order: 1;
+  margin-inline: auto !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  width: auto !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 10px !important;
+  grid-template-rows: none !important;
+  border-radius: 999px;
+}
+html.desktop-map .topbar .status-age { display: none !important; }
+html.desktop-map .topbar .status .lbl { order: 2; }
+html.desktop-map .topbar .status .dot { order: 1; }
+html.desktop-map .topbar .status .mb-clock {
+  order: 3;
+  display: inline-flex !important;
+  align-items: center;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0;
+  padding-inline-start: 8px;
+  margin: 0;
+  border: 0;
+  border-inline-start: 1px solid var(--border, rgba(255, 255, 255, .16));
+  background: transparent !important;
+  color: var(--text-primary, #fff);
+  font-size: 12px;
+  line-height: 1;
+}
+html.desktop-map .topbar #listFab {
+  position: static !important;
+  inset: auto !important;
+  order: 4;
+  flex: none;
+  height: 34px !important;
+  min-height: 34px !important;
+  width: auto;
+  margin: 0 !important;
+  padding: 0 9px;
+  gap: 5px;
+  border-radius: 10px;
+}
+html.desktop-map .topbar #btnContact { order: 5; flex: none; height: 34px !important; min-height: 34px !important; width: auto; padding: 0 10px; }
+html.desktop-map .topbar #btnLang,
+html.desktop-map .topbar #btnRefresh,
+html.desktop-map .topbar #btnInstallApp,
+html.desktop-map .topbar #btnSettings,
+html.desktop-map .topbar #btnSettingsM,
+html.desktop-map .topbar .theme-btn,
+html.desktop-map .topbar .tg-btn,
+html.desktop-map .topbar .report-btn,
+html.desktop-map .topbar .ticker,
+html.desktop-map .topbar #mbBtn,
+html.desktop-map #dmStrip,
+html.desktop-map #mapControlsToggle,
+html.desktop-map .pv-tl { display: none !important; }
