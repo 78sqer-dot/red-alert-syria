@@ -37,6 +37,7 @@ function start(variant) {
   };
   tick(); setInterval(tick, 20_000);
 
+
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'mb-btn';
@@ -68,7 +69,8 @@ function start(variant) {
   const brand = bar.querySelector('.brand');
   if (variant === '1') {
     // dots at the far end; logo + live + clock stay in the bar
-    bar.insertBefore(clock, bar.querySelector('.spacer'));
+    // Owner 19 Dec 2026: the clock and the live state share one small capsule instead of two boxes.
+    if (status) status.appendChild(clock); else bar.insertBefore(clock, bar.querySelector('.spacer'));
     bar.appendChild(btn);
   } else if (variant === '2') {
     // one button holds everything, including live + clock

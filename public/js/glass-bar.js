@@ -108,6 +108,14 @@ function build() {
   wrap.appendChild(panel);
   document.body.appendChild(wrap);
 
+  const place = () => {
+    const tick = document.querySelector('.mobile-ticker') || bar;
+    const bottom = tick.getBoundingClientRect().bottom;
+    if (bottom > 0) wrap.style.top = Math.round(bottom + 6) + 'px';
+  };
+  place();
+  window.addEventListener('resize', place, { passive: true });
+  window.addEventListener('orientationchange', () => setTimeout(place, 250));
 
   const close = () => {
     wrap.classList.remove('open');

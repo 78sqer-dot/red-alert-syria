@@ -206,6 +206,7 @@
   }
   html[data-mbv] .topbar .status .lbl { white-space: nowrap; }
   html[data-mbv] .topbar .mb-clock { order: 2; height: 34px !important; }
+  html[data-mbv] .topbar .status .mb-clock { height: auto !important; }
   html[data-mbv] .topbar .spacer { order: 3; flex: 1 1 auto; }
   html[data-mbv] .topbar .brand { order: 0; }
   html[data-mbv] #dmStrip { display: none !important; }
@@ -228,4 +229,39 @@
   }
   html[data-mbv] #listFab .fab-count { min-width: 16px; height: 16px; padding: 0 3px; border-radius: 9px; font-size: 9.5px; }
   html[data-mbv] #mbBtn { order: 5; height: 34px; min-height: 34px; }
+}
+
+/* Owner 19 Dec 2026: one compact capsule holds the clock and the live state, so the top row stays balanced. */
+@media (max-width: 767px) {
+  html[data-mbv] .topbar .status {
+    width: auto !important;
+    flex: 0 0 auto !important;
+    gap: 7px;
+    height: 34px !important;
+    padding: 0 10px !important;
+    border-radius: 999px;
+  }
+  html[data-mbv] .topbar .status .mb-clock {
+    order: 3;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0;
+    padding-inline-start: 8px;
+    margin: 0;
+    border: 0;
+    border-inline-start: 1px solid var(--border, rgba(255, 255, 255, .16));
+    background: transparent !important;
+    color: var(--text-primary, #fff);
+    font-size: 12px;
+    line-height: 1;
+  }
+  html[data-mbv] .topbar .status .lbl { order: 2; }
+  html[data-mbv] .topbar .status .dot { order: 1; }
+}
+
+/* Owner 19 Dec 2026: the top row reads logo · live capsule · alerts, evenly spaced. */
+@media (max-width: 767px) {
+  html[data-mbv] .topbar .spacer { display: none !important; }
+  html[data-mbv] .topbar .status { margin-inline: auto !important; }
+  html[data-mbv] .topbar #listFab { margin-inline-start: 0 !important; }
 }
