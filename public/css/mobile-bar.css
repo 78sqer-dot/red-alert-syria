@@ -339,3 +339,13 @@ html.desktop-map .topbar #mbBtn,
 html.desktop-map #dmStrip,
 html.desktop-map #mapControlsToggle,
 html.desktop-map .pv-tl { display: none !important; }
+
+/* Owner 19 Dec 2026: the logo and the alerts pill take the same width, so the live capsule sits dead centre. */
+@media (max-width: 767px) {
+  html[data-mbv] .topbar .brand,
+  html[data-mbv] .topbar #listFab { min-width: 92px; justify-content: center; }
+}
+html.desktop-map .topbar .brand,
+html.desktop-map .topbar #listFab { min-width: 92px; justify-content: center; }
+html.desktop-map .map-wrap .maplibregl-ctrl-bottom-left:has(.maplibregl-ctrl-attrib),
+html.desktop-map .map-wrap .maplibregl-ctrl-bottom-right:has(.maplibregl-ctrl-attrib) { bottom: 78px !important; }
