@@ -42,5 +42,7 @@ export function crossingPin(text, crossings = CROSSINGS) {
 export function crossingLocation(text, locs = []) {
   if (locs.some((l) => l.scope === 'place' || l.scope === 'district')) return null;
   const pin = crossingPin(text);
-  return pin ? locationFrom({ lat: pin.latitude, lon: pin.longitude, label: pin.name_ar }) : null;
+  if (!pin) return null;
+  const loc = locationFrom({ lat: pin.latitude, lon: pin.longitude, label: pin.name_ar });
+  return loc ? { ...loc, name_en: pin.name_en } : null;
 }
