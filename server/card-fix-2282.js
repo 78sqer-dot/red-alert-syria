@@ -10,7 +10,7 @@ import { InputFile, InputMediaBuilder, InlineKeyboard } from 'grammy';
 
 const MARKER = 'card-fix-2282';
 const POST_ID = 2282;
-const DAY = Date.parse('2026-12-20T20:30:00Z'); // 23:30 Damascus, just after the 23:00 publish
+const DAY = Date.parse('2026-12-20T20:01:00Z'); // 23:01 Damascus, the minute the card went out
 
 export async function fixCard2282Once(api, { now = Date.now() } = {}) {
   const maint = (store.state.maint ||= {});
@@ -19,7 +19,7 @@ export async function fixCard2282Once(api, { now = Date.now() } = {}) {
   const st = collectStats('today', DAY);
   const govSum = st.byGov.reduce((a, g) => a + g.n, 0) + (st.unassignedGov || 0);
   const typeSum = Object.values(st.byType).reduce((a, n) => a + n, 0);
-  const diag = { at: now, total: st.total, govSum, typeSum, unassigned: st.unassignedGov || 0, govRows: st.byGov.length };
+  const diag = { at: now, from: st.from, to: st.to, total: st.total, govSum, typeSum, unassigned: st.unassignedGov || 0, govRows: st.byGov.length };
   maint[MARKER + '-last'] = diag; // diagnostics only; never blocks a retry
   // Only touch the card when the re-render really is the 29-alert day with one alert outside Syria.
   if (st.total !== 29 || govSum !== 29 || typeSum !== 29 || st.unassignedGov !== 1) {
