@@ -115,6 +115,11 @@ export function collectStats(kind = '24h', now = Date.now()) {
   }
   const activeIds = new Set(store.activeAlerts().map((a) => a.id));
   const active = list.filter((e) => activeIds.has(e.id)).length;
+  // An entry can carry a governorate code with no name at all (a quake whose epicentre is outside Syria):
+  // it must not show up as a blank governorate row, so it counts as "outside Syria" instead.
+  const byGovAll = [...[...gov.values()].reduce((m, g) => { const k = g.ar || g.en; const cur = m.get(k) || { ...g, n: 0 }; cur.n += g.n; m.set(k, cur); return m; }, new Map()).values()].sort((a, b) => b.n - a.n);
+  const namelessGov = byGovAll.filter((g) => !g.ar && !g.en).reduce((a, g) => a + g.n, 0);
+  const byGov = byGovAll.filter((g) => g.ar || g.en);
   const argmax = (arr) => arr.reduce((bi, v, i) => (v > arr[bi] ? i : bi), 0);
   const bd = argmax(buckets); const bh = argmax(hours);
   const topType = Object.entries(byType).sort((a, b) => b[1] - a[1])[0];
@@ -122,9 +127,9 @@ export function collectStats(kind = '24h', now = Date.now()) {
     kind: week ? 'week' : kind, from, to: now,
     hours, busiestDay: buckets[bd] ? { label: labels[bd], n: buckets[bd] } : null, busiestHour: hours[bh] ? { h: bh, n: hours[bh] } : null,
     topType: topType && topType[1] ? { key: topType[0], n: topType[1] } : null, total: list.length, prev, active, ended: list.length - active,
-    activeNow: activeIds.size, byType, unassignedGov,
+    activeNow: activeIds.size, byType, unassignedGov: unassignedGov + namelessGov,
     // One row per governorate: an entry keyed by code and one keyed by its Arabic name are the same governorate.
-    byGov: [...[...gov.values()].reduce((m, g) => { const k = g.ar || g.en; const cur = m.get(k) || { ...g, n: 0 }; cur.n += g.n; m.set(k, cur); return m; }, new Map()).values()].sort((a, b) => b.n - a.n),
+    byGov,
     buckets, labels, reports: list.filter((e) => e.src === 'report').length,
   };
 }
