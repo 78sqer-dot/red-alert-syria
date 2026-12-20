@@ -20,8 +20,9 @@ export async function fixCard2282Once(api, { now = Date.now() } = {}) {
   const govSum = st.byGov.reduce((a, g) => a + g.n, 0) + (st.unassignedGov || 0);
   const typeSum = Object.values(st.byType).reduce((a, n) => a + n, 0);
   const diag = { at: now, total: st.total, govSum, typeSum, unassigned: st.unassignedGov || 0, govRows: st.byGov.length };
+  maint[MARKER + '-last'] = diag; // diagnostics only; never blocks a retry
   // Only touch the card when the re-render really is the 29-alert day with one alert outside Syria.
-  if (st.total !== 29 || govSum !== 29 || typeSum !== 29 || !(st.unassignedGov > 0) || st.byGov.length !== 9) {
+  if (st.total !== 29 || govSum !== 29 || typeSum !== 29 || st.unassignedGov !== 1) {
     return { state: 'not-this-card', ...diag };
   }
   const png = renderStatsPng(st, 'ar');
