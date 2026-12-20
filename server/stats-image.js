@@ -341,6 +341,18 @@ export function statsSvg(st, lang = 'ar') {
       out.push(`<rect x="${rtl ? govX + 30 + bw - fw : govX + 30}" y="${by}" width="${fw}" height="9" rx="4.5" fill="url(#gov)"/>`);
       gy += gH;
     });
+    // Owner 20 Dec 2026: an alert with no Syrian governorate (a quake hundreds of km away) gets its own
+    // final row, so the governorate column still adds up to the total without an empty or "unknown" label.
+    if (st.unassignedGov > 0) {
+      const tx = rtl ? govX + colW - 30 : govX + 30;
+      const nm = lang === 'en' ? 'Outside Syria' : 'خارج سوريا';
+      out.push(text(tx, gy, '•', { size: 20, weight: 700, fill: '#6b7280', anchor: A }));
+      out.push(text(rtl ? tx - 34 : tx + 34, gy, nm, { size: 22, weight: 600, fill: '#e5e7eb', anchor: A }));
+      out.push(text(rtl ? govX + 30 : govX + colW - 30, gy, nf(st.unassignedGov), { size: 24, weight: 700, fill: '#ffffff', anchor: rtl ? 'start' : 'end', family: 'Noto Sans' }));
+      const bw2 = colW - 60; const fw2 = Math.max(10, (bw2 * st.unassignedGov) / maxG); const by2 = gy + 14;
+      out.push(`<rect x="${govX + 30}" y="${by2}" width="${bw2}" height="9" rx="4.5" fill="#1f2937"/>`);
+      out.push(`<rect x="${rtl ? govX + 30 + bw2 - fw2 : govX + 30}" y="${by2}" width="${fw2}" height="9" rx="4.5" fill="url(#gov)"/>`);
+    }
   }
 
   // The owner does not want a "no governorate recorded" line on a public card (relayed 16 Dec): an alert without a

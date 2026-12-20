@@ -2239,7 +2239,7 @@ export function dailyCaption(st) {
   }
   const list = [...merged.entries()].sort((a, b) => b[1] - a[1]);
   const build = (rows) => `🗓 <b>الملخص اليومي — ${AR_DAYS[p.wd]} ${p.d} ${AR_MONTHS[p.m - 1]} ${p.y}</b>\n\n`
-    + `📊 إجمالي التنبيهات ${win}: <b>${st.total}</b>\n`
+    + `📊 <b>${st.total}</b> تنبيه على الخريطة ${win}\n`
     + (rows.length ? `🔺 التفصيل: ${rows.map(([k, n]) => `${label(k)} ${n}`).join(' · ')}\n` : '')
     + (top ? `📍 أكثر المحافظات: <b>${esc(top.ar)}</b> (${top.n})\n` : '')
     + `\n🗺 الخريطة الحية: ${(config.publicUrl || DEFAULT_PUBLIC_URL).replace(/\/$/, '')}/ar/`;
