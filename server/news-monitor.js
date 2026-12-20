@@ -30,6 +30,7 @@ import { DEFAULT_SOURCES, fetchChannel, cleanPostText,
 import { onRoadNewsPost, roadMonitorDebug, roadMonitorActivationTime, parseRoadText } from './road-monitor.js';
 import { onNewsPost as onPowerPost, takeMisroutedWeatherPower } from './services.js';
 import { onBorderNews } from './borders.js';
+import { crossingLocation } from './crossing-location.js';
 import { FUEL_NEWS_RE } from './fuel.js';
 import { fuelRecheckSoon } from './prices.js';
 const FUEL_HOOK = { at: 0 };
@@ -2086,6 +2087,8 @@ function buildLocations(r, it) {
   }
   const list = fine.length ? fine : out.slice(0, 1);
   const locs = list.slice(0, 4);
+  // A named border crossing pins the item at the crossing itself.
+  const cross = crossingLocation(it.text, locs); if (cross) return [cross];
   // The named-place degradation only matters when nothing more specific
   // than the governorate survived.
   if (unresolvedPlaceName && !locs.some((l) => l.scope === 'place' || l.scope === 'district')) locs.unresolvedPlaceName = unresolvedPlaceName;
