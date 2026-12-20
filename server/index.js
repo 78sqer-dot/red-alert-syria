@@ -16,7 +16,6 @@ import {removeDuplicate2050Once} from './remove-duplicate-2050.js';
 import {InputFile,InputMediaBuilder} from 'grammy';
 import {repairImage1660Once} from './bot.js';
 import {wireMaintenanceUpdates} from './maintenance-update.js';
-import { fixCard2282Once } from './card-fix-2282.js';
 import {runContext1660Correction} from './context-1660-correction.js';
 import { createFajrReminder } from './fajr-reminder.js';
 import { FAJR_REMINDER_TEXT } from './fajr-reminder-text.js';
@@ -226,7 +225,7 @@ const bandwidthView = () => {
     };
   } catch { return null; }
 };
-app.get('/api/health', (req, res) => res.json({ ok: true, stats: (() => { try { const s = collectStats('today'); return { total: s.total, prev: s.prev }; } catch { return null; } })(), uptime: Math.round(process.uptime()), img: imageEncodeView(), active: store.activeAlerts().length, clients: clients.size, fixes1208: store.state.maint?.['fix-results-1208']?.r || null, botClean1208: store.state.maint?.['bot-clean-1208'] || null, uiWipe1219: store.state.maint?.['ui-wipe-1219'] || null, cardFix2282: store.state.maint?.['card-fix-2282-last'] || null, armyPlace2000: store.state.maint?.['army-channel-place-2000'] || store.state.maint?.['army-channel-place-2000-diag'] || null, sched: scheduleView(), bw: bandwidthView(), metrics: store.state.maint?.metrics || null, feeds: (() => { try { const d = pricesDebug(); return { spErr: d.spErr || null, sypErr: d.sypErr || null, offErr: d.offErr || null, sanaErr: d.sanaErr || null }; } catch { return null; } })() }));
+app.get('/api/health', (req, res) => res.json({ ok: true, stats: (() => { try { const s = collectStats('today'); return { total: s.total, prev: s.prev }; } catch { return null; } })(), uptime: Math.round(process.uptime()), img: imageEncodeView(), active: store.activeAlerts().length, clients: clients.size, fixes1208: store.state.maint?.['fix-results-1208']?.r || null, botClean1208: store.state.maint?.['bot-clean-1208'] || null, uiWipe1219: store.state.maint?.['ui-wipe-1219'] || null, armyPlace2000: store.state.maint?.['army-channel-place-2000'] || store.state.maint?.['army-channel-place-2000-diag'] || null, sched: scheduleView(), bw: bandwidthView(), metrics: store.state.maint?.metrics || null, feeds: (() => { try { const d = pricesDebug(); return { spErr: d.spErr || null, sypErr: d.sypErr || null, offErr: d.offErr || null, sanaErr: d.sanaErr || null }; } catch { return null; } })() }));
 
 app.get('/api/alerts', apiLimiter, (req, res) => {
   const includeInactive = req.query.include === 'inactive' || req.query.all === '1';
@@ -826,9 +825,6 @@ async function start() {
     let uiWipe1219Attempts=0;
     const runUiWipe1219=async()=>{ if(store._backupWritesPaused){ if(++uiWipe1219Attempts<20) setTimeout(runUiWipe1219,5000).unref(); return; } try{ console.log('[ui-wipe-1219]',JSON.stringify(await wipeOwnerBotHistoryOnce({admin:bots.admin,report:bots.report,owners:config.ownerIds}))); }catch(e){ console.error('[ui-wipe-1219]',e?.message||e); } };
     setTimeout(runUiWipe1219, 60000).unref();
-    let cardFix2282Attempts = 0;
-    const runCardFix2282 = async () => { if (store._backupWritesPaused) { if (++cardFix2282Attempts < 20) setTimeout(runCardFix2282, 5000).unref(); return; } try { console.log('[card-fix-2282]', JSON.stringify(await fixCard2282Once(bots.admin.api))); } catch (e) { console.error('[card-fix-2282]', e?.message || e); } };
-    setTimeout(runCardFix2282, 20000).unref();
     const runQuoteStrip1201 = async () => {
       if (store._backupWritesPaused) { setTimeout(runQuoteStrip1201, 10000).unref(); return; }
       try { const r=await stripQuoteBlock1201Once(bots.admin.api); console.log('[quote-strip-1201]',JSON.stringify(r)); if(r.failed&&++quoteStrip1201Attempts<3) setTimeout(runQuoteStrip1201,120000).unref(); }

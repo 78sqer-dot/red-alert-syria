@@ -37,7 +37,7 @@ export { runtimeHooks };
 import { store, publicAlert, sanitizeAlertMedia, sanitizeAlertMediaItems, mergeAlertMediaItems, ALERT_MEDIA_MAX_BYTES } from './store.js';
 import { ALERT_TYPES, ALERT_GROUPS, TYPE_KEYS, POLITICAL_CATEGORIES, typeOf, alertEmoji, alertButtonLabel, droneAuto, BORDER_REGIONS, BORDER_MARKERS, FLIGHT_DIRECTIONS, FLIGHT_AIRCRAFT, CIVIL_EMOJIS, eventVisual } from '../shared/types.js';
 import { T, TITLES, fmtDur } from './bot-texts.js';
-import { collectStats, renderStatsPng, damascusParts } from './stats-image.js';
+import { collectStats, renderStatsPng, damascusParts, govColumnTotal } from './stats-image.js';
 import { renderAlertPng, renderAlertJpeg, pngToJpeg } from './alert-image.js';
 import { registerContactTools } from './contact-tools.js';
 import { registerSupportTools } from './support-tools.js';
@@ -2300,9 +2300,10 @@ export function startDailySummary(api0) {
       const typeSum = Object.values(st.byType).reduce((a, n) => a + n, 0);
       const govSum = st.byGov.reduce((a, g) => a + g.n, 0) + (st.unassignedGov || 0);
       const heldAlerts = store.state.alerts.filter((a) => { const t = Date.parse(a.timestamp); return t >= st.from && t <= st.to; }).length;
-      if (typeSum !== st.total || govSum !== st.total || heldAlerts > st.total) {
-        console.error(`[daily] ${p.date}: numbers do not add up, nothing posted`, JSON.stringify({ total: st.total, typeSum, govSum, heldAlerts }));
-        for (const id of config.ownerIds) { try { await apiNow().sendMessage(id, `⚠️ ملخص اليوم ما اننشر — الأرقام ما تطابقت:\nالإجمالي ${st.total} · التفصيل ${typeSum} · المحافظات ${govSum} · التنبيهات المسجّلة ${heldAlerts}`); } catch {} }
+      const colSum = govColumnTotal(st);
+      if (typeSum !== st.total || govSum !== st.total || colSum !== st.total || heldAlerts > st.total) {
+        console.error(`[daily] ${p.date}: numbers do not add up, nothing posted`, JSON.stringify({ total: st.total, typeSum, govSum, colSum, heldAlerts }));
+        for (const id of config.ownerIds) { try { await apiNow().sendMessage(id, `⚠️ ملخص اليوم ما اننشر — الأرقام ما تطابقت:\nالإجمالي ${st.total} · التفصيل ${typeSum} · المحافظات ${govSum} · عمود الكرت ${colSum} · التنبيهات المسجّلة ${heldAlerts}`); } catch {} }
         return;
       }
       const kb = new InlineKeyboard();

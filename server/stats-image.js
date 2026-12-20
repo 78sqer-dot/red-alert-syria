@@ -162,6 +162,15 @@ function glyph(key, cx, cy, r, bg) {
 }
 const card = (x, y, w, h, r = 22, fill = '#111827', stroke = '#1f2937') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
 
+// What the governorate column actually adds up to on the card: the rows it shows plus the last
+// «محافظات أخرى» row. The daily summary refuses to publish unless this equals the caption total.
+export function govColumnTotal(st) {
+  const moreGov = st.byGov.length + (st.unassignedGov > 0 ? 1 : 0) > 10;
+  const shown = moreGov ? st.byGov.slice(0, 9) : st.byGov;
+  const tail = moreGov ? st.byGov.slice(9).reduce((a, g) => a + g.n, 0) + (st.unassignedGov || 0) : (st.unassignedGov || 0);
+  return shown.reduce((a, g) => a + g.n, 0) + tail;
+}
+
 export function statsSvg(st, lang = 'ar') {
   const t = T[lang] || T.ar;
   const rtl = lang !== 'en';
@@ -329,7 +338,11 @@ export function statsSvg(st, lang = 'ar') {
     ry += rowH;
   }
   // governorates
-  const govs = st.byGov.slice(0, st.unassignedGov ? 9 : 10);
+  // Owner 20 Dec 2026: the column holds ten rows, so when a day has more governorates than that, show the
+  // nine strongest and fold everything else into one last «محافظات أخرى» row — the column then always adds
+  // up to the total in the caption. With ten or fewer governorates the list is unchanged.
+  const moreGov = st.byGov.length + (st.unassignedGov > 0 ? 1 : 0) > 10;
+  const govs = moreGov ? st.byGov.slice(0, 9) : st.byGov;
   if (!govs.length) {
     out.push(text(govX + colW / 2, y + colH / 2, t.none, { size: 24, weight: 500, fill: '#6b7280', anchor: 'middle' }));
   } else {
@@ -348,7 +361,17 @@ export function statsSvg(st, lang = 'ar') {
     });
     // Owner 20 Dec 2026: an alert with no Syrian governorate (a quake hundreds of km away) gets its own
     // final row, so the governorate column still adds up to the total without an empty or "unknown" label.
-    if (st.unassignedGov > 0) {
+    if (moreGov) {
+      const restN = st.byGov.slice(9).reduce((a, g) => a + g.n, 0) + (st.unassignedGov || 0);
+      const tx = rtl ? govX + colW - 30 : govX + 30;
+      const nm = lang === 'en' ? 'Other governorates' : 'محافظات أخرى';
+      out.push(text(tx, gy, '•', { size: 20, weight: 700, fill: '#6b7280', anchor: A }));
+      out.push(text(rtl ? tx - 34 : tx + 34, gy, nm, { size: 22, weight: 600, fill: '#e5e7eb', anchor: A }));
+      out.push(text(rtl ? govX + 30 : govX + colW - 30, gy, nf(restN), { size: 24, weight: 700, fill: '#ffffff', anchor: rtl ? 'start' : 'end', family: 'Noto Sans' }));
+      const bw3 = colW - 60; const fw3 = Math.max(10, (bw3 * restN) / maxG); const by3 = gy + 14;
+      out.push(`<rect x="${govX + 30}" y="${by3}" width="${bw3}" height="9" rx="4.5" fill="#1f2937"/>`);
+      out.push(`<rect x="${rtl ? govX + 30 + bw3 - fw3 : govX + 30}" y="${by3}" width="${fw3}" height="9" rx="4.5" fill="url(#gov)"/>`);
+    } else if (st.unassignedGov > 0) {
       const tx = rtl ? govX + colW - 30 : govX + 30;
       const nm = lang === 'en' ? 'Outside Syria' : 'خارج سوريا';
       out.push(text(tx, gy, '•', { size: 20, weight: 700, fill: '#6b7280', anchor: A }));
