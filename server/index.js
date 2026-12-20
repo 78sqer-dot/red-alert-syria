@@ -6,6 +6,7 @@ import {correct1684Source} from './correct-1684-source.js';
 import {removeDuplicate1683} from './remove-duplicate-1683.js';
 import {removeMisclassified1824} from './remove-misclassified-1824.js';
 import {fixGov2115And2118} from './fix-gov-2115-2118.js';
+import {fix2270CrossingLocation} from './fix-2270-crossing-location.js';
 import {removeWrongplace1830} from './remove-wrongplace-1830.js';
 import {removeStatement1841} from './remove-statement-1841.js';
 import {removeMistakenWorkshopJob} from './remove-mistaken-workshop-job.js';
@@ -795,6 +796,8 @@ async function start() {
       catch (error) { console.error('[private-review-recovery] inspection required', error?.message || error); }
     };
     setTimeout(runPrivateReviewRecovery, 45000).unref();
+    const runCrossingFix2270 = async () => { try { const r = await fix2270CrossingLocation({ store, backupEnabled: config.telegramBackup }); console.log('[crossing-location-2270]', JSON.stringify(r)); if (r && r.skipped) setTimeout(runCrossingFix2270, 5000).unref(); } catch (e) { console.warn('[crossing-location-2270]', e && e.message); } };
+    setTimeout(runCrossingFix2270, 50000).unref();
     setTimeout(()=>{try{
       const now=Date.now(),by=(a,f)=>a.reduce((m,x)=>{const k=f(x);m[k]=(m[k]||0)+1;return m;},{});
       const reps=store.reportsList(),dr=Object.values(store.state.news?.drafts||{}).filter(d=>d&&!d.test&&d.status==='pending');
