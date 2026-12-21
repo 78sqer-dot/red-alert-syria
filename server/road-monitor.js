@@ -27,7 +27,8 @@ const NEGATED = /(?:ليس|ليست|لم يعد|لم تعد|غير|لا يزال
 const FUTURE = /(?:سيتم|سوف يتم|سيجري|يعتزم|تعتزم|يبدأ غدا|اعتبارا من غد|ابتداء من غد|will be closed|scheduled closure)/;
 const NO_BUSY = /(?:لا\s+(?:يوجد|وجود|توجد|تسجل|تشهد)\s+(?:اي\s+)?(?:ازدحام(?:\s+مروري)?|زحمه(?:\s+(?:سير|مرور))?)|انتهاء\s+(?:ال)?ازدحام|انحسار\s+(?:ال)?ازدحام|انسيابيه\s+(?:حركه\s+)?(?:السير|المرور)|حركه\s+(?:السير|المرور)\s+(?:طبيعيه|انسيابيه))/;
 const BUSY_FUTURE = /(?:متوقع|من المتوقع|يتوقع|توقعات|سيشهد|قد يشهد|anticipated|expected|forecast)/;
-const TERMINAL = new Set(['published', 'ignored', 'duplicate', 'pending-report', 'published-existing']);
+const TERMINAL = new Set(['published', 'ignored', 'duplicate', 'pending-report', 'published-existing', 'expired']);
+const REVIEW_CARD_TTL_MS = 24 * HOUR; // owner order 2026-12-21 («بوت تنظيف»): an unanswered road card leaves the owner chat after a day
 
 function watch() {
   const svc = (store.state.svc ||= {});
@@ -210,13 +211,38 @@ async function sendReview(ev) {
 }
 async function closeReview(ev, keep = null) {
   const api = adminApi();
+  const remaining = [];
   for (const [chat, mid] of ev.cards || []) {
-    if (keep && keep[0] === chat && keep[1] === mid) continue;
-    setKeep('admin', chat, mid, false);
-    if (!api) continue;
-    try { await api.deleteMessage(chat, mid); } catch { try { await api.editMessageText(chat, mid, '✔️', {}); } catch { /* stale card */ } }
+    if (keep && keep[0] === chat && keep[1] === mid) { remaining.push([chat, mid]); continue; }
+    if (!api) { remaining.push([chat, mid]); continue; }
+    try { await api.deleteMessage(chat, mid); setKeep('admin', chat, mid, false); }
+    catch (e) {
+      // Already gone counts as closed; any other failure keeps the id so the sweep retries
+      // instead of orphaning the card in the owner chat forever.
+      if (/message to delete not found|message_id_invalid/i.test(String(e?.description || e?.message || ''))) setKeep('admin', chat, mid, false);
+      else remaining.push([chat, mid]);
+    }
   }
-  ev.cards = keep ? (ev.cards || []).filter(([c, m]) => c === keep[0] && m === keep[1]) : [];
+  ev.cards = remaining;
+  return remaining.length === 0;
+}
+
+/** Owner-chat hygiene («بوت تنظيف», 2026-12-21): pending road cards older than a day expire
+ *  and are deleted; settled events retry any leftover card deletion until it lands. */
+export async function sweepRoadReviewCards(now = Date.now()) {
+  const w = watch();
+  let expired = 0, closed = 0;
+  for (const ev of w.events) {
+    if (!TERMINAL.has(ev.state) && now - Number(ev.created || ev.ts || 0) > REVIEW_CARD_TTL_MS) {
+      ev.state = 'expired'; ev.expiredAt = now; expired++;
+      if (await closeReview(ev)) closed++;
+    } else if (TERMINAL.has(ev.state) && (ev.cards || []).length
+      && (ev.state !== 'published' || now - Number(ev.publishedAt || ev.created || 0) > REVIEW_CARD_TTL_MS)) {
+      if (await closeReview(ev)) closed++;
+    }
+  }
+  if (expired || closed) save();
+  return { expired, closed };
 }
 function noticeText(ev, mode) {
   const label = ev.road === 'closed' ? '⛔ طريق مسكّر' : ev.road === 'danger' ? '⚠️ طريق غير سالك/خطر' : ev.road === 'busy' ? '🚗 زحمة سير' : ev.road === 'open' ? '🟢 طريق مفتوح' : '🛣 حالة طريق تحتاج تحقق';
@@ -304,7 +330,9 @@ export async function onRoadNewsPost(it, { now = Date.now() } = {}) {
     ev = next;
     addSource(ev, src, it.text);
     watch().events.unshift(ev);
+    const dropped = watch().events.slice(300);
     watch().events = watch().events.slice(0, 300);
+    for (const old of dropped) if ((old.cards || []).length) await closeReview(old);
   }
   const dupe = duplicateReason(ev, now);
   if (dupe === 'conflicting-road') {
@@ -388,6 +416,7 @@ export function registerRoadMonitorTools(bot, h) {
   });
   if (!R.retryTimer) {
     R.retryTimer = setInterval(async () => {
+      await sweepRoadReviewCards().catch((e) => console.warn('[roads] card sweep', e.message));
       const w = watch();
       for (const ev of w.events) {
         if (ev.state === 'published' && !ev.noticeSent && ev.auto) await notifyOwner(ev);
@@ -413,3 +442,4 @@ export function mergeRoadWatchFromBackup(o) {
   w.events = w.events.slice(0, 300);
   w.ignoredReports = w.ignoredReports.slice(0, 200);
 }
+export const _test = { setAdminApi: (api) => { R.H = { apis: () => ({ admin: api }) }; } };

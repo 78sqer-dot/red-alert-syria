@@ -385,7 +385,14 @@ class Store extends EventEmitter {
       if (typeof this.backup.snapshot === 'function') {
         try {
           const rot = await this.backup.snapshot(json, this.state.maint?.['bk-rot'], { hasData: this.state.alerts.length > 0 || (this.state.archive || []).length > 0 });
-          if (rot) { (this.state.maint ||= {})['bk-rot'] = rot; this.persist({ backupSoon: false }); }
+          if (rot) {
+            (this.state.maint ||= {})['bk-rot'] = rot; this.persist({ backupSoon: false });
+            // Make bk-rot durable in the pinned backup at once: it used to live only in the local
+            // file until the next flush, so a restart in between restored the old ids and the newest
+            // rotating copy was lost from the list and could never be pruned (owner chat filled up).
+            try { await this.backup.save(JSON.stringify(this.state), { force: true }); }
+            catch (e) { this._backupPending = true; console.error('[store] bk-rot durable save failed', e.description || e.message); }
+          }
         } catch (e) { console.error('[store] rotating backup copy failed', e.description || e.message); }
       }
       return true;

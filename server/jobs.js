@@ -663,6 +663,36 @@ export async function publishSourceJob(job, j = jobsState(), now = Date.now()) {
   saveJobs();
   return true;
 }
+const JOB_CARD_TTL_MS = { source: 7 * 86400_000, employer: 30 * 86400_000 };
+/** Owner-chat hygiene («بوت تنظيف», 2026-12-21): a pending job card nobody decided on expires
+ *  (source-monitored after a week, employer submissions after a month, or once its application
+ *  deadline has passed) and its card is deleted; settled jobs retry leftover card deletions. */
+export async function expireStaleJobCards(j = jobsState(), now = Date.now()) {
+  let expired = 0;
+  const dropCards = async (job) => {
+    const left = [];
+    for (const [chat, mid] of job.cards || []) if (!await deletePrivatePublicationCard(adminApi?.(), chat, mid)) left.push([chat, mid]);
+    job.cards = left;
+    j.cleanupCards ||= [];
+    for (const card of left) if (!j.cleanupCards.some(([chat, mid]) => chat === card[0] && mid === card[1])) j.cleanupCards.push(card);
+  };
+  for (const job of Object.values(j.pending)) {
+    const ttl = JOB_CARD_TTL_MS[job.kind] ?? JOB_CARD_TTL_MS.source;
+    const deadline = effectiveJobDeadline(job);
+    if (now - Number(job.createdAt || 0) <= ttl && !(deadline && isApplicationDeadlineExpired(deadline, now))) continue;
+    const result = decideJob(job.id, 'ignore', j, 0, now);
+    if (!result.ok) continue;
+    job.expiredReview = true;
+    await dropCards(job);
+    expired++;
+  }
+  for (const job of Object.values(j.published)) {
+    if ((job.cards || []).length && now - Number(job.decidedAt || 0) > 86400_000) await dropCards(job);
+  }
+  if (expired) saveJobs();
+  return { expired };
+}
+
 export async function recoverSourceJobs(j = jobsState(), now = Date.now()) {
   const cleanup = [];
   for (const [chat, mid] of j.cleanupCards || []) if (!await deletePrivatePublicationCard(adminApi?.(), chat, mid)) cleanup.push([chat, mid]);
@@ -1187,6 +1217,7 @@ export function startJobsMonitor({ everyMs = POLL_MS } = {}) {
       const result = await pollJobsOnce({ j, notify: async (job) => { saveJobs(); await publishSourceJob(job, j); } });
       if (result.baseline || result.newJobs || result.error || result.incomplete) saveJobs({ backupSoon: !!(result.baseline || result.newJobs), broadcast: result.newJobs > 0 });
       else if (result.checkedPosts) saveJobs({ backupSoon: false });
+      await expireStaleJobCards(j);
       await recoverSourceJobs(j);
       await notifyPending(j);
       broadcastDeadlineChanges(j);
@@ -1198,4 +1229,4 @@ export function startJobsMonitor({ everyMs = POLL_MS } = {}) {
 }
 export function stopJobsMonitor() { active = false; clearTimeout(timer); timer = null; }
 
-export const _test = { setAdminApi: (fn) => { adminApi = fn; }, resetSourceJobReady: () => { sourceJobReady = new WeakMap(); }, JOB_TERMS, safeLinks, linksFromText, cleanJobText, titleFromText, reviewText, reviewKeyboard, mergeJobsFromBackup, sourceScreenText, pendingText };
+export const _test = { expireStaleJobCards, setAdminApi: (fn) => { adminApi = fn; }, resetSourceJobReady: () => { sourceJobReady = new WeakMap(); }, JOB_TERMS, safeLinks, linksFromText, cleanJobText, titleFromText, reviewText, reviewKeyboard, mergeJobsFromBackup, sourceScreenText, pendingText };

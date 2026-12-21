@@ -27,6 +27,7 @@ import { ensureDraftCardLocation, ensureBuiltAlertLocation, MissingCardLocationE
 import { rojCorrectionCandidate, ROJ_CORRECTION_KEY, mineCorrectionCandidate, MINE_CORRECTION_KEY } from './roj-photo-correction.js';
 import {createHash} from 'node:crypto';
 import { BACKUP_NAME, isBackupName, encodeBackupAsync, decodeBackup, recordBackupTransfer, recordIdenticalBackupSkip, stripRegenerableBackupState } from './backup-codec.js';
+import { pruneRotatingIds, sanitizeRotatingIds, ROTATING_KEEP } from './backup-rotation.js';
 import { randomUUID } from 'node:crypto';
 import { installTracker, cleanChat, cleanMenuMessages, setKeep } from './ui-clean.js';
 import { installResilience, isDefinitiveTelegramRejection } from './tg-net.js';
@@ -4081,17 +4082,25 @@ export function telegramBackupAdapter(api0) {
     // separate, unpinned copy is sent and only the newest KEEP copies are kept. Never copies an empty state.
     async snapshot(rawJson, rot, { hasData = false } = {}) {
       const EVERY = Number(process.env.BACKUP_ROTATE_MS) || 6 * 3600_000;
-      const KEEP = 7;
       if (!hasData) return null;
-      if (rot && Number.isFinite(rot.last) && Date.now() - rot.last < EVERY) return null;
       const api = APIS.admin || api0;
       const owner = config.ownerIds[0];
+      // The pinned .rasb is never a rotation candidate (owner order: never delete or unpin it).
+      let pinnedId = null;
+      try { pinnedId = (await api.getChat(owner))?.pinned_message?.message_id || null; } catch { /* prune still excludes nothing known */ }
+      const prune = (ids) => pruneRotatingIds(ids, { keep: ROTATING_KEEP, protectedId: pinnedId, deleteMessage: (id) => api.deleteMessage(owner, id) });
+      if (rot && Number.isFinite(rot.last) && Date.now() - rot.last < EVERY) {
+        // Not due for a new copy, but still clean any known excess now instead of waiting 6 h.
+        const known = sanitizeRotatingIds(rot.ids, pinnedId);
+        if (known.length <= ROTATING_KEEP) return null;
+        const { ids } = await prune(known);
+        return { last: rot.last, ids };
+      }
       const json = stripRegenerableBackupState(rawJson).json;
       const payload = await encodeBackupAsync(json, { interactive: false });
       const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
       const m = await api.sendDocument(owner, new InputFile(payload, `ras-rotating-copy-${stamp}.bin`), { caption: '🗂 نسخة احتياطية دورية (غير مثبّتة) — تُحفظ آخر 7 نسخ.\nRotating backup copy (not pinned), last 7 kept.', disable_notification: true, _keep: 'b' });
-      const ids = [...(Array.isArray(rot?.ids) ? rot.ids : []), m.message_id];
-      while (ids.length > KEEP) { const old = ids.shift(); try { await api.deleteMessage(owner, old); } catch { /* already gone */ } }
+      const { ids } = await prune([...sanitizeRotatingIds(rot?.ids, pinnedId), m.message_id]);
       return { last: Date.now(), ids };
     },
     async load() {

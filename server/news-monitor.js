@@ -2459,7 +2459,12 @@ async function sweep() {
   for (const d of Object.values(n.drafts)) {
     const life = d.test ? 10 * 60_000 : NEWS_CFG.expireMin * 60_000;
     if (d.status === 'pending' && now - d.created > life) { d.status = 'expired'; await closeCards(d, null, true); await unlinkCapturedMedia(d.sourceMedia); changed = true; }
-    if (now - d.created > 26 * H_MS) { delete n.drafts[d.id]; changed = true; }
+    if (now - d.created > 26 * H_MS) {
+      // Never orphan a review card: retry its deletion and keep the draft record until the
+      // card is actually gone from the owner chat («بوت تنظيف», 2026-12-21).
+      if ((d.cards || []).length || (d.mediaCards || []).length) { await closeCards(d, null, true); changed = true; }
+      if (!(d.cards || []).length && !(d.mediaCards || []).length) { delete n.drafts[d.id]; changed = true; }
+    }
   }
   const before = n.alerts.length;
   n.alerts = n.alerts.filter((a) => now - a.ts < 26 * H_MS);
