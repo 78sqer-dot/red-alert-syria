@@ -1140,7 +1140,7 @@ ${guideUpdated(updated, lang)}
 ${table}
 <p>${en ? 'All rates are in new Syrian lira. The old lira is 100 times the new one.' : 'كل الأسعار بالليرة السورية الجديدة. الليرة القديمة = الجديدة ×١٠٠.'}</p>
 <h2>${en ? 'Sources' : 'المصادر'}</h2>
-<p>${off ? `${en ? 'Official: ' : 'الرسمي: '}${srcLink(off.url, off.source || 'مصرف سورية المركزي')}${off.bulletinNo ? ` — ${en ? 'bulletin' : 'نشرة'} ${esc(String(off.bulletinNo))}` : ''}${off.date ? ` · ${esc(off.date)}` : ''}.` : (en ? 'No official bulletin was read for today.' : 'ما قُرئت نشرة رسمية اليوم.')}<br>
+<p>${off ? `${en ? 'Official: ' : 'الرسمي: '}${srcLink(off.url, srcName(off.source) || (en ? 'Central Bank of Syria' : 'مصرف سورية المركزي'))}${off.bulletinNo ? ` — ${en ? 'bulletin' : 'نشرة'} ${esc(String(off.bulletinNo))}` : ''}${off.date ? ` · ${esc(off.date)}` : ''}.` : (en ? 'No official bulletin was read for today.' : 'ما قُرئت نشرة رسمية اليوم.')}<br>
 ${mkt ? `${en ? 'Market: ' : 'السوق: '}${srcLink(mkt.url, mkt.source)}${mkt.at ? ` · ${esc(fmtWhen(Date.parse(mkt.at), lang))}` : ''}.` : (en ? 'No fresh market quote.' : 'ما في تسعيرة سوق حديثة.')}</p>
 <p class="lead">${en ? 'A rate is not advice: check the source before you exchange.' : 'السعر مش نصيحة مالية: راجع المصدر قبل ما تصرّف.'}</p>
 ${guideNav(lang, 'usd')}`;
