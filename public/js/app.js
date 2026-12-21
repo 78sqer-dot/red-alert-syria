@@ -267,7 +267,7 @@ function cardHtml(a, fresh) {
     ${distChip(a)}
     ${descOf(a) ? `<p class="card-desc">${esc(descOf(a))}</p>` : ''}
     <div class="card-foot"><div class="tags">${tagsOf(a).map((x) => `<span>${esc(x)}</span>`).join('')}</div><span class="card-state${a.is_active ? '' : ' off'}">${esc(alertStatusLabel(a,LANG,T.active,T.ended))}</span>
-      <div class="card-actions">${hasLoc ? `<button class="ic-btn" data-act="map" title="${esc(T.showOnMap)}" aria-label="${esc(T.showOnMap)}">${icon('map', 16)}<span class="card-action-label">${esc(T.showOnMap)}</span></button>` : ''}<button class="ic-btn" data-act="share" title="${esc(T.share)}" aria-label="${esc(T.share)}">${icon('share', 16)}<span class="card-action-label">${esc(T.share)}</span></button></div>
+      <div class="card-actions">${hasLoc ? `<button class="ic-btn" data-act="map" title="${esc(T.showOnMap)}" aria-label="${esc(T.showOnMap)}">${icon('map', 16)}<span class="card-action-label">${esc(T.showOnMap)}</span></button>` : ''}<a class="ic-btn" href="/${LANG}/alert/${encodeURIComponent(a.id)}/" title="${esc(LANG === 'ar' ? 'اقرأ الخبر كامل' : 'Read the full alert')}" aria-label="${esc(LANG === 'ar' ? 'اقرأ الخبر كامل' : 'Read the full alert')}">${icon('news', 16)}<span class="card-action-label">${esc(LANG === 'ar' ? 'الخبر كامل' : 'Full alert')}</span></a><button class="ic-btn" data-act="share" title="${esc(T.share)}" aria-label="${esc(T.share)}">${icon('share', 16)}<span class="card-action-label">${esc(T.share)}</span></button></div>
     </div></article>`;
 }
 let freshIds = new Set();
@@ -452,7 +452,7 @@ function popupHtml(a) {
   const content = `${titleRow}${mediaActions}${newsPanel}${mediaViewer}`;
   return `<div class="pp" dir="${LANG === 'ar' ? 'rtl' : 'ltr'}" data-alert-id="${esc(a.id)}">
     ${content}
-    <div class="pp-foot"><button class="pp-more" data-pp="more" data-id="${esc(a.id)}">${esc(T.alertDetails)}</button>
+    <div class="pp-foot"><a class="pp-more" href="/${LANG}/alert/${encodeURIComponent(a.id)}/">${esc(LANG === 'ar' ? 'اقرأ الخبر كامل' : 'Read the full alert')}</a><button class="pp-more" data-pp="more" data-id="${esc(a.id)}">${esc(T.alertDetails)}</button>
     <button class="pp-share" type="button" data-pp="share" data-id="${esc(a.id)}">${icon('share', 15)}${esc(T.share)}</button></div></div>`;
 }
 
@@ -842,7 +842,7 @@ function renderAbout() {
     <div class="legend">${legend}</div>
     <div class="disclaimer">${esc(T.disclaimer)}</div>
     ${state.support ? `<section class="support-card"><div class="support-card-head"><span class="support-icon">${icon('heart', 18)}</span><div><h3>${esc(T.supportTitle)}</h3><p>${esc(T.supportTransfer)}</p></div></div><button class="btn-red" data-a="support">${icon('heart', 16)}${esc(T.supportButton)}</button></section>` : ''}
-    <div class="about-links" style="margin-bottom:14px"><a class="btn-sm" href="${CHANNEL}" target="_blank" rel="noopener noreferrer">${icon('telegram', 15)}${esc(T.followTelegram)}</a><a class="btn-sm wa-channel-btn" href="${WHATSAPP_CHANNEL}" target="_blank" rel="noopener noreferrer">${icon('whatsapp', 15)}${esc(T.followWhatsAppChannel)}</a><a class="btn-sm" href="${BOT}?start=report" target="_blank" rel="noopener noreferrer">${icon('alertO', 15)}${esc(T.reportTitle)}</a><a class="btn-sm" href="/${LANG}/areas/">${icon('mapPin', 15)}${esc(T.byArea)}</a><button class="btn-sm" data-a="terms">${esc(T.terms)}</button><button class="btn-sm" data-a="privacy">${esc(T.privacy)}</button></div>
+    <div class="about-links" style="margin-bottom:14px"><a class="btn-sm" href="${CHANNEL}" target="_blank" rel="noopener noreferrer">${icon('telegram', 15)}${esc(T.followTelegram)}</a><a class="btn-sm wa-channel-btn" href="${WHATSAPP_CHANNEL}" target="_blank" rel="noopener noreferrer">${icon('whatsapp', 15)}${esc(T.followWhatsAppChannel)}</a><a class="btn-sm" href="${BOT}?start=report" target="_blank" rel="noopener noreferrer">${icon('alertO', 15)}${esc(T.reportTitle)}</a><a class="btn-sm" href="/${LANG}/areas/">${icon('mapPin', 15)}${esc(T.byArea)}</a><a class="btn-sm" href="/${LANG}/usd/">💱 ${LANG === 'en' ? 'Dollar & currency' : 'الدولار والعملات'}</a><a class="btn-sm" href="/${LANG}/fuel/">⛽ ${LANG === 'en' ? 'Fuel prices' : 'أسعار المحروقات'}</a><a class="btn-sm" href="/${LANG}/electricity/">⚡ ${LANG === 'en' ? 'Electricity' : 'الكهرباء'}</a><a class="btn-sm" href="/${LANG}/jobs/">💼 ${LANG === 'en' ? 'Jobs' : 'الوظائف'}</a><a class="btn-sm" href="/${LANG}/crossings/">🛂 ${LANG === 'en' ? 'Crossings & roads' : 'المعابر والطرق'}</a><button class="btn-sm" data-a="terms">${esc(T.terms)}</button><button class="btn-sm" data-a="privacy">${esc(T.privacy)}</button></div>
     ${contactRows().length ? `<div class="sec-label">${esc(T.contactUs)}</div>${contactListHtml()}` : ''}
 `;
 }
