@@ -37,7 +37,8 @@ test('robots.txt allows every search engine and AI crawler the owner listed, and
   }
   assert.ok(txt.includes('Sitemap: https://'), 'the sitemap is declared');
   assert.ok(txt.includes('/llms.txt'), 'llms.txt is advertised');
-  assert.ok(/Disallow: \/api\//.test(txt), 'the API stays out');
+  assert.ok(!/Disallow: \/api\//.test(txt), 'owner order 2026-12-21: crawlers may read the whole public site, API included');
+  assert.ok(/Disallow: \/app/.test(txt), 'only the private control app stays out');
 });
 
 test('llms.txt is a valid short map of the project: title, summary, key pages, feeds, citation', () => {
