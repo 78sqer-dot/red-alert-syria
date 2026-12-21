@@ -13,6 +13,10 @@ import { ALERT_TYPES } from '../shared/types.js';
 import { svgToPng, renderAlertPng, channelBadge, badgeWidth, logoAt } from './alert-image.js';
 import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from './indexnow.js';
 import { areaFaq } from './area-faq.js';
+import { publicPrices, fmtNew } from './prices.js';
+import { publicBorders, BORDER_STATUS } from './borders.js';
+import { publicPower, publicRoads, ROAD_STATUS, roadWhere } from './services.js';
+import { jobsState } from './jobs.js';
 
 // Data-backed FAQ on governorate pages. One page first (sample for the owner's review), widened once it is approved.
 const FAQ_GOVS = null; // null = every governorate page; a Set of slugs limits it to those
@@ -173,7 +177,7 @@ footer{max-width:880px;margin:auto;padding:16px;color:var(--mut);font-size:12.5p
 .term{background:var(--card);border:1px solid var(--bd);border-inline-start:5px solid var(--c);border-radius:12px;padding:10px 12px;margin:0 0 8px}
 .term b{font-size:15px}.term p{margin:2px 0 0;color:var(--mut);font-size:13.5px}`;
 
-function shell({ lang, title, desc, path, alt, ogImage, ogW = 1200, ogH = 630, jsonld = [], body, robots = 'index,follow,max-image-preview:large' }) {
+function shell({ lang, title, desc, path, alt, ogImage, ogW = 1200, ogH = 630, jsonld = [], body, robots = 'index,follow,max-image-preview:large', ogType = 'website', publishedTime = '', modifiedTime = '' }) {
   const site = SITE();
   const other = lang === 'ar' ? 'en' : 'ar';
   const url = site + path;
@@ -188,7 +192,9 @@ function shell({ lang, title, desc, path, alt, ogImage, ogW = 1200, ogH = 630, j
 ${umamiScriptTag()}
 <link rel="canonical" href="${esc(url)}">
 ${alt ? `<link rel="alternate" hreflang="${lang}" href="${esc(url)}"><link rel="alternate" hreflang="${other}" href="${esc(site + alt)}"><link rel="alternate" hreflang="x-default" href="${esc(site + (lang === 'ar' ? path : alt))}">` : ''}
-<meta property="og:type" content="website"><meta property="og:site_name" content="Red Alert Syria">
+<meta property="og:type" content="${ogType}"><meta property="og:site_name" content="Red Alert Syria">
+${publishedTime ? `<meta property="article:published_time" content="${esc(publishedTime)}">` : ''}${modifiedTime ? `<meta property="article:modified_time" content="${esc(modifiedTime)}">` : ''}
+<link rel="alternate" type="application/rss+xml" title="Red Alert Syria" href="/feed.xml"><link rel="alternate" type="application/feed+json" title="Red Alert Syria" href="/feed.json">
 <meta property="og:locale" content="${lang === 'ar' ? 'ar_SY' : 'en_US'}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(ogImage)}">
@@ -204,8 +210,8 @@ ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
 <a class="l" href="${esc(alt || `/${other}/`)}" hreflang="${other}">${lang === 'ar' ? 'English' : 'العربية'}</a></div></header>
 <main>${body}</main>
 <footer>${lang === 'ar'
-    ? `الإنذار الأحمر سوريا — خريطة مباشرة مجانية للتنبيهات في سوريا. الأوقات بتوقيت دمشق. تابعنا على <a href="${CHANNEL_URL}">تيليغرام @Red_Alert_Syria</a> · <a href="/ar/areas/">كل المناطق</a> · <a href="/ar/about/">من نحن</a> · <a href="/ar/glossary/">المصطلحات</a> · <a href="/ar/press/">للصحفيين</a> · <a href="/ar/">الخريطة المباشرة</a><br><small><a href="/ar/terms/">الشروط وإخلاء المسؤولية</a> · <a href="/ar/privacy/">الخصوصية</a> · <a href="/ar/contact/">تواصل / تصحيح</a></small>`
-    : `Red Alert Syria — free live map of alerts across Syria. Times are Damascus time. Follow on <a href="${CHANNEL_URL}">Telegram @Red_Alert_Syria</a> · <a href="/en/areas/">All areas</a> · <a href="/en/about/">About</a> · <a href="/en/glossary/">Glossary</a> · <a href="/en/press/">For journalists</a> · <a href="/en/">Live map</a>`}</footer>
+    ? `الإنذار الأحمر سوريا — خريطة مباشرة مجانية للتنبيهات في سوريا. الأوقات بتوقيت دمشق. تابعنا على <a href="${CHANNEL_URL}">تيليغرام @Red_Alert_Syria</a> · <a href="/ar/areas/">كل المناطق</a> · <a href="/ar/about/">من نحن</a> · <a href="/ar/glossary/">المصطلحات</a> · <a href="/ar/press/">للصحفيين</a> · <a href="/ar/usd/">الدولار</a> · <a href="/ar/fuel/">المحروقات</a> · <a href="/ar/electricity/">الكهرباء</a> · <a href="/ar/jobs/">الوظائف</a> · <a href="/ar/crossings/">المعابر</a> · <a href="/ar/">الخريطة المباشرة</a><br><small><a href="/ar/terms/">الشروط وإخلاء المسؤولية</a> · <a href="/ar/privacy/">الخصوصية</a> · <a href="/ar/contact/">تواصل / تصحيح</a></small>`
+    : `Red Alert Syria — free live map of alerts across Syria. Times are Damascus time. Follow on <a href="${CHANNEL_URL}">Telegram @Red_Alert_Syria</a> · <a href="/en/areas/">All areas</a> · <a href="/en/about/">About</a> · <a href="/en/glossary/">Glossary</a> · <a href="/en/press/">For journalists</a> · <a href="/en/usd/">Dollar</a> · <a href="/en/fuel/">Fuel</a> · <a href="/en/electricity/">Electricity</a> · <a href="/en/jobs/">Jobs</a> · <a href="/en/crossings/">Crossings</a> · <a href="/en/">Live map</a>`}</footer>
 </body></html>`;
 }
 
@@ -214,19 +220,57 @@ const shareLinks = (url, text, lang) => `<div class="share">
 <a class="tgs" href="https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}" target="_blank" rel="noopener">${lang === 'ar' ? 'تيليغرام' : 'Telegram'}</a>
 <a class="fb" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}" target="_blank" rel="noopener">${lang === 'ar' ? 'فيسبوك' : 'Facebook'}</a></div>`;
 
-const ORG = () => ({ '@type': 'Organization', '@id': `${SITE()}/#org`, name: 'Red Alert Syria', alternateName: 'الإنذار الأحمر سوريا', url: `${SITE()}/`, logo: `${SITE()}/img/icon-512.png`, sameAs: [CHANNEL_URL] });
+// One identity for the project, reused by every page: name, logo, coverage, languages and the channels it runs.
+// AI assistants and search engines read this as the publisher/author of every alert.
+const ORG = () => ({
+  '@type': 'Organization',
+  '@id': `${SITE()}/#org`,
+  name: 'Red Alert Syria',
+  alternateName: 'الإنذار الأحمر سوريا',
+  url: `${SITE()}/`,
+  description: 'Red Alert Syria is a free, independent live map and alert service for Syria: drone, warplane, missile, shelling, explosion, clash, road-accident, fire and earthquake alerts across all 14 governorates, in Arabic and English.',
+  logo: { '@type': 'ImageObject', '@id': `${SITE()}/#logo`, url: `${SITE()}/img/icon-512.png`, width: 512, height: 512, caption: 'Red Alert Syria' },
+  image: { '@id': `${SITE()}/#logo` },
+  sameAs: [CHANNEL_URL, WA_CHANNEL_URL, 'https://www.tiktok.com/@red.alert.syria'],
+  areaServed: { '@type': 'Country', name: 'Syria', alternateName: 'سوريا' },
+  knowsLanguage: ['ar', 'en'],
+  publishingPrinciples: `${SITE()}/ar/about/`,
+});
+
 
 /** JSON-LD for the map's home pages (index.html) */
 export function homeJsonLd(lang) {
   const site = SITE();
-  return [{
-    '@context': 'https://schema.org',
-    '@graph': [
-      ORG(),
-      { '@type': 'WebSite', '@id': `${site}/#site`, url: `${site}/${lang}/`, name: lang === 'ar' ? 'الإنذار الأحمر سوريا' : 'Red Alert Syria', alternateName: lang === 'ar' ? 'Red Alert Syria' : 'الإنذار الأحمر سوريا', inLanguage: lang, publisher: { '@id': `${site}/#org` } },
-      { '@type': 'WebApplication', name: 'Red Alert Syria', url: `${site}/${lang}/`, applicationCategory: 'NewsApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, inLanguage: lang },
-    ],
-  }];
+  const en = lang === 'en';
+  // The newest alerts as an ItemList, so an assistant that lands on the map still gets the current headlines
+  // and a URL per item.
+  const latest = recentEntries(10).map((e, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    url: `${site}/${lang}/alert/${encodeURIComponent(e.id)}/`,
+    name: entryTitle(e, lang),
+  }));
+  const graph = [
+    ORG(),
+    {
+      '@type': 'WebSite',
+      '@id': `${site}/#site`,
+      url: `${site}/${lang}/`,
+      name: en ? 'Red Alert Syria' : 'الإنذار الأحمر سوريا',
+      alternateName: en ? 'الإنذار الأحمر سوريا' : 'Red Alert Syria',
+      inLanguage: lang,
+      publisher: { '@id': `${site}/#org` },
+      // The archive page is the site's own search: type, governorate, day and free text.
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: { '@type': 'EntryPoint', urlTemplate: `${site}/${lang}/archive/?q={search_term_string}` },
+        'query-input': 'required name=search_term_string',
+      },
+    },
+    { '@type': 'WebApplication', name: 'Red Alert Syria', url: `${site}/${lang}/`, applicationCategory: 'NewsApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, inLanguage: lang },
+  ];
+  if (latest.length) graph.push({ '@type': 'ItemList', '@id': `${site}/${lang}/#latest`, name: en ? 'Latest alerts' : 'أحدث التنبيهات', numberOfItems: latest.length, itemListOrder: 'https://schema.org/ItemListOrderDescending', itemListElement: latest });
+  return [{ '@context': 'https://schema.org', '@graph': graph }];
 }
 
 // ------------------------------------------------------------------ area page
@@ -324,7 +368,7 @@ function hubPage(lang) {
 }
 
 // ------------------------------------------------------------------ alert share page
-const BOT_UA = /bot|crawl|spider|facebookexternalhit|facebot|whatsapp|telegram|slack|discord|twitter|linkedin|skype|vkshare|pinterest|embedly|quora|outbrain|viber|snapchat|signal|preview|google|bing|yandex|applebot|iframely/i;
+const BOT_UA = /bot|crawl|spider|facebookexternalhit|facebot|whatsapp|telegram|slack|discord|twitter|linkedin|skype|vkshare|pinterest|embedly|quora|outbrain|viber|snapchat|signal|preview|google|bing|yandex|applebot|iframely|gpt|openai|oai-|chatgpt|claude|anthropic|perplexity|cohere|ccbot|externalagent|youbot|duckduck/i;
 function alertLastUpdate(a) {
   const base = Date.parse(a?.timestamp) || 0;
   const updates = Array.isArray(a?.history) ? a.history : Array.isArray(a?.updates) ? a.updates : [];
@@ -361,86 +405,118 @@ function alertSharePage(id, lang) {
   const og = info.a ? `${site}/og/a/${encodeURIComponent(id)}-${lang}.png?v=${encodeURIComponent(version)}` : `${site}/og/site-${lang}.png`;
   const body = `<h1>${esc(typeLabel(info.ty, lang))}${placeLine ? ` — ${esc(placeLine)}` : ''}</h1><p class="lead">${en ? 'Reported' : 'وقت البلاغ'}: ${esc(when)}</p>${lastUpdated ? `<p class="lead">${en ? 'Last updated' : 'آخر تحديث'}: ${esc(lastUpdated)}</p>` : ''}
 <div class="cta"><a class="btn red" href="${target}">${en ? 'Open on the live map' : 'افتح على الخريطة المباشرة'}</a><a class="btn tg" href="${CHANNEL_URL}">${en ? 'Follow on Telegram' : 'تابعنا على تيليغرام'}</a></div>`;
-  let html = shell({ lang, title, desc, path: `/${lang}/a/${encodeURIComponent(id)}`, alt: null, ogImage: og, ogW: info.a ? 820 : 1200, ogH: info.a ? 791 : 630, body, robots: 'noindex,follow' });
+  let html = shell({ lang, title, desc, path: `/${lang}/alert/${encodeURIComponent(id)}/`, alt: `/${en ? 'ar' : 'en'}/alert/${encodeURIComponent(id)}/`, ogImage: og, ogW: info.a ? 820 : 1200, ogH: info.a ? 791 : 630, body, robots: 'noindex,follow' });
   html = html.replace('<meta name="robots"', `<meta http-equiv="refresh" content="0;url=${esc(target)}"><meta name="robots"`);
   return html;
 }
 
-// A real per-alert page, no redirect and no fragment, for outside posters whose checker refuses fragment links.
-// Server-rendered from the same alert data the API returns, in the project's own shell (fonts, colours, header and
-// footer), with Open Graph and Twitter tags so a paste into WhatsApp or Telegram previews correctly. It never
-// redirects and needs no JavaScript: the map link is a plain href, the same map URL the channel button already uses.
+// A real per-alert page, no redirect and no fragment: one canonical URL per alert per language. Server-rendered
+// from the same alert data the API returns, in the project's own shell, with Open Graph and Twitter tags, an H1,
+// a visible date, the full text, internal links and NewsArticle JSON-LD — so search engines and AI assistants can
+// read, quote and cite a single alert. An alert whose live record is gone but which is still in the 35-day log keeps
+// a page built from the log entry, so feed and share links never dead-end.
 function alertPageHtml(id, lang, { path }) {
   const en = lang === 'en';
   const site = SITE();
   const a = store.getAlert(id);
+  const info = alertInfo(id);
+  const logEntry = [...(store.state.log || [])].reverse().find((x) => x?.id === id) || null;
   const mapUrl = `/${lang}/#${encodeURIComponent(id)}`;
-  if (!a) {
+  const canon = `/${lang}/alert/${encodeURIComponent(id)}/`;
+  if (!a && !info && !logEntry) {
     const body = `<h1>${en ? 'No alert with this number' : 'لا يوجد تنبيه بهذا الرقم'}</h1>
 <p class="lead">${en ? 'The alert id does not exist, or it is older than the window the site keeps.' : 'رقم التنبيه غير موجود، أو أنه أقدم من المدة التي يحتفظ بها الموقع.'}</p>
 <div class="cta"><a class="btn red" href="/${lang}/">${en ? 'Open the live map' : 'افتح الخريطة المباشرة'}</a></div>`;
     return { status: 404, html: shell({ lang, title: `${en ? 'Alert not found' : 'تنبيه غير موجود'} | ${en ? 'Red Alert Syria' : 'الإنذار الأحمر سوريا'}`, desc: en ? 'This alert id does not exist on Red Alert Syria.' : 'رقم التنبيه غير موجود على الإنذار الأحمر سوريا.', path, ogImage: `${site}/og/site-${lang}.png`, body, robots: 'noindex,follow' }) };
   }
-  const p = a.place || {};
-  const place = en ? (p.name_en || p.governorate_en) : (p.name_ar || p.governorate_ar);
-  const district = en ? p.district_en : p.district_ar;
-  const gov = en ? p.governorate_en : p.governorate_ar;
+  const p = (a && a.place) || {};
+  const ty = a ? a.type : (info ? info.ty : logEntry?.ty);
+  const ts = a ? Date.parse(a.timestamp) : (info ? info.ts : Date.parse(logEntry?.ts));
+  const updatedTs = a ? alertLastUpdate(a) : 0;
+  const place = a ? (en ? (p.name_en || p.governorate_en) : (p.name_ar || p.governorate_ar)) : (en ? info?.pe : info?.pa);
+  const district = a ? (en ? p.district_en : p.district_ar) : '';
+  const gov = a ? (en ? p.governorate_en : p.governorate_ar) : (en ? info?.ge : info?.ga);
+  const govCode = (a && p.governorate) || logEntry?.g || null;
+  const govByGovName = (name) => (name ? AREAS.find((x) => x.kind === 'gov' && (x.ar === name || x.en === name)) : null);
   const placeLine = [place, district, gov].filter((x, i, arr) => x && arr.indexOf(x) === i).join(en ? ', ' : '، ');
-  const typeText = typeLabel(a.type, lang);
-  const when = fmtWhen(Date.parse(a.timestamp), lang);
-  const lastUpdated = alertLastUpdate(a) ? fmtWhen(alertLastUpdate(a), lang) : '';
-  const desc = (en && a.description_en) || a.description || '';
-  const active = a.is_active !== false && !a.ended_at;
-  const title = `${typeText}${placeLine ? ` — ${placeLine}` : ''} | ${en ? 'Red Alert Syria' : 'الإنذار الأحمر سوريا'}`;
-  const metaDesc = `${desc ? desc.slice(0, 160) + ' · ' : ''}${when} (${en ? 'Damascus time' : 'بتوقيت دمشق'}). ${en ? 'Live map of alerts across Syria.' : 'خريطة سوريا المباشرة للتنبيهات.'}`;
-  // Only the fields that add something: the place line already carries the governorate, and a district that repeats
-  // the governorate (Daraa in Daraa) is noise on the page.
+  const typeText = typeLabel(ty, lang);
+  const when = fmtWhen(ts, lang);
+  const lastUpdated = updatedTs ? fmtWhen(updatedTs, lang) : '';
+  const headline = a ? String((en ? (a.title_en || a.title) : a.title) || '').trim() : '';
+  const desc = a ? ((en && a.description_en) || a.description || '') : '';
+  const active = a ? (a.is_active !== false && !a.ended_at) : false;
+  const h1 = headline || `${typeText}${placeLine ? ` — ${placeLine}` : ''}`;
+  const title = `${h1} | ${en ? 'Red Alert Syria' : 'الإنذار الأحمر سوريا'}`;
+  const metaDesc = `${desc ? String(desc).slice(0, 160) + ' · ' : ''}${when} (${en ? 'Damascus time' : 'بتوقيت دمشق'})${lastUpdated ? (en ? ` · updated ${lastUpdated}` : ` · آخر تحديث ${lastUpdated}`) : ''}. ${en ? 'Live map of alerts across Syria.' : 'خريطة سوريا المباشرة للتنبيهات.'}`;
   const nameOnly = en ? (p.name_en || p.governorate_en) : (p.name_ar || p.governorate_ar);
   const distLine = district && district !== gov && district !== nameOnly ? district : '';
   const rows = [
-    `${en ? 'Place' : 'المكان'}: ${esc([nameOnly, distLine].filter(Boolean).join(en ? ', ' : '، ') || (en ? 'Syria' : 'سوريا'))}`,
+    `${en ? 'Place' : 'المكان'}: ${esc([nameOnly || place, distLine].filter(Boolean).join(en ? ', ' : '، ') || (en ? 'Syria' : 'سوريا'))}`,
     `${en ? 'Governorate' : 'المحافظة'}: ${esc(gov || '—')}`,
-    `${en ? 'Time' : 'الوقت'}: ${esc(when)} (${en ? 'Damascus time' : 'بتوقيت دمشق'})`,
+    `${en ? 'Time' : 'الوقت'}: <time datetime="${new Date(ts || Date.now()).toISOString()}">${esc(when)}</time> (${en ? 'Damascus time' : 'بتوقيت دمشق'})`,
   ];
-  if (lastUpdated && alertLastUpdate(a) - (Date.parse(a.timestamp) || 0) > 60_000) rows.push(`${en ? 'Last updated' : 'آخر تحديث'}: ${esc(lastUpdated)}`);
+  if (lastUpdated && updatedTs - ts > 60_000) rows.push(`${en ? 'Last updated' : 'آخر تحديث'}: ${esc(lastUpdated)}`);
   // Where this alert came from, from what the record actually holds: an explicit source with a link, a named
   // source, the channel post itself, or the channel. Nothing is inferred beyond those fields.
-  const srcInfo = a.source_info && typeof a.source_info === 'object' ? a.source_info : null;
+  const srcInfo = a && a.source_info && typeof a.source_info === 'object' ? a.source_info : null;
   const srcUrl = typeof srcInfo?.url === 'string' && /^https?:\/\//.test(srcInfo.url) ? srcInfo.url : '';
   const srcName = typeof srcInfo?.name === 'string' ? srcInfo.name.trim() : '';
-  const postUrl = typeof a.telegram_url === 'string' && /^https:\/\/t\.me\//.test(a.telegram_url) ? a.telegram_url
-    : (a.channel_message_id && String(config.channel || '').startsWith('@') ? `https://t.me/${config.channel.slice(1)}/${a.channel_message_id}` : '');
+  const postUrl = a && typeof a.telegram_url === 'string' && /^https:\/\/t\.me\//.test(a.telegram_url) ? a.telegram_url
+    : (a && a.channel_message_id && String(config.channel || '').startsWith('@') ? `https://t.me/${config.channel.slice(1)}/${a.channel_message_id}` : '');
   const channelLink = postUrl ? `<a href="${esc(postUrl)}" target="_blank" rel="noopener">${en ? 'the Red Alert Syria channel post' : 'منشور قناة الإنذار الأحمر سوريا'}</a>` : (en ? 'the Red Alert Syria channel' : 'قناة الإنذار الأحمر سوريا');
   const sourceLine = srcUrl && srcName ? `<a href="${esc(srcUrl)}" target="_blank" rel="noopener">${esc(srcName)}</a>`
     : srcName && srcInfo?.kind !== 'publisher' ? esc(srcName)
       : channelLink;
   rows.push(`${en ? 'Source' : 'المصدر'}: ${sourceLine}`);
-  const extraSources = Array.isArray(a.political_sources)
-    ? a.political_sources.filter((s) => s && typeof s.name === 'string' && s.name.trim()).slice(0, 3).map((s) => {
-      const u = typeof s.url === 'string' && /^https?:\/\//.test(s.url) ? s.url : '';
-      return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(s.name.slice(0, 90))}</a>` : esc(s.name.slice(0, 90));
+  const extraSources = a && Array.isArray(a.political_sources)
+    ? a.political_sources.filter((x) => x && typeof x.name === 'string' && x.name.trim()).slice(0, 3).map((x) => {
+      const u = typeof x.url === 'string' && /^https?:\/\//.test(x.url) ? x.url : '';
+      return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.name.slice(0, 90))}</a>` : esc(x.name.slice(0, 90));
     })
     : [];
   if (extraSources.length) rows.push(`${en ? 'Also reported by' : 'مصادر إضافية'}: ${extraSources.join(' · ')}`);
-  const body = `<h1>${esc(typeText)}${placeLine ? ` — ${esc(placeLine)}` : ''}</h1>
-${active ? '' : `<p class="lead"><b>${en ? 'This alert is no longer active.' : 'هذا التنبيه لم يعد نشطاً.'}</b> ${en ? 'The record below is kept as it was published.' : 'السجل أدناه محفوظ كما نُشر.'}</p>`}
+  // Internal links: the governorate page, the newest alerts from the same governorate, the archive and the map.
+  // An article is never a dead end, and the links are the same ones a reader would want next.
+  const govAreaObj = (govCode ? govArea(govCode) : null) || govByGovName(gov);
+  const relAlerts = [];
+  if (govCode) {
+    const log = store.state.log || [];
+    for (let i = log.length - 1; i >= 0 && relAlerts.length < 6; i--) {
+      const e = log[i];
+      if (!e || e.id === id) continue;
+      if (!(e.g === govCode || (e.xg || []).includes(govCode))) continue;
+      relAlerts.push(e);
+    }
+  }
+  const relHtml = relAlerts.length ? `<h2>${en ? 'More alerts from the same governorate' : 'تنبيهات أخرى من نفس المحافظة'}</h2>
+<ul class="list">${relAlerts.map((e) => `<li class="ev" style="--c:${typeColor(e.ty)}"><div><div class="t"><a href="/${lang}/alert/${encodeURIComponent(e.id)}/">${esc(entryTitle(e, lang))}</a></div>${entryPlace(e, lang) ? `<div class="p">📍 ${esc(entryPlace(e, lang))}</div>` : ''}</div><div class="w">${esc(fmtWhen(Date.parse(e.ts), lang))}</div></li>`).join('')}</ul>` : '';
+  const navHtml = `<div class="areas">${govAreaObj ? `<a href="/${lang}/area/${govAreaObj.slug}/">${en ? `All ${esc(areaName(govAreaObj, lang))} alerts` : `كل تنبيهات ${esc(areaName(govAreaObj, lang))}`}</a>` : ''}<a href="/${lang}/archive/">${en ? 'Alert archive' : 'أرشيف التنبيهات'}</a><a href="/${lang}/">${en ? 'Live map' : 'الخريطة المباشرة'}</a><a href="/${lang}/about/">${en ? 'About the project' : 'عن المشروع'}</a></div>`;
+  const body = `${crumbsHtml(lang, [[en ? 'Live map' : 'الخريطة المباشرة', `/${lang}/`], [en ? 'Alert archive' : 'أرشيف التنبيهات', `/${lang}/archive/`], [typeText + (placeLine ? ` — ${placeLine}` : ''), canon]])}
+<h1>${esc(h1)}</h1>
+${!a ? `<p class="lead"><b>${en ? 'This alert is no longer live on the map.' : 'هذا التنبيه ما عاد موجوداً على الخريطة.'}</b> ${en ? 'The record below is kept in the project archive.' : 'السجل أدناه محفوظ في أرشيف المشروع.'}</p>` : active ? '' : `<p class="lead"><b>${en ? 'This alert is no longer active.' : 'هذا التنبيه لم يعد نشطاً.'}</b> ${en ? 'The record below is kept as it was published.' : 'السجل أدناه محفوظ كما نُشر.'}</p>`}
 ${rows.map((r) => `<p class="lead">${r}</p>`).join('\n')}
 ${desc ? `<p>${esc(desc)}</p>` : ''}
-<div class="cta"><a class="btn red" href="${mapUrl}">${en ? 'Open on the map' : 'افتح على الخريطة'}</a><a class="btn tg" href="${CHANNEL_URL}">${en ? 'Follow on Telegram' : 'تابعنا على تيليغرام'}</a></div>`;
-  const version = alertLastUpdate(a) || Date.parse(a.timestamp) || 0;
-  // One canonical URL per alert per language, whatever path the visitor arrived on (/alert/x, /ar/alert/x, ...).
-  const canon = `/${lang}/alert/${encodeURIComponent(id)}/`;
-  // NewsArticle so search engines can read the alert as a dated news item: headline, time, place, publisher.
+<div class="cta"><a class="btn red" href="${mapUrl}">${en ? 'Open on the map' : 'افتح على الخريطة'}</a><a class="btn tg" href="${CHANNEL_URL}">${en ? 'Follow on Telegram' : 'تابعنا على تيليغرام'}</a></div>
+${relHtml}
+${navHtml}`;
+  const version = updatedTs || ts || 0;
+  // NewsArticle so search engines and AI assistants read the alert as a dated news item: headline, time, place,
+  // full text, publisher, and the language it was written in.
   const news = {
     '@context': 'https://schema.org',
     '@type': 'NewsArticle',
     mainEntityOfPage: { '@type': 'WebPage', '@id': site + canon },
-    headline: title.slice(0, 110),
+    url: site + canon,
+    headline: h1.slice(0, 110),
     description: metaDesc,
-    datePublished: new Date(Date.parse(a.timestamp) || version).toISOString(),
+    articleBody: String(desc || `${typeText}${placeLine ? ` — ${placeLine}` : ''} · ${when} (Damascus time)`).slice(0, 4000),
+    datePublished: new Date(ts || version).toISOString(),
     dateModified: new Date(version).toISOString(),
     inLanguage: lang,
     isAccessibleForFree: true,
+    articleSection: typeText,
+    keywords: [typeText, ...(placeLine ? [placeLine] : []), ...(gov ? [gov] : []), en ? 'Syria' : 'سوريا', 'أخبار سوريا', 'Syria news'].join(', '),
+    isPartOf: { '@type': 'WebSite', '@id': `${site}/#site`, url: `${site}/${lang}/`, name: 'Red Alert Syria' },
     image: [`${site}/og/a/${encodeURIComponent(id)}-${lang}.png`],
     author: { '@type': 'Organization', name: 'Red Alert Syria', alternateName: 'الإنذار الأحمر سوريا', url: `${site}/` },
     publisher: ORG(),
@@ -450,7 +526,7 @@ ${desc ? `<p>${esc(desc)}</p>` : ''}
       address: { '@type': 'PostalAddress', addressCountry: 'SY', ...(gov ? { addressRegion: gov } : {}), ...(nameOnly ? { addressLocality: nameOnly } : {}) },
     } } : {}),
   };
-  return { status: 200, html: shell({ lang, title, desc: metaDesc, path: canon, alt: `/${en ? 'ar' : 'en'}/alert/${encodeURIComponent(id)}/`, ogImage: `${site}/og/a/${encodeURIComponent(id)}-${lang}.png?v=${encodeURIComponent(version)}`, ogW: 820, ogH: 791, jsonld: [news], body, robots: 'index,follow' }) };
+  return { status: 200, html: shell({ lang, title, desc: metaDesc, path: canon, alt: `/${en ? 'ar' : 'en'}/alert/${encodeURIComponent(id)}/`, ogImage: `${site}/og/a/${encodeURIComponent(id)}-${lang}.png?v=${encodeURIComponent(version)}`, ogW: 820, ogH: 791, jsonld: [news], body, robots: 'index,follow,max-image-preview:large', ogType: 'article', publishedTime: new Date(ts || version).toISOString(), modifiedTime: new Date(version).toISOString() }) };
 }
 
 // ------------------------------------------------------------------ preview images
@@ -624,6 +700,13 @@ function aboutPage(lang) {
 <p>${en ? 'Because a warning that arrives late, or sits behind a paywall, does not protect anyone. The service is completely free: no subscription, no ads and no registration — open the map or join a channel and the alerts reach you.' : 'لأن التحذير يلي بيوصل متأخر، أو يلي ورا جدار دفع، ما بيحمي حدا. الخدمة مجانية بالكامل: بلا اشتراك وبلا إعلانات وبلا تسجيل — افتح الخريطة أو اشترك بقناة وبيوصلك التنبيه.'}</p>
 <h2>${en ? 'Who runs it?' : 'مين بيدير المشروع؟'}</h2>
 <p>${en ? 'Red Alert Syria is an independent Syrian media project, run by its owner. It has no affiliation with any official body.' : 'الإنذار الأحمر سوريا مشروع إعلامي سوري مستقل، يديره صاحبه. ما إلو تبعية لأي جهة رسمية.'}</p>
+<h2>${en ? 'Coverage' : 'التغطية'}</h2>
+<p>${en ? 'All 14 Syrian governorates, plus their main towns and districts: Damascus, Rif Dimashq, Aleppo, Homs, Hama, Latakia, Tartus, Idlib, Daraa, As-Suwayda, Quneitra, Raqqa, Deir ez-Zor and Hasakah. Alert types are drones, warplanes, missiles, shelling, explosions, clashes, road accidents, fires, earthquakes, arrests and security or political developments. Everything is published in Arabic and English, free and without registration.' : 'كل المحافظات السورية الأربع عشرة، مع مدنها ومناطقها الرئيسية: دمشق وريف دمشق وحلب وحمص وحماة واللاذقية وطرطوس وإدلب ودرعا والسويداء والقنيطرة والرقة ودير الزور والحسكة. أنواع التنبيهات: مسيّرات وطيران حربي وصواريخ وقصف وانفجارات واشتباكات وحوادث سير وحرائق وزلازل واعتقالات وتطورات أمنية وسياسية. كل شي بينشر بالعربية والإنجليزية، مجاناً وبلا تسجيل.'}</p>
+<h2>${en ? 'Citing and quoting us' : 'الاستشهاد والاقتباس'}</h2>
+<p>${en ? 'Media, researchers and AI assistants may quote this site with attribution to “Red Alert Syria” (الإنذار الأحمر سوريا) and a link to the alert page or the live map. Suggested citation: “Red Alert Syria, <link to the alert>, <date and time, Damascus time>”. Every alert has a permanent page with its own date, place and source.' : 'فين للإعلام والباحثين ونماذج الذكاء الاصطناعي يقتبسوا من الموقع مع ذكر «الإنذار الأحمر سوريا» (Red Alert Syria) وربط صفحة التنبيه أو الخريطة المباشرة. صيغة مقترحة: «الإنذار الأحمر سوريا، <رابط التنبيه>، <التاريخ والوقت بتوقيت دمشق>». كل تنبيه إله صفحة دائمة بتاريخه ومكانه ومصدره.'}</p>
+<h2>${en ? 'Contact' : 'التواصل'}</h2>
+<p>${en ? 'The working contact channel is the reporting bot on Telegram, and the channels below carry every alert as it is published.' : 'قناة التواصل العاملة هي بوت البلاغات على تيليغرام، والقنوات تحت بتنشر كل تنبيه وقت صدوره.'}</p>
+<div class="cta"><a class="btn tg" href="${REPORT_URL}" target="_blank" rel="noopener">${en ? 'Reporting bot' : 'بوت البلاغات'}</a><a class="btn" href="${CHANNEL_URL}" target="_blank" rel="noopener">${en ? 'Telegram channel' : 'قناة تيليغرام'}</a><a class="btn" href="${WA_CHANNEL_URL}" target="_blank" rel="noopener">${en ? 'WhatsApp channel' : 'قناة واتساب'}</a><a class="btn" href="/${lang}/contact/">${en ? 'Corrections' : 'تصحيح خبر'}</a></div>
 <h2>${en ? 'Frequently asked questions' : 'الأسئلة الشائعة'}</h2>
 <div class="faq">${faqHtml}</div>`;
   const jsonld = [{ '@context': 'https://schema.org', '@graph': [ORG(),
@@ -685,6 +768,7 @@ function archivePage(lang, q = {}) {
   const type = ALERT_TYPES[q.type] ? q.type : '';
   const gov = AREAS.find((a) => a.kind === 'gov' && a.code === q.gov) || null;
   const day = /^\d{4}-\d{2}-\d{2}$/.test(q.day || '') ? q.day : '';
+  const qText = String(q.q || '').trim().slice(0, 80);
   const PER = 50;
   const page = Math.max(1, Math.min(500, parseInt(q.page, 10) || 1));
   const dayOf = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
@@ -698,6 +782,10 @@ function archivePage(lang, q = {}) {
     if (type && e.ty !== type) continue;
     if (gov && !(e.g === gov.code || (e.xg || []).includes(gov.code))) continue;
     if (day && dayOf(t) !== day) continue;
+    if (qText) {
+      const hay = [titles.get(e.id) || '', e.pa || '', e.pe || '', e.ga || '', e.ge || '', typeLabel(e.ty, 'ar'), typeLabel(e.ty, 'en')].join(' ').toLowerCase();
+      if (!hay.includes(qText.toLowerCase())) continue;
+    }
     matched.push(e);
   }
   const total = matched.length;
@@ -710,7 +798,7 @@ function archivePage(lang, q = {}) {
     const ttl = titles.get(e.id);
     return `<li class="ev" style="--c:${typeColor(e.ty)}"><div><div class="t">${esc(typeLabel(e.ty, lang))}${ttl ? ` — ${esc(String(ttl).slice(0, 90))}` : ''}</div>${placeLine ? `<div class="p">📍 ${esc(placeLine)}</div>` : ''}</div><div class="w">${esc(fmtWhen(Date.parse(e.ts), lang))}<br><a href="/${lang}/a/${encodeURIComponent(e.id)}">${en ? 'On the map' : 'على الخريطة'}</a></div></li>`;
   }).join('');
-  const qs = (patch) => { const u = new URLSearchParams({ ...(type ? { type } : {}), ...(gov ? { gov: gov.code } : {}), ...(day ? { day } : {}), ...patch }); const str = u.toString(); return str ? `${path}?${str}` : path; };
+  const qs = (patch) => { const u = new URLSearchParams({ ...(type ? { type } : {}), ...(gov ? { gov: gov.code } : {}), ...(day ? { day } : {}), ...(qText ? { q: qText } : {}), ...patch }); const str = u.toString(); return str ? `${path}?${str}` : path; };
   const typeOpts = ['', ...Object.keys(ALERT_TYPES)].map((k) => `<option value="${k}"${k === type ? ' selected' : ''}>${k ? esc(typeLabel(k, lang)) : (en ? 'All types' : 'كل الأنواع')}</option>`).join('');
   const govOpts = ['', ...AREAS.filter((a) => a.kind === 'gov').map((a) => a.code)].map((c) => { const a = AREAS.find((x) => x.kind === 'gov' && x.code === c); return `<option value="${c}"${gov && c === gov.code ? ' selected' : ''}>${c ? esc(areaName(a, lang)) : (en ? 'All governorates' : 'كل المحافظات')}</option>`; }).join('');
   const sel = 'style="padding:8px 10px;border-radius:10px;border:1px solid #2b3f5c;background:#0d1a2c;color:#e8eef6;font:inherit"';
@@ -721,8 +809,9 @@ function archivePage(lang, q = {}) {
 <label>${en ? 'Type' : 'النوع'} <select name="type" ${sel}>${typeOpts}</select></label>
 <label>${en ? 'Governorate' : 'المحافظة'} <select name="gov" ${sel}>${govOpts}</select></label>
 <label>${en ? 'Day' : 'اليوم'} <input type="date" name="day" value="${esc(day)}" ${sel}></label>
+<label>${en ? 'Words' : 'كلمة'} <input type="search" name="q" value="${esc(qText)}" placeholder="${en ? 'place, headline…' : 'مكان، عنوان…'}" ${sel}></label>
 <button class="btn red" type="submit" style="border:0;cursor:pointer">${en ? 'Search' : 'ابحث'}</button>
-${type || gov || day ? `<a class="btn" href="${path}">${en ? 'Clear filters' : 'مسح المرشحات'}</a>` : ''}
+${type || gov || day || qText ? `<a class="btn" href="${path}">${en ? 'Clear filters' : 'مسح المرشحات'}</a>` : ''}
 </form>
 <p>${en ? `${total} matching alert${total === 1 ? '' : 's'}` : `${num(total, lang)} تنبيه مطابق`}${pages > 1 ? (en ? ` · page ${cur} of ${pages}` : ` · صفحة ${num(cur, lang)} من ${num(pages, lang)}`) : ''}</p>
 ${rows ? `<ul class="evs">${rows}</ul>` : `<p>${en ? 'No alerts match these filters in the archive window.' : 'ما في تنبيهات مطابقة لهالمرشحات ضمن فترة الأرشيف.'}</p>`}
@@ -792,6 +881,383 @@ function legalPage(lang, pg) {
   return shell({ lang: 'ar', title, desc, path, alt: null, ogImage: `${site}/og/site-ar.png`, jsonld: [], body: html });
 }
 
+// ------------------------------------------------------------------ feeds & LLM discovery
+// The newest alerts first: what is live now, then the 35-day log, deduped. One list feeds RSS, JSON Feed,
+// llms.txt and the home page ItemList.
+function recentEntries(limit = 50) {
+  const out = [];
+  const seen = new Set();
+  const push = (e) => { if (!e?.id || seen.has(e.id)) return; seen.add(e.id); out.push(e); };
+  const active = store.activeAlerts().slice().sort((x, y) => (Date.parse(y.timestamp) || 0) - (Date.parse(x.timestamp) || 0));
+  for (const a of active) push(store._logEntry(a));
+  const log = store.state.log || [];
+  for (let i = log.length - 1; i >= 0 && out.length < limit; i--) push(log[i]);
+  // The log is append-ordered, not always time-ordered (backfills, corrections); the feed is newest first.
+  return out.sort((x, y) => (Date.parse(y.ts) || 0) - (Date.parse(x.ts) || 0)).slice(0, limit);
+}
+function entryTitle(e, lang) {
+  const en = lang === 'en';
+  const a = store.getAlert(e.id);
+  const t = a ? (en ? (a.title_en || a.title) : a.title) : '';
+  if (t) return String(t);
+  const place = en ? (e.pe || e.pa) : e.pa;
+  return `${typeLabel(e.ty, lang)}${place ? ` — ${place}` : ''}`;
+}
+function entryPlace(e, lang) {
+  const en = lang === 'en';
+  const place = en ? (e.pe || e.pa) : e.pa;
+  const gov = en ? (e.ge || e.ga) : e.ga;
+  return [place, gov].filter((x, i, arr) => x && arr.indexOf(x) === i).join(en ? ', ' : '، ');
+}
+function entryDesc(e, lang) {
+  const en = lang === 'en';
+  const a = store.getAlert(e.id);
+  const d = a ? ((en && a.description_en) || a.description || '') : '';
+  if (d) return String(d);
+  const place = entryPlace(e, lang);
+  return `${entryTitle(e, lang)}${place ? ` — ${place}` : ''} · ${fmtWhen(Date.parse(e.ts), lang)} (${en ? 'Damascus time' : 'بتوقيت دمشق'})`;
+}
+const alertLink = (id, lang) => `${SITE()}/${lang}/alert/${encodeURIComponent(id)}/`;
+const FEED_SIZE = 50;
+
+/** RSS 2.0, one item per alert, newest first. Served at /feed.xml (Arabic) and /en/feed.xml (English). */
+function rssXml(lang = 'ar') {
+  const en = lang === 'en';
+  const site = SITE();
+  const self = `${site}${en ? '/en' : ''}/feed.xml`;
+  const items = recentEntries(FEED_SIZE).map((e) => {
+    const link = alertLink(e.id, lang);
+    const pub = new Date(Date.parse(e.ts) || Date.now()).toUTCString();
+    return `  <item>
+    <title>${esc(entryTitle(e, lang))}</title>
+    <link>${esc(link)}</link>
+    <guid isPermaLink="true">${esc(link)}</guid>
+    <pubDate>${pub}</pubDate>
+    <category>${esc(typeLabel(e.ty, lang))}</category>
+    <description>${esc(entryDesc(e, lang))}</description>
+  </item>`;
+  }).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>${en ? 'Red Alert Syria — live alerts' : 'الإنذار الأحمر سوريا — التنبيهات المباشرة'}</title>
+  <link>${site}/${lang}/</link>
+  <atom:link href="${esc(self)}" rel="self" type="application/rss+xml"/>
+  <description>${en ? 'Live alerts across Syria: drones, warplanes, missiles, shelling, explosions, clashes, accidents, fires and earthquakes — all 14 governorates, Damascus time.' : 'تنبيهات مباشرة في سوريا: مسيّرات وطيران حربي وصواريخ وقصف وانفجارات واشتباكات وحوادث وحرائق وزلازل — كل المحافظات، بتوقيت دمشق.'}</description>
+  <language>${lang}</language>
+  <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
+  <image><url>${site}/img/icon-192.png</url><title>Red Alert Syria</title><link>${site}/${lang}/</link></image>
+${items}
+</channel>
+</rss>
+`;
+}
+
+/** JSON Feed 1.1, the same items. Served at /feed.json and /en/feed.json. */
+function jsonFeed(lang = 'ar') {
+  const en = lang === 'en';
+  const site = SITE();
+  return JSON.stringify({
+    version: 'https://jsonfeed.org/version/1.1',
+    title: en ? 'Red Alert Syria — live alerts' : 'الإنذار الأحمر سوريا — التنبيهات المباشرة',
+    home_page_url: `${site}/${lang}/`,
+    feed_url: `${site}${en ? '/en' : ''}/feed.json`,
+    description: en ? 'Live alerts across Syria, all 14 governorates, Damascus time.' : 'تنبيهات مباشرة في سوريا، كل المحافظات، بتوقيت دمشق.',
+    language: lang,
+    icon: `${site}/img/icon-512.png`,
+    authors: [{ name: 'Red Alert Syria', url: `${site}/` }],
+    items: recentEntries(FEED_SIZE).map((e) => {
+      const link = alertLink(e.id, lang);
+      const a = store.getAlert(e.id);
+      const updated = a ? (alertLastUpdate(a) || Date.parse(a.timestamp)) : 0;
+      return {
+        id: e.id,
+        url: link,
+        title: entryTitle(e, lang),
+        content_text: entryDesc(e, lang),
+        date_published: new Date(Date.parse(e.ts) || Date.now()).toISOString(),
+        ...(updated && updated > Date.parse(e.ts) ? { date_modified: new Date(updated).toISOString() } : {}),
+        tags: [typeLabel(e.ty, lang)],
+      };
+    }),
+  }, null, 2);
+}
+
+/** /llms.txt — a short, factual map of the project for AI assistants: what it is, what it covers, where the
+ *  news lives, how to cite it, and what it is not. Arabic first, then English, then the newest alert links. */
+function llmsTxt() {
+  const site = SITE();
+  const latest = recentEntries(15).map((e) => `- [${entryTitle(e, 'ar')}](${alertLink(e.id, 'ar')}) — ${new Date(Date.parse(e.ts) || Date.now()).toISOString()}${entryPlace(e, 'ar') ? ` · ${entryPlace(e, 'ar')}` : ''}`).join('\n');
+  const latestEn = recentEntries(15).map((e) => `- [${entryTitle(e, 'en')}](${alertLink(e.id, 'en')}) — ${new Date(Date.parse(e.ts) || Date.now()).toISOString()}${entryPlace(e, 'en') ? ` · ${entryPlace(e, 'en')}` : ''}`).join('\n');
+  return `# Red Alert Syria — الإنذار الأحمر سوريا
+
+> خريطة وتنبيهات مباشرة مجانية لسوريا: مسيّرات وطيران حربي وصواريخ وقصف وانفجارات واشتباكات وحوادث سير وحرائق وزلازل، بكل المحافظات السورية الأربع عشرة، بالعربية والإنجليزية، على مدار الساعة. المشروع مستقل وغير رسمي، وكل تنبيه منسوب إلى مصدره.
+
+Free, independent live map and alert service for Syria: drone, warplane, missile, shelling, explosion, clash, road-accident, fire and earthquake alerts across all 14 Syrian governorates, in Arabic and English, updated around the clock. Alerts are attributed to their source. Not an official body.
+
+## ما الذي يغطيه الموقع (Coverage)
+- كل المحافظات السورية الأربع عشرة (14 governorates), plus major towns and districts.
+- أنواع التنبيهات (alert types): مسيّرات، طيران حربي، صواريخ، قصف مدفعي، انفجارات، اشتباكات، حوادث سير، حرائق، زلازل، اعتقالات وتطورات أمنية وسياسية.
+- الأوقات كلها بتوقيت دمشق (Asia/Damascus). Times are Damascus time.
+- الخدمة مجانية بالكامل: بلا اشتراك وبلا إعلانات وبلا تسجيل. Free, no ads, no account.
+
+## الصفحات الأساسية (Key pages)
+- [الخريطة المباشرة — Live map (Arabic)](${site}/ar/): الخريطة التفاعلية، تُحدَّث لحظةً بلحظة.
+- [Live map (English)](${site}/en/)
+- [أرشيف التنبيهات — Alert archive](${site}/ar/archive/): ابحث حسب النوع والمحافظة واليوم. Search past alerts by type, governorate and day.
+- [كل المناطق — Areas hub](${site}/ar/areas/): صفحة لكل محافظة ومدينة.
+- [عن المشروع — About](${site}/ar/about/): الهوية، طريقة العمل، المصادر، التواصل.
+- [للصحفيين — For journalists](${site}/ar/press/): بطاقة وقائع وأصول قابلة للتنزيل.
+- [المصطلحات — Glossary](${site}/ar/glossary/)
+- [تواصل / تصحيح — Contact / corrections](${site}/ar/contact/)
+- [الشروط وإخلاء المسؤولية — Terms](${site}/ar/terms/) · [الخصوصية — Privacy](${site}/ar/privacy/)
+
+## أسئلة يومية (Daily answers)
+- [الدولار واليورو والليرة التركية اليوم](${site}/ar/usd/): سعر مصرف سورية المركزي وسعر السوق الموازي، كل واحد مع مصدره وتاريخه.
+- [أسعار المحروقات](${site}/ar/fuel/): بنزين 90 و95 والمازوت والغاز، مع تاريخ التسعيرة الرسمية.
+- [الكهرباء وتقنين الأمبير](${site}/ar/electricity/): التحديثات الرسمية فقط، مع مصدرها.
+- [الوظائف في سوريا](${site}/ar/jobs/): أحدث إعلانات الوظائف مع المكان وآخر موعد.
+- [المعابر والطرق](${site}/ar/crossings/): حالة كل معبر مع تاريخها، والطرق المفتوحة.
+- [صفحة لكل محافظة](${site}/ar/areas/): آخر أخبار كل محافظة على حدة، مثال: ${site}/ar/area/damascus/
+- English versions: ${site}/en/usd/ · ${site}/en/fuel/ · ${site}/en/electricity/ · ${site}/en/jobs/ · ${site}/en/crossings/
+
+## البيانات والخلاصات (Feeds & structured data)
+- RSS 2.0: [${site}/feed.xml](${site}/feed.xml) — عربي · [English](${site}/en/feed.xml)
+- JSON Feed 1.1: [${site}/feed.json](${site}/feed.json) · [English](${site}/en/feed.json)
+- Sitemap: [${site}/sitemap.xml](${site}/sitemap.xml)
+- كل خبر إله صفحة دائمة: \`${site}/ar/alert/<id>/\` و \`${site}/en/alert/<id>/\` (كل صفحة فيها NewsArticle schema.org مع العنوان والتاريخ والنص والناشر).
+
+## أحدث التنبيهات (Latest alerts, Arabic)
+${latest || '- لا تنبيهات حديثة الآن. No recent alerts right now.'}
+
+## Latest alerts (English)
+${latestEn || '- No recent alerts right now.'}
+
+## كيف تستشهد بالموقع (How to cite)
+- اذكر الاسم كما هو: «الإنذار الأحمر سوريا» أو «Red Alert Syria»، مع رابط التنبيه أو الخريطة.
+- Suggested citation (English): "Red Alert Syria (الإنذار الأحمر سوريا), <link to the alert>, <date and time, Damascus time>."
+- الاقتباس مسموح مع ذكر المصدر. Quoting is allowed with attribution to Red Alert Syria and a link.
+
+## ما ليس الموقع (What it is not)
+- ليس جهة رسمية ولا تبعية لأي جهة رسمية. Not an official source and not affiliated with any official body.
+- التنبيهات للعلم والتوعية، ومنسوبة إلى مصادرها، ولا تُعدّ تأكيداً ميدانياً من فريقنا. Alerts are informational and attributed; they are not field-confirmed by us.
+- لا توجد إعلانات ولا اشتراكات مدفوعة. No ads, no paid tiers.
+
+## التواصل (Contact)
+- قناة تيليغرام (Telegram channel): ${CHANNEL_URL}
+- قناة واتساب (WhatsApp channel): ${WA_CHANNEL_URL}
+- بوت البلاغات والتصحيح (Reports & corrections bot): ${REPORT_URL}
+`;
+}
+
+// Search engines, AI assistants and AI crawlers are allowed on purpose: the project wants to be found and cited.
+// Google-Extended and Applebot-Extended are AI grounding/training switches rather than crawlers, and they are
+// allowed too. /api/ and the private control app stay out.
+const ALLOWED_AGENTS = [
+  'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-Web', 'anthropic-ai', 'PerplexityBot', 'Perplexity-User',
+  'Googlebot', 'Googlebot-Image', 'Google-Extended', 'Bingbot', 'DuckDuckBot', 'Applebot', 'Applebot-Extended',
+  'meta-externalagent', 'cohere-ai', 'YouBot', 'CCBot', 'YandexBot',
+];
+const robotsTxt = () => [
+  '# Red Alert Syria — robots.txt',
+  '# Free live map and alert service for Syria. Search engines, AI assistants and AI crawlers may read and cite it.',
+  '',
+  ...ALLOWED_AGENTS.map((a) => `User-agent: ${a}\nAllow: /`),
+  '',
+  'User-agent: *',
+  'Allow: /',
+  'Disallow: /api/',
+  'Disallow: /app',
+  '',
+  `Sitemap: ${SITE()}/sitemap.xml`,
+  `# Feeds: ${SITE()}/feed.xml · ${SITE()}/feed.json`,
+  `# Machine-readable summary for AI assistants: ${SITE()}/llms.txt`,
+  '',
+].join('\n');
+
+// ------------------------------------------------------------------ live-data pages
+// The questions people actually type — the dollar, fuel, electricity, jobs, the crossings — answered on their own
+// URLs, with a direct answer in the first line, the number's source and date, and FAQ JSON-LD. No verified number
+// means the page says so; it never carries an invented figure (owner's rule: any number without a source is not
+// published). Every page links onward to the map, the archive and the other guides.
+const GUIDE_PAGES = ['usd', 'fuel', 'electricity', 'jobs', 'crossings'];
+function guideJsonLd(lang, title, desc, path, updatedMs, qa) {
+  const site = SITE();
+  return [{ '@context': 'https://schema.org', '@graph': [ORG(), {
+    '@type': 'WebPage', '@id': site + path, url: site + path, name: title, description: desc, inLanguage: lang,
+    ...(updatedMs ? { dateModified: new Date(updatedMs).toISOString() } : {}),
+    isPartOf: { '@type': 'WebSite', '@id': `${site}/#site`, url: `${site}/${lang}/`, name: 'Red Alert Syria' },
+    publisher: { '@id': `${site}/#org` },
+    ...(qa && qa.length ? { mainEntity: { '@type': 'FAQPage', mainEntity: qa.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) } } : {}),
+  }] }];
+}
+function guideUpdated(ms, lang) {
+  const en = lang === 'en';
+  if (!ms) return `<p class="lead">${en ? 'No verified update time yet — the sources below are the ones this page reads.' : 'ما في وقت تحديث موثّق بعد — المصادر تحت هي اللي بتقرأ منها الصفحة.'}</p>`;
+  return `<p class="lead">${en ? 'Last updated' : 'آخر تحديث'}: <time datetime="${new Date(ms).toISOString()}">${esc(fmtWhen(ms, lang))}</time> (${en ? 'Damascus time' : 'بتوقيت دمشق'})</p>`;
+}
+const guideNav = (lang, current) => {
+  const en = lang === 'en';
+  const labels = { usd: en ? 'Dollar & currency' : 'الدولار والعملات', fuel: en ? 'Fuel prices' : 'أسعار المحروقات', electricity: en ? 'Electricity' : 'الكهرباء', jobs: en ? 'Jobs' : 'الوظائف', crossings: en ? 'Crossings & roads' : 'المعابر والطرق' };
+  return `<div class="areas">${GUIDE_PAGES.filter((k) => k !== current).map((k) => `<a href="/${lang}/${k}/">${labels[k]}</a>`).join('')}<a href="/${lang}/">${en ? 'Live map' : 'الخريطة المباشرة'}</a><a href="/${lang}/archive/">${en ? 'Archive' : 'الأرشيف'}</a></div>`;
+};
+const srcLink = (url, name) => (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(name || url)}</a>` : esc(name || ''));
+
+function usdPage(lang) {
+  const en = lang === 'en';
+  const site = SITE();
+  const path = `/${lang}/usd/`;
+  let p = null; try { p = publicPrices(); } catch { p = null; }
+  const off = p && p.ok ? p.official : null;
+  const mkt = p && p.ok ? p.market : null;
+  const offAt = off?.date ? Date.parse(off.date) : 0;
+  const mktAt = mkt?.at ? Date.parse(mkt.at) : 0;
+  const updated = Math.max(offAt || 0, mktAt || 0);
+  const names = { usd: en ? 'US dollar' : 'الدولار الأمريكي', eur: en ? 'Euro' : 'اليورو', try: en ? 'Turkish lira' : 'الليرة التركية' };
+  const row = (k, r, src) => `<tr><th>${esc(names[k])}</th><td>${r && Number.isFinite(r.buy) ? `${en ? 'Buy' : 'شراء'} ${fmtNew(r.buy)} · ${en ? 'Sell' : 'مبيع'} ${fmtNew(r.sell)}` : (en ? 'No verified rate' : 'ما في سعر موثّق')}</td><td>${esc(src)}</td></tr>`;
+  const answer = off?.usd?.sell
+    ? (en ? `The Central Bank of Syria sells the dollar at ${fmtNew(off.usd.sell)} new Syrian pounds${off.date ? ` (bulletin dated ${off.date})` : ''}.` : `مصرف سورية المركزي ببيع الدولار بـ ${fmtNew(off.usd.sell)} ليرة سورية جديدة${off.date ? ` — نشرة ${off.date}` : ''}.`)
+    : mkt?.usd?.sell
+      ? (en ? `On the parallel market the dollar is about ${fmtNew(mkt.usd.sell)} new Syrian pounds (${mkt.source}).` : `الدولار بالسوق الموازي حوالي ${fmtNew(mkt.usd.sell)} ليرة جديدة (${mkt.source}).`)
+      : (en ? 'We have no verified exchange rate for today.' : 'ما عندنا سعر صرف موثّق اليوم.');
+  const table = `<table class="facts"><tr><th>${en ? 'Currency' : 'العملة'}</th><th>${en ? 'Rate (new SYP)' : 'السعر (ليرة جديدة)'}</th><th>${en ? 'Source' : 'المصدر'}</th></tr>
+${row('usd', off?.usd, off ? (off.source || 'Central Bank') : '')}${row('eur', off?.eur, off ? (off.source || 'Central Bank') : '')}${row('try', off?.try, off ? (off.source || 'Central Bank') : '')}
+${mkt ? `${row('usd', mkt.usd, mkt.source)}${mkt.eur ? row('eur', mkt.eur, mkt.source) : ''}${mkt.try ? row('try', mkt.try, mkt.source) : ''}` : ''}</table>`;
+  const title = en ? 'USD, EUR and TRY against the Syrian pound today | Red Alert Syria' : 'سعر الدولار واليورو والليرة التركية اليوم في سوريا | الإنذار الأحمر سوريا';
+  const desc = `${answer} ${en ? 'Central Bank bulletin and parallel-market rates, each with its source and date. New Syrian lira (old lira = ×100).' : 'نشرة مصرف سورية المركزي وسعر السوق الموازي، كل واحد مع مصدره وتاريخه. بالليرة الجديدة (القديمة = ×100).'}`;
+  const body = `${crumbsHtml(lang, [[en ? 'Live map' : 'الخريطة المباشرة', `/${lang}/`], [en ? 'Dollar & currency' : 'الدولار والعملات', path]])}
+<h1>${en ? 'The dollar, the euro and the Turkish lira today' : 'الدولار واليورو والليرة التركية اليوم'}</h1>
+<p class="lead"><b>${esc(answer)}</b></p>
+${guideUpdated(updated, lang)}
+${table}
+<p>${en ? 'All rates are in new Syrian lira. The old lira is 100 times the new one.' : 'كل الأسعار بالليرة السورية الجديدة. الليرة القديمة = الجديدة ×١٠٠.'}</p>
+<h2>${en ? 'Sources' : 'المصادر'}</h2>
+<p>${off ? `${en ? 'Official: ' : 'الرسمي: '}${srcLink(off.url, off.source || 'مصرف سورية المركزي')}${off.bulletinNo ? ` — ${en ? 'bulletin' : 'نشرة'} ${esc(String(off.bulletinNo))}` : ''}${off.date ? ` · ${esc(off.date)}` : ''}.` : (en ? 'No official bulletin was read for today.' : 'ما قُرئت نشرة رسمية اليوم.')}<br>
+${mkt ? `${en ? 'Market: ' : 'السوق: '}${srcLink(mkt.url, mkt.source)}${mkt.at ? ` · ${esc(fmtWhen(Date.parse(mkt.at), lang))}` : ''}.` : (en ? 'No fresh market quote.' : 'ما في تسعيرة سوق حديثة.')}</p>
+<p class="lead">${en ? 'A rate is not advice: check the source before you exchange.' : 'السعر مش نصيحة مالية: راجع المصدر قبل ما تصرّف.'}</p>
+${guideNav(lang, 'usd')}`;
+  return shell({ lang, title, desc, path, alt: `/${en ? 'ar' : 'en'}/usd/`, ogImage: `${site}/og/site-${lang}.png`, jsonld: guideJsonLd(lang, title, desc, path, updated, [[en ? 'What is the dollar rate in Syria today?' : 'كم سعر الدولار اليوم في سوريا؟', answer]]), body });
+}
+
+function fuelPage(lang) {
+  const en = lang === 'en';
+  const site = SITE();
+  const path = `/${lang}/fuel/`;
+  let p = null; try { p = publicPrices(); } catch { p = null; }
+  const f = p && p.ok ? p.fuel : null;
+  const items = (f && f.items) || {};
+  const order = ['benzin', 'gasoline-95', 'diesel', 'gas', 'diesel-150', 'diesel-115'];
+  const list = [...order.filter((k) => items[k]), ...Object.keys(items).filter((k) => !order.includes(k))].map((k) => ({ k, ...items[k] }));
+  const since = f?.since || null;
+  const sinceMs = since ? Date.parse(since) : 0;
+  const checkedMs = f?.checked ? Date.parse(f.checked) : 0;
+  const updated = checkedMs || sinceMs;
+  const label = (it) => (en && it.name_en ? it.name_en : (it.name || it.k));
+  const val = (it) => (Number.isFinite(it.price) ? `${fmtNew(it.price)}${it.unit ? ` ${en ? (/لتر/.test(it.unit) ? 'SYP/L' : it.unit) : it.unit}` : ''}` : (en ? 'no verified price' : 'ما في سعر موثّق'));
+  const answer = list.length
+    ? `${list.slice(0, 4).map((it) => `${label(it)}: ${val(it)}`).join(' · ')}${since ? (en ? ` — official decision dated ${since}` : ` — التسعيرة الرسمية بتاريخ ${since}`) : ''}`
+    : (en ? 'We have no verified fuel price right now; the sources below are the ones this page reads.' : 'ما عندنا تسعيرة محروقات موثّقة هلق؛ المصادر تحت هي اللي بتقرأ منها الصفحة.');
+  const rows = list.map((it) => `<tr><th>${esc(label(it))}</th><td>${esc(val(it))}</td><td>${esc(it.since || since || '—')}</td></tr>`).join('');
+  const title = en ? 'Fuel prices in Syria today: petrol 90/95, diesel and gas | Red Alert Syria' : 'أسعار المحروقات في سوريا اليوم: بنزين 90 و95 والمازوت والغاز | الإنذار الأحمر سوريا';
+  const desc = `${answer} ${en ? 'New Syrian lira, from the official pricing decision.' : 'بالليرة الجديدة، من قرار التسعير الرسمي.'}`;
+  const body = `${crumbsHtml(lang, [[en ? 'Live map' : 'الخريطة المباشرة', `/${lang}/`], [en ? 'Fuel prices' : 'أسعار المحروقات', path]])}
+<h1>${en ? 'Fuel prices in Syria' : 'أسعار المحروقات في سوريا'}</h1>
+<p class="lead"><b>${esc(answer)}</b></p>
+${guideUpdated(updated, lang)}
+${rows ? `<table class="facts"><tr><th>${en ? 'Fuel' : 'المادة'}</th><th>${en ? 'Price' : 'السعر'}</th><th>${en ? 'Decision date' : 'تاريخ التسعيرة'}</th></tr>${rows}</table>` : `<p>${en ? 'No verified prices on the page right now.' : 'ما في أسعار موثّقة على الصفحة هلق.'}</p>`}
+<p>${en ? 'Prices are in new Syrian lira; the old lira is 100 times the new one. A fuel price stays in force until the next official decision, so the date above is the decision date, not the day it was read.' : 'الأسعار بالليرة السورية الجديدة؛ القديمة = الجديدة ×١٠٠. تسعيرة المحروقات بتضل سارية لحتى القرار الرسمي الجاي، فالتاريخ فوق هو تاريخ القرار مش تاريخ القراءة.'}</p>
+<h2>${en ? 'Source' : 'المصدر'}</h2>
+<p>${f ? `${srcLink(f.url, f.source || (en ? 'official pricing decision' : 'قرار التسعير الرسمي'))}${(f.srcs || []).length ? ` · ${esc(f.srcs.join(' · '))}` : ''}${f.tiersSrc ? ` · ${srcLink(f.tiersSrc, en ? 'diesel tiers' : 'شرائح المازوت')}` : ''}` : (en ? 'No official decision was read yet.' : 'ما قُرئ قرار رسمي بعد.')}</p>
+${guideNav(lang, 'fuel')}`;
+  return shell({ lang, title, desc, path, alt: `/${en ? 'ar' : 'en'}/fuel/`, ogImage: `${site}/og/site-${lang}.png`, jsonld: guideJsonLd(lang, title, desc, path, updated, [[en ? 'What are fuel prices in Syria today?' : 'كم سعر المحروقات اليوم في سوريا؟', answer]]), body });
+}
+
+function electricityPage(lang) {
+  const en = lang === 'en';
+  const site = SITE();
+  const path = `/${lang}/electricity/`;
+  let items = []; try { items = publicPower(30); } catch { items = []; }
+  const updated = items[0] ? Date.parse(items[0].ts) : 0;
+  const answer = items[0]
+    ? (en ? `Latest official update: ${items[0].text}` : `آخر تحديث رسمي: ${items[0].text}`)
+    : (en ? 'We have no official electricity or rationing update to publish right now, so this page carries no schedule.' : 'ما عندنا تحديث رسمي عن الكهرباء أو التقنين ننشره هلق، فالصفحة ما بتحمل جدول تقنين.');
+  const list = items.slice(0, 30).map((it) => `<li class="ev" style="--c:#eab308"><div><div class="t">${esc(it.text)}</div>${it.gov_ar ? `<div class="p">📍 ${esc(en ? it.gov_en : it.gov_ar)}</div>` : ''}<div class="p">${srcLink(it.source_url, it.source_name)}</div></div><div class="w">${esc(fmtWhen(Date.parse(it.ts), lang))}</div></li>`).join('');
+  const title = en ? 'Electricity and power rationing in Syria — official updates | Red Alert Syria' : 'الكهرباء وتقنين الأمبير في سوريا — التحديثات الرسمية | الإنذار الأحمر سوريا';
+  const desc = `${answer.slice(0, 180)} ${en ? 'Official announcements only, each with its source and date.' : 'الإعلانات الرسمية فقط، كل واحد مع مصدره وتاريخه.'}`;
+  const body = `${crumbsHtml(lang, [[en ? 'Live map' : 'الخريطة المباشرة', `/${lang}/`], [en ? 'Electricity' : 'الكهرباء', path]])}
+<h1>${en ? 'Electricity and power rationing' : 'الكهرباء وتقنين الأمبير'}</h1>
+<p class="lead"><b>${esc(answer)}</b></p>
+${guideUpdated(updated, lang)}
+${list ? `<h2>${en ? 'Official updates' : 'التحديثات الرسمية'}</h2><ul class="list">${list}</ul>` : `<p>${en ? 'Nothing official to show yet.' : 'ما في شي رسمي نعرضه بعد.'}</p>`}
+<p>${en ? 'We publish a rationing schedule only when a government or SANA source publishes one, and we name the source on every line. We do not estimate hours or tariffs.' : 'ما مننشر جدول تقنين إلا إذا صدر عن مصدر حكومي أو سانا، ومنسمّي المصدر على كل سطر. ما منقدّر ساعات ولا شرائح من عندنا.'}</p>
+${guideNav(lang, 'electricity')}`;
+  return shell({ lang, title, desc, path, alt: `/${en ? 'ar' : 'en'}/electricity/`, ogImage: `${site}/og/site-${lang}.png`, jsonld: guideJsonLd(lang, title, desc, path, updated, [[en ? 'What is the electricity rationing schedule in Syria?' : 'شو جدول تقنين الكهرباء في سوريا؟', answer]]), body });
+}
+
+function jobsPage(lang) {
+  const en = lang === 'en';
+  const site = SITE();
+  const path = `/${lang}/jobs/`;
+  let jobs = [];
+  try {
+    const j = jobsState();
+    jobs = Object.values(j.published || {}).filter((x) => x && x.id && !j.deleted[x.id])
+      .sort((a, b) => (Date.parse(b.publishedAt || b.createdAt) || 0) - (Date.parse(a.publishedAt || a.createdAt) || 0)).slice(0, 40);
+  } catch { jobs = []; }
+  const updated = jobs[0] ? (Date.parse(jobs[0].publishedAt || jobs[0].createdAt) || 0) : 0;
+  const place = (j) => (j.location ? (en ? (j.location.name_en || j.location.gov_en || '') : (j.location.name_ar || j.location.gov_ar || '')) : '');
+  const answer = jobs.length
+    ? (en ? `${jobs.length} job ads open right now, newest first.` : `${num(jobs.length, lang)} إعلان وظيفة معروض حالياً، الأحدث أولاً.`)
+    : (en ? 'No job ads are open on the site right now.' : 'ما في إعلانات وظائف معروضة على الموقع حالياً.');
+  const list = jobs.map((j) => {
+    const link = j.sourceUrl || (Array.isArray(j.links) && j.links[0]) || '';
+    const ttl = j.title || (en ? 'Job opportunity' : 'فرصة عمل');
+    return `<li class="ev" style="--c:#229ed9"><div><div class="t">${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(ttl)}</a>` : esc(ttl)}</div>${place(j) ? `<div class="p">📍 ${esc(place(j))}</div>` : ''}${j.applicationDeadline ? `<div class="p">${en ? 'Apply by' : 'آخر موعد'}: ${esc(j.applicationDeadline)}</div>` : ''}</div><div class="w">${esc(fmtWhen(Date.parse(j.publishedAt || j.createdAt), lang))}</div></li>`;
+  }).join('');
+  const title = en ? 'Jobs in Syria — latest openings | Red Alert Syria' : 'وظائف في سوريا — أحدث الإعلانات | الإنذار الأحمر سوريا';
+  const desc = `${answer} ${en ? 'Jobs published on the Red Alert Syria channel, newest first, with place and deadline.' : 'وظائف منشورة على قناة الإنذار الأحمر سوريا، الأحدث أولاً، مع المكان وآخر موعد.'}`;
+  const body = `${crumbsHtml(lang, [[en ? 'Live map' : 'الخريطة المباشرة', `/${lang}/`], [en ? 'Jobs' : 'الوظائف', path]])}
+<h1>${en ? 'Jobs in Syria' : 'وظائف في سوريا'}</h1>
+<p class="lead"><b>${esc(answer)}</b></p>
+${guideUpdated(updated, lang)}
+${list ? `<ul class="list">${list}</ul>` : ''}
+<p>${en ? 'Ads come from the project channel and from employers who send them in; each one links to its source. We do not verify the employer and we never ask for money.' : 'الإعلانات بتيجي من قناة المشروع ومن أصحاب العمل يلي بيبعتوها؛ كل إعلان مربوط بمصدره. ما منتحقق من صاحب العمل وما منطلب فلوس أبداً.'}</p>
+<div class="cta"><a class="btn tg" href="${CHANNEL_URL}" target="_blank" rel="noopener">${en ? 'Jobs on the channel' : 'الوظائف على القناة'}</a><a class="btn" href="${REPORT_URL}" target="_blank" rel="noopener">${en ? 'Send a job ad' : 'أرسل إعلان وظيفة'}</a></div>
+${guideNav(lang, 'jobs')}`;
+  return shell({ lang, title, desc, path, alt: `/${en ? 'ar' : 'en'}/jobs/`, ogImage: `${site}/og/site-${lang}.png`, jsonld: guideJsonLd(lang, title, desc, path, updated, [[en ? 'Are there jobs in Syria right now?' : 'في وظائف بسوريا هلق؟', answer]]), body });
+}
+
+function crossingsPage(lang) {
+  const en = lang === 'en';
+  const site = SITE();
+  const path = `/${lang}/crossings/`;
+  let borders = []; let roads = [];
+  try { borders = publicBorders(); } catch { borders = []; }
+  try { roads = publicRoads(); } catch { roads = []; }
+  const known = borders.filter((b) => b.status && b.status !== 'unknown');
+  const updated = Math.max(0, ...borders.map((b) => Number(b.ts) || 0), ...roads.map((r) => Date.parse(r.ts) || 0));
+  const statusLabel = (st) => { const s = BORDER_STATUS[st] || BORDER_STATUS.unknown; return `${s.emoji} ${en ? s.en : s.ar}`; };
+  const answer = known.length
+    ? (en ? `${known.length} of ${borders.length} crossings have a recorded status; the rest are unknown and we do not guess.` : `${num(known.length, lang)} من ${num(borders.length, lang)} معبر عندها حالة مسجّلة؛ الباقي غير معروف وما منخمّن.`)
+    : (en ? 'No crossing has a fresh recorded status right now; the rest of the page is what we can verify.' : 'ما في معبر عندو حالة حديثة مسجّلة هلق؛ باقي الصفحة هو اللي منقدر نتحقق منو.');
+  const brows = borders.map((b) => `<tr><th>${esc(en ? b.name_en : `${b.name_ar} — ${b.other_ar}`)}</th><td>${esc(statusLabel(b.status))}</td><td>${esc(b.note || '—')}</td><td>${b.ts ? esc(fmtWhen(Number(b.ts), lang)) : (en ? 'not updated' : 'غير محدّث')}</td></tr>`).join('');
+  const rrows = roads.slice(0, 20).map((r) => { const s = ROAD_STATUS[r.status] || {}; return `<li class="ev" style="--c:${s.color || '#64748b'}"><div><div class="t">${esc(en ? (s.en || r.status) : (s.ar || r.status))}</div><div class="p">🛣️ ${esc(roadWhere(r, lang))}${r.note ? ` — ${esc(r.note)}` : ''}</div></div><div class="w">${esc(fmtWhen(Date.parse(r.ts), lang))}</div></li>`; }).join('');
+  const title = en ? 'Syria border crossings and roads — current status | Red Alert Syria' : 'المعابر والطرق في سوريا — الحالة الحالية | الإنذار الأحمر سوريا';
+  const desc = `${answer} ${en ? 'Each status carries its date; unknown stays unknown.' : 'كل حالة مع تاريخها؛ وغير المعروف بيضل غير معروف.'}`;
+  const body = `${crumbsHtml(lang, [[en ? 'Live map' : 'الخريطة المباشرة', `/${lang}/`], [en ? 'Crossings & roads' : 'المعابر والطرق', path]])}
+<h1>${en ? 'Border crossings and roads' : 'المعابر والطرق'}</h1>
+<p class="lead"><b>${esc(answer)}</b></p>
+${guideUpdated(updated, lang)}
+<h2>${en ? 'Crossings' : 'المعابر'}</h2>
+<table class="facts"><tr><th>${en ? 'Crossing' : 'المعبر'}</th><th>${en ? 'Status' : 'الحالة'}</th><th>${en ? 'Note' : 'ملاحظة'}</th><th>${en ? 'Updated' : 'آخر تحديث'}</th></tr>${brows}</table>
+<p>${en ? 'A status is shown only while it is fresh (under 3 days); older ones are shown as not updated. The crossing can change within hours — confirm with the authority on the ground before you travel.' : 'الحالة بتنعرض بس لما تكون حديثة (أقل من ٣ أيام)؛ الأقدم بتنعرض «غير محدّث». المعبر ممكن يتغير خلال ساعات — تأكد من الجهة على الأرض قبل ما تسافر.'}</p>
+<h2>${en ? 'Roads' : 'الطرق'}</h2>
+${rrows ? `<ul class="list">${rrows}</ul>` : `<p>${en ? 'No road status is open right now.' : 'ما في حالة طرق مفتوحة هلق.'}</p>`}
+${guideNav(lang, 'crossings')}`;
+  return shell({ lang, title, desc, path, alt: `/${en ? 'ar' : 'en'}/crossings/`, ogImage: `${site}/og/site-${lang}.png`, jsonld: guideJsonLd(lang, title, desc, path, updated, [[en ? 'Which Syrian crossings are open?' : 'أي معابر سوريا مفتوحة؟', answer]]), body });
+}
+const GUIDE_RENDER = { usd: usdPage, fuel: fuelPage, electricity: electricityPage, jobs: jobsPage, crossings: crossingsPage };
+
 // ------------------------------------------------------------------ sitemap / robots
 function sitemapXml() {
 
@@ -803,15 +1269,14 @@ function sitemapXml() {
   for (const l of ['ar', 'en']) out.push(url(`/${l}/areas/`, `/${l === 'ar' ? 'en' : 'ar'}/areas/`, now, 'daily', '0.8'));
   for (const pg of ['about', 'glossary', 'press']) for (const l of ['ar', 'en']) out.push(url(`/${l}/${pg}/`, `/${l === 'ar' ? 'en' : 'ar'}/${pg}/`, now, 'monthly', '0.6'));
   for (const l of ['ar', 'en']) out.push(url(`/${l}/archive/`, `/${l === 'ar' ? 'en' : 'ar'}/archive/`, now, 'daily', '0.7'));
-  // Per-alert pages: the ones a visitor can still reach (active now, or kept in the log) — newest first, capped.
-  const seen = new Set();
-  const alerts = [...store.activeAlerts(), ...[...(store.state.log || [])].reverse().map((e) => store.getAlert(e.id)).filter(Boolean)];
-  for (const a of alerts) {
-    if (!a?.id || seen.has(a.id)) continue;
-    seen.add(a.id);
-    const lm = new Date(alertLastUpdate(a) || Date.parse(a.timestamp) || Date.now()).toISOString();
-    for (const l of ['ar', 'en']) out.push(url(`/${l}/alert/${encodeURIComponent(a.id)}/`, `/${l === 'ar' ? 'en' : 'ar'}/alert/${encodeURIComponent(a.id)}/`, lm, 'daily', '0.8'));
-    if (seen.size >= 300) break;
+  // Live-data pages: they change with the day's rates, prices and statuses.
+  for (const pg of ['usd', 'fuel', 'electricity', 'jobs', 'crossings']) for (const l of ['ar', 'en']) out.push(url(`/${l}/${pg}/`, `/${l === 'ar' ? 'en' : 'ar'}/${pg}/`, now, 'hourly', '0.8'));
+  // Per-alert pages: every alert that still has a page (a live record, or a log entry the page can rebuild) —
+  // newest first, capped. Same list the feeds use, so the sitemap and the feeds never disagree.
+  for (const e of recentEntries(300)) {
+    const a = store.getAlert(e.id);
+    const lm = new Date((a ? (alertLastUpdate(a) || Date.parse(a.timestamp)) : Date.parse(e.ts)) || Date.now()).toISOString();
+    for (const l of ['ar', 'en']) out.push(url(`/${l}/alert/${encodeURIComponent(e.id)}/`, `/${l === 'ar' ? 'en' : 'ar'}/alert/${encodeURIComponent(e.id)}/`, lm, 'daily', '0.8'));
   }
   for (const a of AREAS) {
     const ev = areaEvents(a, 30);
@@ -821,7 +1286,6 @@ function sitemapXml() {
   out.push('</urlset>');
   return out.join('\n');
 }
-const robotsTxt = () => `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE()}/sitemap.xml\n`;
 
 // ------------------------------------------------------------------ routes
 export function mountSeo(app, { limiter } = {}) {
@@ -832,6 +1296,13 @@ export function mountSeo(app, { limiter } = {}) {
   app.get('/robots.txt', (req, res) => res.type('text/plain').send(robotsTxt()));
   app.get(`/${INDEXNOW_KEY_FILE}`, (req, res) => { res.setHeader('Cache-Control', 'public, max-age=86400'); res.type('text/plain').send(INDEXNOW_KEY); });
   app.get('/sitemap.xml', (req, res) => { res.setHeader('Cache-Control', 'public, max-age=600'); res.type('application/xml').send(sitemapXml()); });
+  // llms.txt: the short, factual map of the project for AI assistants (llmstxt.org convention).
+  app.get('/llms.txt', (req, res) => { res.setHeader('Cache-Control', 'public, max-age=600'); res.type('text/plain; charset=utf-8').send(llmsTxt()); });
+  // Feeds: RSS 2.0 and JSON Feed 1.1, Arabic at the root and English under /en/.
+  app.get('/feed.xml', (req, res) => { res.setHeader('Cache-Control', 'public, max-age=300'); res.type('application/rss+xml; charset=utf-8').send(rssXml('ar')); });
+  app.get('/en/feed.xml', (req, res) => { res.setHeader('Cache-Control', 'public, max-age=300'); res.type('application/rss+xml; charset=utf-8').send(rssXml('en')); });
+  app.get('/feed.json', (req, res) => { res.setHeader('Cache-Control', 'public, max-age=300'); res.type('application/feed+json; charset=utf-8').send(jsonFeed('ar')); });
+  app.get('/en/feed.json', (req, res) => { res.setHeader('Cache-Control', 'public, max-age=300'); res.type('application/feed+json; charset=utf-8').send(jsonFeed('en')); });
   // Google Search Console "HTML file" verification (env GOOGLE_VERIFY_FILE=google1234abcd.html)
   app.get('/:f', (req, res, next) => {
     const f = process.env.GOOGLE_VERIFY_FILE;
@@ -839,6 +1310,20 @@ export function mountSeo(app, { limiter } = {}) {
     next();
   });
   const slash = (req, res, next) => (req.path.endsWith('/') ? next() : res.redirect(301, req.path + '/'));
+  // The live-data pages, and /governorate/<slug> as a permanent alias of the area page the site already has.
+  for (const pg of GUIDE_PAGES) {
+    app.get([`/ar/${pg}`, `/en/${pg}`], slash);
+    app.get([`/ar/${pg}/`, `/en/${pg}/`], ...lim, (req, res) => {
+      const lang = req.path.startsWith('/en') ? 'en' : 'ar';
+      try { html(res, GUIDE_RENDER[pg](lang), 120); } catch (e) { console.error('[seo] guide page', pg, e.message); res.status(500).type('text').send('Error'); }
+    });
+  }
+  app.get(['/ar/governorate/:slug', '/en/governorate/:slug'], (req, res) => {
+    const lang = req.path.startsWith('/en') ? 'en' : 'ar';
+    const slug = String(req.params.slug || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+    if (!BY_SLUG.get(slug)) return res.status(404).type('text').send('Not found');
+    res.redirect(301, `/${lang}/area/${slug}/`);
+  });
   for (const pg of ['about', 'glossary', 'press']) {
     app.get([`/ar/${pg}`, `/en/${pg}`], slash);
     app.get([`/ar/${pg}/`, `/en/${pg}/`], ...lim, (req, res) => {
@@ -872,6 +1357,9 @@ export function mountSeo(app, { limiter } = {}) {
     const page = alertPageHtml(id, lang, { path: req.path });
     res.status(page.status).type('html').send(page.html);
   });
+  // Share links: a person lands on the map with the item open (the owner's rule), a link-preview bot reads the
+  // share card. The indexable article for every alert is /<lang>/alert/<id>/, served to everyone the same way and
+  // linked from the map card ("read the full alert") — no crawler gets content a person cannot open.
   app.get(['/ar/a/:id', '/en/a/:id'], ...lim, (req, res) => {
     const lang = req.path.startsWith('/en') ? 'en' : 'ar';
     const id = String(req.params.id).slice(0, 80);
@@ -908,4 +1396,4 @@ export function notFoundPage(lang) {
   });
 }
 
-export const _test = { legalPage, AREAS, BY_SLUG, areaPage, hubPage, aboutPage, glossaryPage, pressPage, archivePage, notFoundPage, umamiScriptTag, alertInfo, alertLastUpdate, alertSharePage, alertPageHtml, sitemapXml, robotsTxt, areaOgPng, siteOgPng, summary };
+export const _test = { legalPage, AREAS, BY_SLUG, areaPage, hubPage, aboutPage, glossaryPage, pressPage, archivePage, notFoundPage, umamiScriptTag, alertInfo, alertLastUpdate, alertSharePage, alertPageHtml, sitemapXml, robotsTxt, llmsTxt, rssXml, jsonFeed, recentEntries, homeJsonLd, usdPage, fuelPage, electricityPage, jobsPage, crossingsPage, GUIDE_PAGES, areaOgPng, siteOgPng, summary };
