@@ -1114,6 +1114,14 @@ function usdPage(lang) {
   const mktAt = mkt?.at ? Date.parse(mkt.at) : 0;
   const updated = Math.max(offAt || 0, mktAt || 0);
   const names = { usd: en ? 'US dollar' : 'الدولار الأمريكي', eur: en ? 'Euro' : 'اليورو', try: en ? 'Turkish lira' : 'الليرة التركية' };
+  // Source keys are internal ('cb-telegram', 'sp-today.com'); the page shows what a reader can recognise.
+  const srcName = (v) => {
+    const t = String(v || '');
+    if (!t) return '';
+    if (/^cb|central/i.test(t)) return en ? 'Central Bank of Syria' : 'مصرف سورية المركزي';
+    if (/sp-today/i.test(t)) return 'sp-today.com';
+    return t;
+  };
   const row = (k, r, src) => `<tr><th>${esc(names[k])}</th><td>${r && Number.isFinite(r.buy) ? `${en ? 'Buy' : 'شراء'} ${fmtNew(r.buy)} · ${en ? 'Sell' : 'مبيع'} ${fmtNew(r.sell)}` : (en ? 'No verified rate' : 'ما في سعر موثّق')}</td><td>${esc(src)}</td></tr>`;
   const answer = off?.usd?.sell
     ? (en ? `The Central Bank of Syria sells the dollar at ${fmtNew(off.usd.sell)} new Syrian pounds${off.date ? ` (bulletin dated ${off.date})` : ''}.` : `مصرف سورية المركزي ببيع الدولار بـ ${fmtNew(off.usd.sell)} ليرة سورية جديدة${off.date ? ` — نشرة ${off.date}` : ''}.`)
@@ -1121,8 +1129,8 @@ function usdPage(lang) {
       ? (en ? `On the parallel market the dollar is about ${fmtNew(mkt.usd.sell)} new Syrian pounds (${mkt.source}).` : `الدولار بالسوق الموازي حوالي ${fmtNew(mkt.usd.sell)} ليرة جديدة (${mkt.source}).`)
       : (en ? 'We have no verified exchange rate for today.' : 'ما عندنا سعر صرف موثّق اليوم.');
   const table = `<table class="facts"><tr><th>${en ? 'Currency' : 'العملة'}</th><th>${en ? 'Rate (new SYP)' : 'السعر (ليرة جديدة)'}</th><th>${en ? 'Source' : 'المصدر'}</th></tr>
-${row('usd', off?.usd, off ? (off.source || 'Central Bank') : '')}${row('eur', off?.eur, off ? (off.source || 'Central Bank') : '')}${row('try', off?.try, off ? (off.source || 'Central Bank') : '')}
-${mkt ? `${row('usd', mkt.usd, mkt.source)}${mkt.eur ? row('eur', mkt.eur, mkt.source) : ''}${mkt.try ? row('try', mkt.try, mkt.source) : ''}` : ''}</table>`;
+${row('usd', off?.usd, off ? srcName(off.source) : '')}${row('eur', off?.eur, off ? srcName(off.source) : '')}${row('try', off?.try, off ? srcName(off.source) : '')}
+${mkt ? `${row('usd', mkt.usd, srcName(mkt.source))}${mkt.eur ? row('eur', mkt.eur, srcName(mkt.source)) : ''}${mkt.try ? row('try', mkt.try, srcName(mkt.source)) : ''}` : ''}</table>`;
   const title = en ? 'USD, EUR and TRY against the Syrian pound today | Red Alert Syria' : 'سعر الدولار واليورو والليرة التركية اليوم في سوريا | الإنذار الأحمر سوريا';
   const desc = `${answer} ${en ? 'Central Bank bulletin and parallel-market rates, each with its source and date. New Syrian lira (old lira = ×100).' : 'نشرة مصرف سورية المركزي وسعر السوق الموازي، كل واحد مع مصدره وتاريخه. بالليرة الجديدة (القديمة = ×100).'}`;
   const body = `${crumbsHtml(lang, [[en ? 'Live map' : 'الخريطة المباشرة', `/${lang}/`], [en ? 'Dollar & currency' : 'الدولار والعملات', path]])}
