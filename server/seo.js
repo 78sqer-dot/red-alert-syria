@@ -1065,10 +1065,13 @@ const robotsTxt = () => [
   '# Red Alert Syria — robots.txt',
   '# Free live map and alert service for Syria. Search engines, AI assistants and AI crawlers may read and cite it.',
   '',
-  ...ALLOWED_AGENTS.map((a) => `User-agent: ${a}\nAllow: /\nDisallow: /app`),
+  // Owner order 2026-12-21: the API is not for crawlers — it is what the crawl traffic was costing us.
+  // Pages, articles, feeds and the sitemap stay open.
+  ...ALLOWED_AGENTS.map((a) => `User-agent: ${a}\nAllow: /\nDisallow: /api/\nDisallow: /app`),
   '',
   'User-agent: *',
   'Allow: /',
+  'Disallow: /api/',
   'Disallow: /app',
   '',
   `Sitemap: ${SITE()}/sitemap.xml`,
