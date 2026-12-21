@@ -534,6 +534,19 @@ ${navHtml}`;
 
 // ------------------------------------------------------------------ preview images
 const imgCache = new Map(); // key -> { at, png }
+// Owner order 2026-12-21: link previews ship as JPEG. The paths and names stay the same (the .png URLs are in
+// every og:image tag and in the channel), but the bytes are a quality-82 JPEG at the same size — about a fifth
+// of the PNG, which is what the crawl traffic was costing. Any failure returns the PNG, so a preview never breaks.
+async function ogJpeg(png) {
+  if (!Buffer.isBuffer(png) || png.length < 4) return png;
+  if (png[0] === 0xff && png[1] === 0xd8 && png[2] === 0xff) return png;
+  try {
+    const { default: sharp } = await import('sharp');
+    const out = await sharp(png).jpeg({ quality: 82, chromaSubsampling: '4:4:4', mozjpeg: true }).toBuffer();
+    return out.length && out.length < png.length ? out : png;
+  } catch { return png; }
+}
+
 function cached(key, ttlMs, make) {
   const c = imgCache.get(key);
   if (c && Date.now() - c.at < ttlMs) return c.png;
@@ -577,16 +590,16 @@ function areaOgPng(area, lang) {
     const title = one.length > (en ? 24 : 20) ? (en ? ["What's happening in", `${name} now?`] : ['شو صاير', `${withBi(name)} هلق؟`]) : one;
     const sub = en ? 'Live alerts on the map of Syria, moment by moment' : 'تنبيهات مباشرة لحظة بلحظة على خريطة سوريا';
     const stats = en ? `Last 24 h: ${s.d1}   |   Last 7 days: ${s.d7}` : `آخر ٢٤ ساعة: ${arDigits(s.d1)}   |   آخر ٧ أيام: ${arDigits(s.d7)}`;
-    return svgToPng(ogSvg({ lang, title, sub, stats }), OW);
+    return ogJpeg(svgToPng(ogSvg({ lang, title, sub, stats }), OW));
   });
 }
 function siteOgPng(lang) {
-  return cached(`site:${lang}`, 24 * 3600_000, () => svgToPng(ogSvg({
+  return cached(`site:${lang}`, 24 * 3600_000, () => ogJpeg(svgToPng(ogSvg({
     lang,
     title: lang === 'en' ? 'Red Alert Syria' : 'الإنذار الأحمر سوريا',
     sub: lang === 'en' ? 'Live map of alerts across Syria' : 'خريطة سوريا المباشرة للتنبيهات العاجلة',
     stats: lang === 'en' ? 'Drones | Warplanes | Shelling | Accidents' : 'مسيّرات  |  طيران حربي  |  قصف  |  حوادث',
-  }), OW));
+  }), OW)));
 }
 
 // ------------------------------------------------------------------ content pages (about / glossary / press)
@@ -745,7 +758,7 @@ function pressPage(lang) {
 <h2>${en ? 'Fact sheet' : 'بطاقة وقائع'}</h2>
 <table class="facts">${facts}</table>
 <h2>${en ? 'Downloadable assets' : 'أصول قابلة للتنزيل'}</h2>
-<div class="cta">${dl('/img/icon.svg', en ? 'Logo (SVG)' : 'الشعار (SVG)', '')}${dl('/img/logo-wordmark.svg', en ? 'Wordmark (SVG)' : 'الشعار الكتابي (SVG)', '')}${dl('/img/icon-512.png', en ? 'App icon 512px (PNG)' : 'أيقونة التطبيق ٥١٢ (PNG)', '')}${dl('/img/icon-192.png', en ? 'App icon 192px (PNG)' : 'أيقونة التطبيق ١٩٢ (PNG)', '')}${dl(`/og/site-${lang}.png`, en ? 'Share image (PNG)' : 'صورة المشاركة (PNG)', '')}</div>
+<div class="cta">${dl('/img/icon.svg', en ? 'Logo (SVG)' : 'الشعار (SVG)', '')}${dl('/img/logo-wordmark.svg', en ? 'Wordmark (SVG)' : 'الشعار الكتابي (SVG)', '')}${dl('/img/icon-512.png', en ? 'App icon 512px (PNG)' : 'أيقونة التطبيق ٥١٢ (PNG)', '')}${dl('/img/icon-192.png', en ? 'App icon 192px (PNG)' : 'أيقونة التطبيق ١٩٢ (PNG)', '')}${dl(`/og/site-${lang}.png`, en ? 'Share image' : 'صورة المشاركة', '')}</div>
 <h2>${en ? 'Using our material' : 'استخدام موادنا'}</h2>
 <p>${en ? 'Journalists may quote the map and the alerts with attribution to “Red Alert Syria” and a link to the live map or the Telegram channel. Times shown are Damascus time.' : 'فين الصحفيين يقتبسوا من الخريطة والتنبيهات مع الإشارة إلى «الإنذار الأحمر سوريا» وربط الخريطة المباشرة أو قناة تيليغرام. الأوقات المعروضة بتوقيت دمشق،'}</p>
 <h2>${en ? 'Press contact' : 'تواصل للصحافة'}</h2>
@@ -1304,7 +1317,7 @@ function sitemapXml() {
 export function mountSeo(app, { limiter } = {}) {
   const lim = limiter ? [limiter] : [];
   const html = (res, body, maxAge = 120) => { res.setHeader('Cache-Control', `public, max-age=${maxAge}`); res.type('html').send(body); };
-  const png = (res, buf, maxAge = 600) => { res.setHeader('Cache-Control', `public, max-age=${maxAge}`); res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'); res.type('png').send(buf); };
+  const png = (res, buf, maxAge = 600) => { res.setHeader('Cache-Control', `public, max-age=${maxAge}`); res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'); const jpeg = Buffer.isBuffer(buf) && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff; res.type(jpeg ? 'jpeg' : 'png').send(buf); };
 
   app.get('/robots.txt', (req, res) => res.type('text/plain').send(robotsTxt()));
   app.get(`/${INDEXNOW_KEY_FILE}`, (req, res) => { res.setHeader('Cache-Control', 'public, max-age=86400'); res.type('text/plain').send(INDEXNOW_KEY); });
@@ -1393,7 +1406,7 @@ export function mountSeo(app, { limiter } = {}) {
     const m = String(req.params.file).match(/^(.+)-(ar|en)\.png$/);
     const a = m && store.getAlert(m[1]);
     if (!a) return res.redirect(302, `/og/site-${m?.[2] || 'ar'}.png`);
-    try { png(res, await cached(`alert:${a.id}:${m[2]}:${alertLastUpdate(a)}`, 24 * 3600_000, () => renderAlertPng(a, { lang: m[2], timeoutMs: 5000 })), 3600); } catch (e) { console.error('[seo] og alert', e.message); res.redirect(302, `/og/site-${m[2]}.png`); }
+    try { png(res, await cached(`alert:${a.id}:${m[2]}:${alertLastUpdate(a)}`, 24 * 3600_000, async () => ogJpeg(await renderAlertPng(a, { lang: m[2], timeoutMs: 5000 }))), 3600); } catch (e) { console.error('[seo] og alert', e.message); res.redirect(302, `/og/site-${m[2]}.png`); }
   });
 }
 export function notFoundPage(lang) {
