@@ -1395,12 +1395,12 @@ export function mountSeo(app, { limiter } = {}) {
     if (!page) return res.redirect(302, `/${lang}/`);
     html(res, page, 300);
   });
-  app.get('/og/site-:lang.png', ...lim, (req, res) => png(res, siteOgPng(req.params.lang === 'en' ? 'en' : 'ar'), 86400));
-  app.get('/og/area/:file', ...lim, (req, res) => {
+  app.get('/og/site-:lang.png', ...lim, async (req, res) => png(res, await siteOgPng(req.params.lang === 'en' ? 'en' : 'ar'), 86400));
+  app.get('/og/area/:file', ...lim, async (req, res) => {
     const m = String(req.params.file).match(/^([a-z0-9-]+)-(ar|en)\.png$/);
     const area = m && BY_SLUG.get(m[1]);
     if (!area) return res.status(404).end();
-    try { png(res, areaOgPng(area, m[2])); } catch (e) { console.error('[seo] og area', e.message); res.redirect(302, '/img/og.png'); }
+    try { png(res, await areaOgPng(area, m[2])); } catch (e) { console.error('[seo] og area', e.message); res.redirect(302, '/img/og.png'); }
   });
   app.get('/og/a/:file', ...lim, async (req, res) => {
     const m = String(req.params.file).match(/^(.+)-(ar|en)\.png$/);
