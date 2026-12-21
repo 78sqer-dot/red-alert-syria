@@ -23,6 +23,8 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
   <link rel="apple-touch-icon" href="/img/icon-180.png" />
   <link rel="manifest" href="/manifest-{{LANG}}.webmanifest" />
+  <link rel="alternate" type="application/rss+xml" title="Red Alert Syria" href="{{URL}}/feed.xml" />
+  <link rel="alternate" type="application/feed+json" title="Red Alert Syria" href="{{URL}}/feed.json" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Red Alert Syria" />
@@ -182,5 +184,14 @@
 
     <div class="toasts" id="toasts" aria-live="assertive"></div>
   </div>
+  <!-- Text links to the indexable pages around the map (no visual change to the map). -->
+  <nav aria-label="Red Alert Syria" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">
+    <a href="/{{LANG}}/areas/">Areas</a> <a href="/{{LANG}}/archive/">Archive</a>
+    <a href="/{{LANG}}/usd/">Dollar</a> <a href="/{{LANG}}/fuel/">Fuel</a>
+    <a href="/{{LANG}}/electricity/">Electricity</a> <a href="/{{LANG}}/jobs/">Jobs</a>
+    <a href="/{{LANG}}/crossings/">Crossings</a> <a href="/{{LANG}}/about/">About</a>
+    <a href="/{{LANG}}/glossary/">Glossary</a> <a href="/{{LANG}}/press/">Press</a>
+    <a href="/feed.xml">RSS</a> <a href="/llms.txt">llms.txt</a>
+  </nav>
 </body>
 </html>

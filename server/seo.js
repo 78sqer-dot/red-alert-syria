@@ -1065,7 +1065,7 @@ const robotsTxt = () => [
   '# Red Alert Syria — robots.txt',
   '# Free live map and alert service for Syria. Search engines, AI assistants and AI crawlers may read and cite it.',
   '',
-  ...ALLOWED_AGENTS.map((a) => `User-agent: ${a}\nAllow: /`),
+  ...ALLOWED_AGENTS.map((a) => `User-agent: ${a}\nAllow: /\nDisallow: /api/\nDisallow: /app`),
   '',
   'User-agent: *',
   'Allow: /',
@@ -1284,7 +1284,7 @@ function sitemapXml() {
   for (const pg of ['usd', 'fuel', 'electricity', 'jobs', 'crossings']) for (const l of ['ar', 'en']) out.push(url(`/${l}/${pg}/`, `/${l === 'ar' ? 'en' : 'ar'}/${pg}/`, now, 'hourly', '0.8'));
   // Per-alert pages: every alert that still has a page (a live record, or a log entry the page can rebuild) —
   // newest first, capped. Same list the feeds use, so the sitemap and the feeds never disagree.
-  for (const e of recentEntries(300)) {
+  for (const e of recentEntries(5000)) {
     const a = store.getAlert(e.id);
     const lm = new Date((a ? (alertLastUpdate(a) || Date.parse(a.timestamp)) : Date.parse(e.ts)) || Date.now()).toISOString();
     for (const l of ['ar', 'en']) out.push(url(`/${l}/alert/${encodeURIComponent(e.id)}/`, `/${l === 'ar' ? 'en' : 'ar'}/alert/${encodeURIComponent(e.id)}/`, lm, 'daily', '0.8'));
