@@ -528,7 +528,7 @@ const BUILD = String(process.env.RENDER_GIT_COMMIT || Date.now().toString(36)).s
 const indexHtml = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8').replace(/\?v=(\d+)(?=["&])/g, `?v=${BUILD}`);
 function renderIndex(lang) {
   const url = config.publicUrl || DEFAULT_PUBLIC_URL;
-  const head = `${verifyMetaTags()}${umamiScriptTag()}<link rel="alternate" hreflang="x-default" href="${url}/ar/" /><meta property="og:locale" content="${lang === 'ar' ? 'ar_SY' : 'en_US'}" />`
+  const head = `${verifyMetaTags()}${umamiScriptTag()}<link rel="alternate" hreflang="x-default" href="${url}/ar/" /><meta property="og:locale" content="${lang === 'ar' ? 'ar_SY' : 'en_US'}" /><link rel="alternate" type="application/rss+xml" title="Red Alert Syria" href="/feed.xml" /><link rel="alternate" type="application/feed+json" title="Red Alert Syria" href="/feed.json" /><link rel="alternate" type="text/markdown" title="Red Alert Syria (llms.txt)" href="/llms.txt" />`
     + homeJsonLd(lang).map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('');
   return indexHtml
     .replace('</head>', `${head}\n</head>`)
