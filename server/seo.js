@@ -114,8 +114,11 @@ function summary(area) {
 }
 
 // ------------------------------------------------------------------ html shell
+// Search Console ownership proof. The env var wins; the committed tag is the owner's property (added 2026-12-21)
+// so the site verifies even when the Render env is not set.
+const GOOGLE_VERIFICATION = process.env.GOOGLE_SITE_VERIFICATION || 'hOgcUqUa8LPRtMSAldoTF4W71Uhyf8VB1kT1S50rQQY';
 const verifyMeta = () => [
-  process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${esc(process.env.GOOGLE_SITE_VERIFICATION)}">` : '',
+  GOOGLE_VERIFICATION ? `<meta name="google-site-verification" content="${esc(GOOGLE_VERIFICATION)}">` : '',
   process.env.BING_SITE_VERIFICATION ? `<meta name="msvalidate.01" content="${esc(process.env.BING_SITE_VERIFICATION)}">` : '',
   process.env.YANDEX_VERIFICATION ? `<meta name="yandex-verification" content="${esc(process.env.YANDEX_VERIFICATION)}">` : '',
 ].join('');
