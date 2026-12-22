@@ -10,6 +10,7 @@ import {fix2270CrossingLocation} from './fix-2270-crossing-location.js';
 import { deleteDuplicatePosts2283And2287Once } from './delete-duplicate-posts-2283-2287.js';
 import { deleteDuplicatePost2302Once } from './delete-duplicate-post-2302.js';
 import { deleteDuplicatePosts2314Once } from './delete-duplicate-posts-2314-2315-2318.js';
+import { reclassify2335Once } from './reclassify-2335-uav.js';
 import {removeWrongplace1830} from './remove-wrongplace-1830.js';
 import {removeStatement1841} from './remove-statement-1841.js';
 import {removeMistakenWorkshopJob} from './remove-mistaken-workshop-job.js';
@@ -837,6 +838,19 @@ async function start() {
         } catch (e) { console.warn('[delete-duplicates-2314-2315-2318]', e?.message || e); if (++n < 20) setTimeout(runDelete2314, 60000).unref(); }
       };
       setTimeout(runDelete2314, 57000).unref();
+    }
+    // Owner order 2026-12-22: post 2335 (Israeli drone over Quneitra) was
+    // classified «مظاهرة» — reclassify once to «تحليق مسيّرة» in place.
+    {
+      let n = 0;
+      const runReclassify2335 = async () => {
+        try {
+          const r = await reclassify2335Once({ store, api: bots.admin.api, retype: retypeAlerts });
+          console.log('[reclassify-2335-uav]', JSON.stringify(r));
+          if (r.state !== 'done' && ++n < 20) setTimeout(runReclassify2335, 60000).unref();
+        } catch (e) { console.warn('[reclassify-2335-uav]', e?.message || e); if (++n < 20) setTimeout(runReclassify2335, 60000).unref(); }
+      };
+      setTimeout(runReclassify2335, 58000).unref();
     }
     setTimeout(()=>{try{
       const now=Date.now(),by=(a,f)=>a.reduce((m,x)=>{const k=f(x);m[k]=(m[k]||0)+1;return m;},{});
