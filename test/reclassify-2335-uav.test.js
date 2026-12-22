@@ -57,3 +57,27 @@ test('2335 protest -> uav once, draft/cache/log in step, no rerun', async () => 
   assert.equal(again.state, 'done');
   assert.equal(calls.length, 1, 'one-shot never reruns');
 });
+
+test('2335 already swept from live list: restored from archive+draft+log', async () => {
+  calls.length = 0;
+  store._apply({
+    alerts: [],
+    archive: [{ id: 'a2335', type: 'protest', title: 'مظاهرة — القنيطرة', title_en: 'Protest — Quneitra', description: 'إذاعة الجيش الإسرائيلي تعلن رصد طائرة مسيرة فوق المنطقة الأمنية في القنيطرة', timestamp: '2026-12-22T12:03:56Z', place: { name_ar: 'القنيطرة', governorate_ar: 'القنيطرة' }, location: { latitude: 33.12, longitude: 35.82 }, is_active: false, telegram_url: 'https://t.me/Red_Alert_Syria/2335' }],
+    log: [{ id: 'a2335', ty: 'protest', ts: '2026-12-22T12:03:56Z', m: 2335, ga: 'القنيطرة' }],
+    news: {
+      alerts: [{ id: 'a2335', type: 'protest', headline: 'مظاهرة — القنيطرة' }],
+      drafts: { d1: { id: 'd1', status: 'published', alertId: 'a2335', postId: 2335, type: 'protest', headline: 'رصد طائرة مسيرة فوق المنطقة الأمنية في القنيطرة', body: '', srcs: [{ u: 'src', name: 'Src' }] } },
+    },
+    maint: {},
+  });
+  const r = await reclassify2335Once({ store, api: {}, retype });
+  assert.equal(r.state, 'done');
+  assert.equal(r.restored, true);
+  const a = store.getAlert('a2335');
+  assert.equal(a.type, 'uav');
+  assert.equal(a.title, 'تحليق مسيّرة — القنيطرة');
+  assert.equal(a.channel_message_id, 2335);
+  assert.equal(store.state.log[0].ty, 'uav');
+  assert.equal(store.state.archive[0].type, 'uav');
+  assert.equal(store.state.news.drafts.d1.type, 'uav');
+});
