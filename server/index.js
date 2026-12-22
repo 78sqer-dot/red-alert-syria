@@ -9,6 +9,7 @@ import {fixGov2115And2118} from './fix-gov-2115-2118.js';
 import {fix2270CrossingLocation} from './fix-2270-crossing-location.js';
 import { deleteDuplicatePosts2283And2287Once } from './delete-duplicate-posts-2283-2287.js';
 import { deleteDuplicatePost2302Once } from './delete-duplicate-post-2302.js';
+import { deleteDuplicatePosts2314Once } from './delete-duplicate-posts-2314-2315-2318.js';
 import {removeWrongplace1830} from './remove-wrongplace-1830.js';
 import {removeStatement1841} from './remove-statement-1841.js';
 import {removeMistakenWorkshopJob} from './remove-mistaken-workshop-job.js';
@@ -824,6 +825,18 @@ async function start() {
         } catch (e) { console.warn('[delete-duplicate-2302]', e?.message || e); if (++n < 20) setTimeout(runDelete2302, 60000).unref(); }
       };
       setTimeout(runDelete2302, 56000).unref();
+    }
+    // Owner order 2026-12-22 («بوت تنظيف»): delete duplicates 2314/2315/2318 once (kept: 2313/2322).
+    {
+      let n = 0;
+      const runDelete2314 = async () => {
+        try {
+          const r = await deleteDuplicatePosts2314Once({ store, api: bots.admin.api, channel: config.channel });
+          console.log('[delete-duplicates-2314-2315-2318]', JSON.stringify(r));
+          if (r.state !== 'done' && ++n < 20) setTimeout(runDelete2314, 60000).unref();
+        } catch (e) { console.warn('[delete-duplicates-2314-2315-2318]', e?.message || e); if (++n < 20) setTimeout(runDelete2314, 60000).unref(); }
+      };
+      setTimeout(runDelete2314, 57000).unref();
     }
     setTimeout(()=>{try{
       const now=Date.now(),by=(a,f)=>a.reduce((m,x)=>{const k=f(x);m[k]=(m[k]||0)+1;return m;},{});
