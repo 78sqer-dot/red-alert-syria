@@ -12,6 +12,7 @@ import { deleteDuplicatePost2302Once } from './delete-duplicate-post-2302.js';
 import { deleteDuplicatePosts2314Once } from './delete-duplicate-posts-2314-2315-2318.js';
 import { deleteDuplicatePost2336Once } from './delete-duplicate-post-2336.js';
 import { deleteDuplicatePosts2356Once } from './delete-duplicate-posts-2356-2360-2362-2363-2365.js';
+import { deleteDuplicatePosts2369Once } from './delete-duplicate-posts-2369-2370-2372-2354-2364.js';
 import { reclassify2335Once } from './reclassify-2335-uav.js';
 import {removeWrongplace1830} from './remove-wrongplace-1830.js';
 import {removeStatement1841} from './remove-statement-1841.js';
@@ -864,6 +865,18 @@ async function start() {
         } catch (e) { console.warn('[delete-duplicates-2356-2360-2362-2363-2365]', e?.message || e); if (++n < 20) setTimeout(runDelete2356, 60000).unref(); }
       };
       setTimeout(runDelete2356, 59000).unref();
+    }
+    // Owner order 2026-12-24 («بوت تنظيف»): delete duplicates 2369/2370/2372/2354/2364 once (kept: 2367/2351/2343).
+    {
+      let n = 0;
+      const runDelete2369 = async () => {
+        try {
+          const r = await deleteDuplicatePosts2369Once({ store, api: bots.admin.api, channel: config.channel });
+          console.log('[delete-duplicates-2369-2370-2372-2354-2364]', JSON.stringify(r));
+          if (r.state !== 'done' && ++n < 20) setTimeout(runDelete2369, 60000).unref();
+        } catch (e) { console.warn('[delete-duplicates-2369-2370-2372-2354-2364]', e?.message || e); if (++n < 20) setTimeout(runDelete2369, 60000).unref(); }
+      };
+      setTimeout(runDelete2369, 60000).unref();
     }
     // Owner order 2026-12-22: post 2335 (Israeli drone over Quneitra) was
     // classified «مظاهرة» — reclassify once to «تحليق مسيّرة» in place.

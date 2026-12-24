@@ -353,8 +353,11 @@ export function inferArmyCategory(text, sourceUsername = '', links = []) {
   if (units) return 'units';
   if (recruitment && hasOfficialApplicationLink(text, links, source)) return 'official_links';
   if (recruitment) return 'recruitment';
-  if (police) return 'police';
-  if (security) return 'security';
+  // Post 2380: military trainings at the police school («مدرسة الشرطة») were
+  // typed police salaries on the bare word «الشرطة». Police/security are
+  // salary categories: they require salary meaning, else army news below.
+  if (police && hasSalary) return 'police';
+  if (security && hasSalary) return 'security';
   if (hasSalary && MILITARY_PAY_CONTEXT.test(n)) return 'army';
   if (armyAffairsKind(text, sourceUsername, links)) return 'news';
   return null;
