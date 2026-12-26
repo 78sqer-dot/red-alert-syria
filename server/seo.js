@@ -17,6 +17,7 @@ import { publicPrices, fmtNew } from './prices.js';
 import { publicBorders, BORDER_STATUS } from './borders.js';
 import { publicPower, publicRoads, ROAD_STATUS, roadWhere } from './services.js';
 import { jobsState } from './jobs.js';
+import { isApplicationDeadlineExpired } from './application-deadline.js';
 
 // Data-backed FAQ on governorate pages. One page first (sample for the owner's review), widened once it is approved.
 const FAQ_GOVS = null; // null = every governorate page; a Set of slugs limits it to those
@@ -1233,13 +1234,14 @@ function jobsPage(lang) {
   } catch { jobs = []; }
   const updated = jobs[0] ? (Date.parse(jobs[0].publishedAt || jobs[0].createdAt) || 0) : 0;
   const place = (j) => (j.location ? (en ? (j.location.name_en || j.location.gov_en || '') : (j.location.name_ar || j.location.gov_ar || '')) : '');
-  const answer = jobs.length
-    ? (en ? `${jobs.length} job ads open right now, newest first.` : `${num(jobs.length, lang)} إعلان وظيفة معروض حالياً، الأحدث أولاً.`)
+  const open = jobs.filter((j) => !isApplicationDeadlineExpired(j.applicationDeadline));
+  const answer = open.length
+    ? (en ? `${open.length} job ads open right now, newest first.` : `${num(open.length, lang)} إعلان وظيفة معروض حالياً، الأحدث أولاً.`)
     : (en ? 'No job ads are open on the site right now.' : 'ما في إعلانات وظائف معروضة على الموقع حالياً.');
   const list = jobs.map((j) => {
     const link = j.sourceUrl || (Array.isArray(j.links) && j.links[0]) || '';
     const ttl = j.title || (en ? 'Job opportunity' : 'فرصة عمل');
-    return `<li class="ev" style="--c:#229ed9"><div><div class="t">${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(ttl)}</a>` : esc(ttl)}</div>${place(j) ? `<div class="p">📍 ${esc(place(j))}</div>` : ''}${j.applicationDeadline ? `<div class="p">${en ? 'Apply by' : 'آخر موعد'}: ${esc(j.applicationDeadline)}</div>` : ''}</div><div class="w">${esc(fmtWhen(Date.parse(j.publishedAt || j.createdAt), lang))}</div></li>`;
+    return `<li class="ev" style="--c:#229ed9"><div><div class="t">${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(ttl)}</a>` : esc(ttl)}</div>${place(j) ? `<div class="p">📍 ${esc(place(j))}</div>` : ''}${j.applicationDeadline ? `<div class="p">${en ? 'Apply by' : 'آخر موعد'}: ${esc(j.applicationDeadline)}${isApplicationDeadlineExpired(j.applicationDeadline) ? ` · <b>${en ? 'Applications closed' : 'انتهى التقديم'}</b>` : ''}</div>` : ''}</div><div class="w">${esc(fmtWhen(Date.parse(j.publishedAt || j.createdAt), lang))}</div></li>`;
   }).join('');
   const title = en ? 'Jobs in Syria — latest openings | Red Alert Syria' : 'وظائف في سوريا — أحدث الإعلانات | الإنذار الأحمر سوريا';
   const desc = `${answer} ${en ? 'Jobs published on the Red Alert Syria channel, newest first, with place and deadline.' : 'وظائف منشورة على قناة الإنذار الأحمر سوريا، الأحدث أولاً، مع المكان وآخر موعد.'}`;
