@@ -1178,8 +1178,9 @@ function fuelPage(lang) {
   const sinceMs = since ? Date.parse(since) : 0;
   const checkedMs = f?.checked ? Date.parse(f.checked) : 0;
   const updated = checkedMs || sinceMs;
-  const label = (it) => (en && it.name_en ? it.name_en : (it.name || it.k));
-  const val = (it) => (Number.isFinite(it.price) ? `${fmtNew(it.price)}${it.unit ? ` ${en ? (/لتر/.test(it.unit) ? 'SYP/L' : it.unit) : it.unit}` : ''}` : (en ? 'no verified price' : 'ما في سعر موثّق'));
+  const label = (it) => (en && it.name_en ? it.name_en : (!en && it.k === 'diesel' ? 'مازوت نوع أول' : (it.name || it.k)));
+  const arUnit = (u) => (u === 'لتر' ? 'ليرة/لتر' : u === 'أسطوانة' ? 'ليرة/أسطوانة' : u);
+  const val = (it) => (Number.isFinite(it.price) ? `${fmtNew(it.price)}${it.unit ? ` ${en ? (/لتر/.test(it.unit) ? 'SYP/L' : it.unit) : arUnit(it.unit)}` : ''}` : (en ? 'no verified price' : 'ما في سعر موثّق'));
   const answer = list.length
     ? `${list.slice(0, 4).map((it) => `${label(it)}: ${val(it)}`).join(' · ')}${since ? (en ? ` — official decision dated ${since}` : ` — التسعيرة الرسمية بتاريخ ${since}`) : ''}`
     : (en ? 'We have no verified fuel price right now; the sources below are the ones this page reads.' : 'ما عندنا تسعيرة محروقات موثّقة هلق؛ المصادر تحت هي اللي بتقرأ منها الصفحة.');
