@@ -1,6 +1,7 @@
 import {createEnergyMonitor} from './official-energy-monitor.js';
 import {bind1675SourcePeriods} from './source-warning-lifecycle.js';
 import {recoverMissingSnapshots} from './bot.js';
+import {rescueSnapshotAlerts} from './rescue-today-alerts.js';
 import {repair1686Once,repair1687Once,repair1689Once,repair1690Once,repair1691Once,repair1694Once,repair1696Once,repair1701Once,repair1702Once,repair1703Once,ownerChannelFixes1201Once,stripQuoteBlock1201Once} from './bot.js';
 import {correct1684Source} from './correct-1684-source.js';
 import {removeDuplicate1683} from './remove-duplicate-1683.js';
@@ -689,6 +690,12 @@ async function start() {
       process.exit(1);
     }
   }
+  // 1b) The day's alerts must be on the map after any restart (owner, 27 Dec 2026: «حاول ما تمسح شي»).
+  // The restore above is the real path; this only puts back an id it did not bring (additive, never a delete).
+  try {
+    const rescued = rescueSnapshotAlerts(store);
+    if (rescued.added) console.log('[rescue]', JSON.stringify(rescued));
+  } catch (e) { console.error('[rescue] failed', e.message); }
   // 2) apply hand-over overrides saved from the bot (owner / tokens / channel)
   applyProject(store.project);
   try { console.log('[archive-backfill]', JSON.stringify(backfillArchiveFromChannel(store))); } catch (e) { console.error('[archive-backfill]', e.message); }

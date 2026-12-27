@@ -1,0 +1,1936 @@
+[
+{
+"id": "be968a83-a592-4d15-9bf3-778df94097bc",
+"type": "smuggling_drugs",
+"title": "تهريب مخدرات — جوسية",
+"title_en": "Drug smuggling — Jusiyah",
+"description": "أمانة الجمارك في منفذ جوسية الحدودي تحبط محاولة تهريب 78 كغ من حشيش و3 آلاف حبة مخدّرة مخبأة داخل أجهزة منزلية بحوزة قادم من لبنان.",
+"description_en": "Customs authority at the Joussieh border crossing thwarts an attempt to smuggle 78 kg of hashish and 3,000 narcotic pills hidden inside home appliances in the possession of an incoming traveler from Lebanon.",
+"location": {
+"latitude": 34.43517,
+"longitude": 36.56922
+},
+"place": {
+"name_ar": "جوسية",
+"name_en": "Jusiyah",
+"district_ar": "القصير",
+"district_en": "Al-Qusayr",
+"governorate_ar": "حمص",
+"governorate_en": "Homs",
+"governorate": "11"
+},
+"areas": [
+"جوسية",
+"حمص"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 34.43517,
+"lon": 36.56922,
+"km": 1.8
+}
+],
+"timestamp": "2026-12-26T21:06:47.903Z",
+"expires_at": "2026-12-27T03:06:47.903Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-26T21:06:47.903Z",
+"kind": "published",
+"title": "تهريب مخدرات — جوسية",
+"description": "أمانة الجمارك في منفذ جوسية الحدودي تحبط محاولة تهريب 78 كغ من حشيش و3 آلاف حبة مخدّرة مخبأة داخل أجهزة منزلية بحوزة قادم من لبنان.",
+"is_active": true
+},
+{
+"at": "2026-12-26T21:06:48.564Z",
+"kind": "updated",
+"title": "تهريب مخدرات — جوسية",
+"description": "أمانة الجمارك في منفذ جوسية الحدودي تحبط محاولة تهريب 78 كغ من حشيش و3 آلاف حبة مخدّرة مخبأة داخل أجهزة منزلية بحوزة قادم من لبنان.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2460"
+},
+{
+"id": "94229210-317f-426a-a7f6-05e8e0c816cb",
+"type": "artillery",
+"title": "قصف مدفعي — الأصبح",
+"title_en": "Artillery shelling — Al Asbah",
+"description": "قصف مدفعي إسرائيلي يستهدف محيط تل الأحمر الشرقي وقرية الأصبح بريف القنيطرة.",
+"description_en": "Israeli artillery shelling targets the vicinity of the eastern Tal al-Ahmar and the village of al-Asbah in the Quneitra countryside.",
+"location": {
+"latitude": 32.97987,
+"longitude": 35.88552
+},
+"place": {
+"name_ar": "الأصبح",
+"name_en": "Al Asbah",
+"district_ar": "القنيطرة",
+"district_en": "Quneitra",
+"governorate_ar": "القنيطرة",
+"governorate_en": "Quneitra",
+"governorate": "03"
+},
+"areas": [
+"الأصبح",
+"القنيطرة"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 32.97987,
+"lon": 35.88552,
+"km": 1.8
+}
+],
+"timestamp": "2026-12-26T22:53:46.475Z",
+"expires_at": "2026-12-27T04:53:46.475Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-26T22:53:46.475Z",
+"kind": "published",
+"title": "قصف مدفعي — الأصبح",
+"description": "قصف مدفعي إسرائيلي يستهدف محيط تل الأحمر الشرقي وقرية الأصبح بريف القنيطرة.",
+"is_active": true
+},
+{
+"at": "2026-12-26T22:53:47.468Z",
+"kind": "updated",
+"title": "قصف مدفعي — الأصبح",
+"description": "قصف مدفعي إسرائيلي يستهدف محيط تل الأحمر الشرقي وقرية الأصبح بريف القنيطرة.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2461"
+},
+{
+"id": "95b03f66-8bdd-4afd-88a5-26d635e0ff88",
+"type": "warplane",
+"title": "تحليق طيران حربي — حوض اليرموك",
+"title_en": "Warplane activity — Yarmouk Basin",
+"description": "طائرات حربية إسرائيلية تطلق 3 بالونات حرارية في أجواء منطقة حوض اليرموك بريف درعا الغربي.",
+"description_en": "Israeli warplanes launched three thermal flares over the Yarmouk Basin area in the western Daraa countryside.",
+"location": {
+"latitude": 32.786,
+"longitude": 35.878
+},
+"place": {
+"name_ar": "حوض اليرموك",
+"name_en": "Yarmouk Basin",
+"district_ar": "درعا",
+"district_en": "Daraa",
+"governorate_ar": "درعا",
+"governorate_en": "Daraa",
+"governorate": "06"
+},
+"areas": [
+"حوض اليرموك",
+"درعا"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 32.786,
+"lon": 35.878,
+"km": 7.5
+}
+],
+"timestamp": "2026-12-26T22:59:11.770Z",
+"expires_at": "2026-12-26T23:59:11.770Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-26T22:59:11.770Z",
+"kind": "published",
+"title": "تحليق طيران حربي — حوض اليرموك",
+"description": "طائرات حربية إسرائيلية تطلق 3 بالونات حرارية في أجواء منطقة حوض اليرموك بريف درعا الغربي.",
+"is_active": true
+},
+{
+"at": "2026-12-26T22:59:12.874Z",
+"kind": "updated",
+"title": "تحليق طيران حربي — حوض اليرموك",
+"description": "طائرات حربية إسرائيلية تطلق 3 بالونات حرارية في أجواء منطقة حوض اليرموك بريف درعا الغربي.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2462"
+},
+{
+"id": "921061d4-fc97-46dd-b571-e89de6b56186",
+"type": "explosion",
+"title": "انفجار — أم الخير",
+"title_en": "Explosion — Umm Al-Khayr",
+"description": "رصد لغم أرضي على طريق قرية أم الخير بريف رأس العين شمال الحسكة.",
+"description_en": "A landmine was detected on the road to the village of Umm al-Khair in the Ras al-Ayn countryside, north of Hasakah.",
+"location": {
+"latitude": 36.63208,
+"longitude": 40.25629
+},
+"place": {
+"name_ar": "أم الخير",
+"name_en": "Umm Al-Khayr",
+"district_ar": "الحسكة",
+"district_en": "Al-Hasakah",
+"governorate_ar": "الحسكة",
+"governorate_en": "Al-Hasakah",
+"governorate": "01"
+},
+"areas": [
+"أم الخير",
+"الحسكة"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 36.63208,
+"lon": 40.25629,
+"km": 1.8
+}
+],
+"timestamp": "2026-12-27T06:29:06.121Z",
+"expires_at": "2026-12-27T10:29:06.121Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T06:29:06.121Z",
+"kind": "published",
+"title": "انفجار — أم الخير",
+"description": "رصد لغم أرضي على طريق قرية أم الخير بريف رأس العين شمال الحسكة.",
+"is_active": true
+},
+{
+"at": "2026-12-27T06:29:08.807Z",
+"kind": "updated",
+"title": "انفجار — أم الخير",
+"description": "رصد لغم أرضي على طريق قرية أم الخير بريف رأس العين شمال الحسكة.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2465"
+},
+{
+"id": "78214b3c-a4a1-4ae5-beb9-02acaccda96e",
+"type": "brawl",
+"title": "مشاجرة — الحمزية",
+"title_en": "Brawl — Hamziyeh",
+"description": "مقتل ثلاثة أشخاص بينهم طفلة إثر مشاجرة بين عائلتين في قرية الحمزية بريف سلقين شمالي إدلب.",
+"description_en": "Three people, including a child, were killed as a result of a dispute between two families in the village of Hamziyah in the Salqin countryside, north of Idlib.",
+"location": {
+"latitude": 36.10364,
+"longitude": 36.38573
+},
+"place": {
+"name_ar": "الحمزية",
+"name_en": "Hamziyeh",
+"district_ar": "حارم",
+"district_en": "Harem",
+"governorate_ar": "إدلب",
+"governorate_en": "Idlib",
+"governorate": "12"
+},
+"areas": [
+"الحمزية",
+"إدلب"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 36.10364,
+"lon": 36.38573,
+"km": 1.8
+}
+],
+"timestamp": "2026-12-27T08:03:16.766Z",
+"expires_at": "2026-12-27T12:03:16.766Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T08:03:16.766Z",
+"kind": "published",
+"title": "مشاجرة — الحمزية",
+"description": "مقتل ثلاثة أشخاص بينهم طفلة إثر مشاجرة بين عائلتين في قرية الحمزية بريف سلقين شمالي إدلب.",
+"is_active": true
+},
+{
+"at": "2026-12-27T08:03:19.064Z",
+"kind": "updated",
+"title": "مشاجرة — الحمزية",
+"description": "مقتل ثلاثة أشخاص بينهم طفلة إثر مشاجرة بين عائلتين في قرية الحمزية بريف سلقين شمالي إدلب.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2468"
+},
+{
+"id": "cc742ede-0dd2-4d2d-8694-bc1bbad0f32f",
+"type": "political",
+"title": "تطور سياسي — دمشق",
+"title_en": "Political development — Damascus",
+"description": "التزام مكاتب الصرافة في دمشق بالتسعيرة الرسمية للدولار الصادرة عن البنك المركزي لأول مرة.",
+"description_en": "Exchange offices in Damascus have complied with the central bank's official dollar exchange rate for the first time.",
+"location": {
+"latitude": 33.5102,
+"longitude": 36.29128
+},
+"place": {
+"name_ar": "دمشق",
+"name_en": "Damascus",
+"district_ar": "دمشق",
+"district_en": "Damascus",
+"governorate_ar": "دمشق",
+"governorate_en": "Damascus",
+"governorate": "13"
+},
+"areas": [
+"دمشق"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 33.5102,
+"lon": 36.29128,
+"km": 4.5
+}
+],
+"timestamp": "2026-12-27T08:55:07.230Z",
+"expires_at": "2026-12-27T14:55:07.230Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T08:55:07.230Z",
+"kind": "published",
+"title": "تطور سياسي — دمشق",
+"description": "التزام مكاتب الصرافة في دمشق بالتسعيرة الرسمية للدولار الصادرة عن البنك المركزي لأول مرة.",
+"is_active": true
+},
+{
+"at": "2026-12-27T08:55:09.870Z",
+"kind": "updated",
+"title": "تطور سياسي — دمشق",
+"description": "التزام مكاتب الصرافة في دمشق بالتسعيرة الرسمية للدولار الصادرة عن البنك المركزي لأول مرة.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2469"
+},
+{
+"id": "90ea0b1b-5ece-4288-abc7-c5738d859c4f",
+"type": "accident",
+"title": "حادث سير — القصير",
+"title_en": "Traffic accident — Al Qusayr",
+"description": "الدفاع المدني يسعف شاباً سقطت سيارته من الجسر العالي في نهر العاصي بمنطقة القصير في حمص.",
+"description_en": "Civil Defense rescues a young man whose car fell from the high bridge into the Orontes River in the al-Qusayr area of Homs.",
+"location": {
+"latitude": 34.5078,
+"longitude": 36.58029
+},
+"place": {
+"name_ar": "القصير",
+"name_en": "Al Qusayr",
+"district_ar": "القصير",
+"district_en": "Al-Qusayr",
+"governorate_ar": "حمص",
+"governorate_en": "Homs",
+"governorate": "11"
+},
+"areas": [
+"القصير",
+"حمص"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 34.5078,
+"lon": 36.58029,
+"km": 3.2
+}
+],
+"timestamp": "2026-12-27T09:35:49.967Z",
+"expires_at": "2026-12-27T11:35:49.967Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T09:35:49.967Z",
+"kind": "published",
+"title": "حادث سير — القصير",
+"description": "الدفاع المدني يسعف شاباً سقطت سيارته من الجسر العالي في نهر العاصي بمنطقة القصير في حمص.",
+"is_active": true
+},
+{
+"at": "2026-12-27T09:35:52.269Z",
+"kind": "updated",
+"title": "حادث سير — القصير",
+"description": "الدفاع المدني يسعف شاباً سقطت سيارته من الجسر العالي في نهر العاصي بمنطقة القصير في حمص.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2470"
+},
+{
+"id": "ff8b0628-6d87-4e9e-b24f-7bb375e761e9",
+"type": "protest",
+"title": "مظاهرة — معدان (معدن جديد)",
+"title_en": "Protest — Maadan",
+"description": "تنظيم وقفة احتجاجية لمعلمي مجمع معدان التربوي بريف الرقة الشرقي للمطالبة بتثبيتهم في وظائفهم.",
+"description_en": "A protest was held by teachers from the Maedan educational complex in the eastern Raqqa countryside to demand permanent contracts.",
+"location": {
+"latitude": 35.7552,
+"longitude": 39.59835
+},
+"place": {
+"name_ar": "معدان (معدن جديد)",
+"name_en": "Maadan",
+"district_ar": "الرقة",
+"district_en": "Ar-Raqqah",
+"governorate_ar": "الرقة",
+"governorate_en": "Ar-Raqqah",
+"governorate": "04"
+},
+"areas": [
+"معدان (معدن جديد)",
+"الرقة"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 35.7552,
+"lon": 39.59835,
+"km": 2.4
+}
+],
+"timestamp": "2026-12-27T09:49:17.273Z",
+"expires_at": "2026-12-27T13:49:17.273Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T09:49:17.273Z",
+"kind": "published",
+"title": "مظاهرة — معدان (معدن جديد)",
+"description": "تنظيم وقفة احتجاجية لمعلمي مجمع معدان التربوي بريف الرقة الشرقي للمطالبة بتثبيتهم في وظائفهم.",
+"is_active": true
+},
+{
+"at": "2026-12-27T09:49:18.863Z",
+"kind": "updated",
+"title": "مظاهرة — معدان (معدن جديد)",
+"description": "تنظيم وقفة احتجاجية لمعلمي مجمع معدان التربوي بريف الرقة الشرقي للمطالبة بتثبيتهم في وظائفهم.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2471"
+},
+{
+"id": "40426969-32ef-46ff-816b-cf6bca5b11eb",
+"type": "warplane",
+"title": "تحليق طيران حربي — دمشق",
+"title_en": "Warplane activity — Damascus",
+"location": {
+"latitude": 33.5102,
+"longitude": 36.29128
+},
+"place": {
+"name_ar": "دمشق",
+"name_en": "Damascus",
+"district_ar": "دمشق",
+"district_en": "Damascus",
+"governorate_ar": "دمشق",
+"governorate_en": "Damascus",
+"governorate": "13"
+},
+"areas": [
+"دمشق"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 33.5102,
+"lon": 36.29128,
+"km": 4.5
+}
+],
+"timestamp": "2026-12-27T09:54:14.376Z",
+"expires_at": "2026-12-27T10:54:14.376Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T09:54:14.376Z",
+"kind": "published",
+"title": "تحليق طيران حربي — دمشق",
+"description": "",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2472",
+"media_items": [
+{
+"type": "photo",
+"mime_type": "image/jpeg",
+"version": "2cc5c79ea5ca"
+}
+]
+},
+{
+"id": "6d177fac-b1e7-4a33-aa95-4d5bcf50d48c",
+"type": "targeted_strike",
+"title": "استهداف — الأصبح",
+"title_en": "Targeted strike — Al Asbah",
+"description": "وزارة الطاقة: الاحتلال استهدف بالمدفعية محطة ضخ مياه الأصبح في ريف القنيطرة بعد إعادة تأهيلها بنحو 20 يوما",
+"description_en": "Ministry of Energy: The occupation targeted with artillery the Al-Asbah water pumping station in the Quneitra countryside, about 20 days after its rehabilitation.",
+"location": {
+"latitude": 32.97987,
+"longitude": 35.88552
+},
+"place": {
+"name_ar": "الأصبح",
+"name_en": "Al Asbah",
+"district_ar": "القنيطرة",
+"district_en": "Quneitra",
+"governorate_ar": "القنيطرة",
+"governorate_en": "Quneitra",
+"governorate": "03"
+},
+"areas": [
+"الأصبح",
+"القنيطرة"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 32.97987,
+"lon": 35.88552,
+"km": 1.8
+}
+],
+"timestamp": "2026-12-27T10:04:12.765Z",
+"expires_at": "2026-12-27T12:04:12.765Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T10:04:12.765Z",
+"kind": "published",
+"title": "استهداف — الأصبح",
+"description": "وزارة الطاقة: الاحتلال استهدف بالمدفعية محطة ضخ مياه الأصبح في ريف القنيطرة بعد إعادة تأهيلها بنحو 20 يوما",
+"is_active": true
+},
+{
+"at": "2026-12-27T10:04:20.768Z",
+"kind": "updated",
+"title": "استهداف — الأصبح",
+"description": "وزارة الطاقة: الاحتلال استهدف بالمدفعية محطة ضخ مياه الأصبح في ريف القنيطرة بعد إعادة تأهيلها بنحو 20 يوما",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2473"
+},
+{
+"id": "094cde61-03f4-4019-91ce-3957f48bbfcd",
+"type": "warplane",
+"title": "تحليق طيران حربي — القنيطرة",
+"title_en": "Warplane activity — Al Qunaytirah",
+"description": "تحليق طيران حربي إسرائيلي في أجواء جنوب القنيطرة.",
+"description_en": "Israeli warplanes are flying over the southern Quneitra countryside.",
+"location": {
+"latitude": 33.12595,
+"longitude": 35.82461
+},
+"place": {
+"name_ar": "القنيطرة",
+"name_en": "Al Qunaytirah",
+"district_ar": "القنيطرة",
+"district_en": "Quneitra",
+"governorate_ar": "القنيطرة",
+"governorate_en": "Quneitra",
+"governorate": "03"
+},
+"areas": [
+"القنيطرة"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 33.12595,
+"lon": 35.82461,
+"km": 4.5
+}
+],
+"timestamp": "2026-12-27T10:22:05.477Z",
+"expires_at": "2026-12-27T11:22:05.477Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T10:22:05.477Z",
+"kind": "published",
+"title": "تحليق طيران حربي — القنيطرة",
+"description": "تحليق طيران حربي إسرائيلي في أجواء جنوب القنيطرة.",
+"is_active": true
+},
+{
+"at": "2026-12-27T10:22:13.169Z",
+"kind": "updated",
+"title": "تحليق طيران حربي — القنيطرة",
+"description": "تحليق طيران حربي إسرائيلي في أجواء جنوب القنيطرة.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2474"
+},
+{
+"id": "c7dd2a07-35ed-4366-b277-f8f3e8fe0e25",
+"type": "smuggling_drugs",
+"title": "تهريب مخدرات — جوسية",
+"title_en": "Drug smuggling — Jusiyah",
+"description": "أمانة الجمارك في منفذ جوسية الحدودي تحبط محاولة تهريب 78 كغ من الحشيش و3 آلاف حبّة مخدرة.",
+"description_en": "Customs administration at the Joussieh border crossing thwarts an attempt to smuggle 78 kg of hashish and 3,000 narcotic pills.",
+"location": {
+"latitude": 34.43517,
+"longitude": 36.56922
+},
+"place": {
+"name_ar": "جوسية",
+"name_en": "Jusiyah",
+"district_ar": "القصير",
+"district_en": "Al-Qusayr",
+"governorate_ar": "حمص",
+"governorate_en": "Homs",
+"governorate": "11"
+},
+"areas": [
+"جوسية",
+"حمص"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 34.43517,
+"lon": 36.56922,
+"km": 1.8
+}
+],
+"timestamp": "2026-12-27T10:33:06.984Z",
+"expires_at": "2026-12-27T16:33:06.984Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T10:33:06.984Z",
+"kind": "published",
+"title": "تهريب مخدرات — جوسية",
+"description": "أمانة الجمارك في منفذ جوسية الحدودي تحبط محاولة تهريب 78 كغ من الحشيش و3 آلاف حبّة مخدرة.",
+"is_active": true
+},
+{
+"at": "2026-12-27T10:33:07.864Z",
+"kind": "updated",
+"title": "تهريب مخدرات — جوسية",
+"description": "أمانة الجمارك في منفذ جوسية الحدودي تحبط محاولة تهريب 78 كغ من الحشيش و3 آلاف حبّة مخدرة.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2475"
+},
+{
+"id": "0fe25473-ecf2-48c9-8882-b360bb68d9b1",
+"type": "political",
+"title": "تطور سياسي — دمشق",
+"title_en": "Political development — Damascus",
+"description": "استضاف وزير الزراعة السوري باسل سويدان في دمشق وزير البيئة والمياه والزراعة السعودي عبدالرحمن بن عبدالمحسن الفضلي لبحث تعزيز التعاون الزراعي والأمن الغذائي.",
+"description_en": "Syrian Agriculture Minister Basel Suwaidan hosted Saudi Minister of Environment, Water and Agriculture Abdulrahman bin Abdulmohsen Al-Fadley in Damascus to discuss enhancing agricultural cooperation and food security.",
+"location": {
+"latitude": 33.5102,
+"longitude": 36.29128
+},
+"place": {
+"name_ar": "دمشق",
+"name_en": "Damascus",
+"district_ar": "دمشق",
+"district_en": "Damascus",
+"governorate_ar": "دمشق",
+"governorate_en": "Damascus",
+"governorate": "13"
+},
+"areas": [
+"دمشق"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 33.5102,
+"lon": 36.29128,
+"km": 4.5
+}
+],
+"timestamp": "2026-12-27T11:20:05.641Z",
+"expires_at": "2026-12-27T17:20:05.641Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T11:20:05.641Z",
+"kind": "published",
+"title": "تطور سياسي — دمشق",
+"description": "استضاف وزير الزراعة السوري باسل سويدان في دمشق وزير البيئة والمياه والزراعة السعودي عبدالرحمن بن عبدالمحسن الفضلي لبحث تعزيز التعاون الزراعي والأمن الغذائي.",
+"is_active": true
+},
+{
+"at": "2026-12-27T11:20:06.464Z",
+"kind": "updated",
+"title": "تطور سياسي — دمشق",
+"description": "استضاف وزير الزراعة السوري باسل سويدان في دمشق وزير البيئة والمياه والزراعة السعودي عبدالرحمن بن عبدالمحسن الفضلي لبحث تعزيز التعاون الزراعي والأمن الغذائي.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2476"
+},
+{
+"id": "c2f2a9df-5e24-4a81-a218-165bf08b8b3d",
+"type": "smuggling_drugs",
+"title": "تهريب مخدرات — الميادين",
+"title_en": "Drug smuggling — Al Mayadin",
+"description": "إدارة مكافحة المخدرات تفكك شبكة وتضبط 53 ألف حبة كبتاغون خلال نقلها بين البوكمال والميادين.",
+"description_en": "The Drug Control Administration dismantled a network and seized 53,000 Captagon pills while being transported between al-Bukamal and al-Mayadin.",
+"location": {
+"latitude": 35.01982,
+"longitude": 40.45154
+},
+"place": {
+"name_ar": "الميادين",
+"name_en": "Al Mayadin",
+"district_ar": "الميادين",
+"district_en": "Mayadin",
+"governorate_ar": "دير الزور",
+"governorate_en": "Deir ez-Zor",
+"governorate": "07"
+},
+"areas": [
+"الميادين",
+"دير الزور"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 35.01982,
+"lon": 40.45154,
+"km": 3.2
+}
+],
+"timestamp": "2026-12-27T11:45:16.563Z",
+"expires_at": "2026-12-27T17:45:16.563Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T11:45:16.563Z",
+"kind": "published",
+"title": "تهريب مخدرات — الميادين",
+"description": "إدارة مكافحة المخدرات تفكك شبكة وتضبط 53 ألف حبة كبتاغون خلال نقلها بين البوكمال والميادين.",
+"is_active": true
+},
+{
+"at": "2026-12-27T11:45:17.464Z",
+"kind": "updated",
+"title": "تهريب مخدرات — الميادين",
+"description": "إدارة مكافحة المخدرات تفكك شبكة وتضبط 53 ألف حبة كبتاغون خلال نقلها بين البوكمال والميادين.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2477"
+},
+{
+"id": "dd2f8d41-33b1-4a6b-b807-d5a226597223",
+"type": "political",
+"title": "تطور سياسي — دمشق",
+"title_en": "Political development — Damascus",
+"description": "وزارة الثقافة تقيم حفلاً تكريمياً للمبادرين بتسليم القطع الأثرية في المتحف الوطني بدمشق برعاية الأمانة العامة لرئاسة الجمهورية.",
+"description_en": "The Ministry of Culture holds an honoring ceremony for those who initiated the handover of antiquities at the National Museum in Damascus, under the auspices of the General Secretariat of the Presidency of the Republic.",
+"location": {
+"latitude": 33.5102,
+"longitude": 36.29128
+},
+"place": {
+"name_ar": "دمشق",
+"name_en": "Damascus",
+"district_ar": "دمشق",
+"district_en": "Damascus",
+"governorate_ar": "دمشق",
+"governorate_en": "Damascus",
+"governorate": "13"
+},
+"areas": [
+"دمشق"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 33.5102,
+"lon": 36.29128,
+"km": 4.5
+}
+],
+"timestamp": "2026-12-27T12:14:43.160Z",
+"expires_at": "2026-12-27T18:14:43.160Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T12:14:43.160Z",
+"kind": "published",
+"title": "تطور سياسي — دمشق",
+"description": "وزارة الثقافة تقيم حفلاً تكريمياً للمبادرين بتسليم القطع الأثرية في المتحف الوطني بدمشق برعاية الأمانة العامة لرئاسة الجمهورية.",
+"is_active": true
+},
+{
+"at": "2026-12-27T12:14:43.965Z",
+"kind": "updated",
+"title": "تطور سياسي — دمشق",
+"description": "وزارة الثقافة تقيم حفلاً تكريمياً للمبادرين بتسليم القطع الأثرية في المتحف الوطني بدمشق برعاية الأمانة العامة لرئاسة الجمهورية.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2480"
+},
+{
+"id": "51e07878-00e8-43cb-ad82-d3b7920a1917",
+"type": "political",
+"title": "تطور سياسي — دمشق",
+"title_en": "Political development — Damascus",
+"description": "وزير الداخلية يجري جولة تفقدية لإدارة المباحث الجنائية في دمشق للاطلاع على واقع العمل والجهود المبذولة لمكافحة الجريمة.",
+"description_en": "The Minister of Interior conducts an inspection tour of the Criminal Investigation Department in Damascus to review the work conditions and efforts exerted to combat crime.",
+"location": {
+"latitude": 33.5102,
+"longitude": 36.29128
+},
+"place": {
+"name_ar": "دمشق",
+"name_en": "Damascus",
+"district_ar": "دمشق",
+"district_en": "Damascus",
+"governorate_ar": "دمشق",
+"governorate_en": "Damascus",
+"governorate": "13"
+},
+"areas": [
+"دمشق"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 33.5102,
+"lon": 36.29128,
+"km": 4.5
+}
+],
+"timestamp": "2026-12-27T12:20:29.033Z",
+"expires_at": "2026-12-27T18:20:29.033Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T12:20:29.033Z",
+"kind": "published",
+"title": "تطور سياسي — دمشق",
+"description": "وزير الداخلية يجري جولة تفقدية لإدارة المباحث الجنائية في دمشق للاطلاع على واقع العمل والجهود المبذولة لمكافحة الجريمة.",
+"is_active": true
+},
+{
+"at": "2026-12-27T12:20:30.369Z",
+"kind": "updated",
+"title": "تطور سياسي — دمشق",
+"description": "وزير الداخلية يجري جولة تفقدية لإدارة المباحث الجنائية في دمشق للاطلاع على واقع العمل والجهود المبذولة لمكافحة الجريمة.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2481"
+},
+{
+"id": "0bb6f81a-7820-4bf9-8334-a4aff80fe2d6",
+"type": "political",
+"title": "تطور سياسي — ازرع",
+"title_en": "Political development — Izra",
+"description": "افتتاح قسم الإسعاف في مستشفى إزرع الوطني بريف درعا بحضور محافظ درعا ومدير الصحة.",
+"description_en": "The emergency department at Izra National Hospital in the Daraa countryside was opened in the presence of the Daraa governor and the health director.",
+"location": {
+"latitude": 32.86709,
+"longitude": 36.25072
+},
+"place": {
+"name_ar": "ازرع",
+"name_en": "Izra",
+"district_ar": "ازرع",
+"district_en": "Izra",
+"governorate_ar": "درعا",
+"governorate_en": "Daraa",
+"governorate": "06"
+},
+"areas": [
+"ازرع",
+"درعا"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 32.86709,
+"lon": 36.25072,
+"km": 3.2
+}
+],
+"timestamp": "2026-12-27T12:21:57.557Z",
+"expires_at": "2026-12-27T18:21:57.557Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T12:21:57.557Z",
+"kind": "published",
+"title": "تطور سياسي — ازرع",
+"description": "افتتاح قسم الإسعاف في مستشفى إزرع الوطني بريف درعا بحضور محافظ درعا ومدير الصحة.",
+"is_active": true
+},
+{
+"at": "2026-12-27T12:22:05.664Z",
+"kind": "updated",
+"title": "تطور سياسي — ازرع",
+"description": "افتتاح قسم الإسعاف في مستشفى إزرع الوطني بريف درعا بحضور محافظ درعا ومدير الصحة.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2482"
+},
+{
+"id": "d51a6d06-be60-42b6-a1af-69e8a7650ef6",
+"type": "political",
+"title": "تطور سياسي — الرقة",
+"title_en": "Political development — Ar Raqqah",
+"description": "وزارة الطاقة تحذر أهالي الرقة ودير الزور من ارتفاع منسوب نهر الفرات وتدعو للابتعاد عن مجرى النهر.",
+"description_en": "The Ministry of Energy warns residents of Raqqa and Deir ez-Zor about a rise in the Euphrates River water level and urges them to stay away from the riverbed.",
+"location": {
+"latitude": 35.95283,
+"longitude": 39.00788
+},
+"place": {
+"name_ar": "الرقة",
+"name_en": "Ar Raqqah",
+"district_ar": "الرقة",
+"district_en": "Ar-Raqqah",
+"governorate_ar": "الرقة",
+"governorate_en": "Ar-Raqqah",
+"governorate": "04"
+},
+"areas": [
+"الرقة"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 35.95283,
+"lon": 39.00788,
+"km": 4.5
+}
+],
+"timestamp": "2026-12-27T13:06:54.546Z",
+"expires_at": "2026-12-27T19:06:54.546Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T13:06:54.546Z",
+"kind": "published",
+"title": "تطور سياسي — الرقة",
+"description": "وزارة الطاقة تحذر أهالي الرقة ودير الزور من ارتفاع منسوب نهر الفرات وتدعو للابتعاد عن مجرى النهر.",
+"is_active": true
+},
+{
+"at": "2026-12-27T13:06:58.070Z",
+"kind": "updated",
+"title": "تطور سياسي — الرقة",
+"description": "وزارة الطاقة تحذر أهالي الرقة ودير الزور من ارتفاع منسوب نهر الفرات وتدعو للابتعاد عن مجرى النهر.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2483"
+},
+{
+"id": "10840732-2ffb-4ff4-ac65-3aae031c9192",
+"type": "political",
+"title": "تطور سياسي — الرقة",
+"title_en": "Political development — Ar Raqqah",
+"description": "وزارة الطوارئ: •المؤسسة العامة لسد الفرات تحذّر الأهالي في محافظتي الرقة ودير الزور ولا سيما القاطنين بالقرب من مجرى نهر الفرات من زيادة كميات المياه المُمرَّرة عبر سد كديران وذلك نتيجة ازدياد كميات المياه الواردة عبر نهر الفرات من الجانب التركي •ستقوم المؤسسة العامة لسد الفرات بتمرير المياه عبر سد كديران لتبلغ كمية المياه المُمرَّرة 1300 متر مكعب في الثانية لمدة 15 يومًا على الأقل •دائرة الإنذار المبكر تهيب بالأهالي ضرورة اتباع الإرشادات التالية •توخّي الحيطة والحذر بالقرب من مجرى نهر الفرات وضفافه •توخّي أقصى درجات الحيطة والحذر، ولا سيما في المنازل والمنشآت الواقعة ضمن حرم نهر الفرات",
+"description_en": "Ministry of Emergencies: The General Establishment for the Euphrates Dam warns residents in Raqqa and Deir ez-Zor governorates, especially those living near the Euphrates River bed, of an increase in water quantities released through the Kadiran Dam due to increased water flow from the Turkish side via the Euphrates River. The establishment will release water through the Kadiran Dam, reaching 1300 cubic meters per second for at least 15 days. The Early Warning Department urges residents to follow safety guidelines: exercise caution near the Euphrates River bed and banks, and exercise the utmost caution, especially in homes and facilities located within the Euphrates River basin.",
+"location": {
+"latitude": 35.95283,
+"longitude": 39.00788
+},
+"place": {
+"name_ar": "الرقة",
+"name_en": "Ar Raqqah",
+"district_ar": "الرقة",
+"district_en": "Ar-Raqqah",
+"governorate_ar": "الرقة",
+"governorate_en": "Ar-Raqqah",
+"governorate": "04"
+},
+"areas": [
+"الرقة"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 35.95283,
+"lon": 39.00788,
+"km": 4.5
+}
+],
+"timestamp": "2026-12-27T13:40:43.148Z",
+"expires_at": "2026-12-27T19:40:43.148Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T13:40:43.148Z",
+"kind": "published",
+"title": "تطور سياسي — الرقة",
+"description": "وزارة الطوارئ: •المؤسسة العامة لسد الفرات تحذّر الأهالي في محافظتي الرقة ودير الزور ولا سيما القاطنين بالقرب من مجرى نهر الفرات من زيادة كميات المياه المُمرَّرة عبر سد كديران وذلك نتيجة ازدياد كميات المياه الواردة عبر نهر الفرات من الجانب التركي •ستقوم المؤسسة العامة لسد الفرات بتمرير المياه عبر سد كديران لتبلغ كمية المياه المُمرَّرة 1300 متر مكعب في الثانية لمدة 15 يومًا على الأقل •دائرة الإنذار المبكر تهيب بالأهالي ضرورة اتباع الإرشادات التالية •توخّي الحيطة والحذر بالقرب من مجرى نهر الفرات وضفافه •توخّي أقصى درجات الحيطة والحذر، ولا سيما في المنازل والمنشآت الواقعة ضمن حرم نهر الفرات",
+"is_active": true
+},
+{
+"at": "2026-12-27T13:40:44.268Z",
+"kind": "updated",
+"title": "تطور سياسي — الرقة",
+"description": "وزارة الطوارئ: •المؤسسة العامة لسد الفرات تحذّر الأهالي في محافظتي الرقة ودير الزور ولا سيما القاطنين بالقرب من مجرى نهر الفرات من زيادة كميات المياه المُمرَّرة عبر سد كديران وذلك نتيجة ازدياد كميات المياه الواردة عبر نهر الفرات من الجانب التركي •ستقوم المؤسسة العامة لسد الفرات بتمرير المياه عبر سد كديران لتبلغ كمية المياه المُمرَّرة 1300 متر مكعب في الثانية لمدة 15 يومًا على الأقل •دائرة الإنذار المبكر تهيب بالأهالي ضرورة اتباع الإرشادات التالية •توخّي الحيطة والحذر بالقرب من مجرى نهر الفرات وضفافه •توخّي أقصى درجات الحيطة والحذر، ولا سيما في المنازل والمنشآت الواقعة ضمن حرم نهر الفرات",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2484"
+},
+{
+"id": "739b03f2-865f-49ca-848a-f2fab5875aea",
+"type": "political",
+"title": "تطور سياسي — الرقة",
+"title_en": "Political development — Ar Raqqah",
+"description": "تحذير للأهالي في الرقة ودير الزور من ارتفاع تدفق مياه الفرات خلال الأيام المقبلة حذّرت المؤسسة العامة لسد الفرات الأهالي في محافظتي الرقة ودير الزور، ولا سيما القاطنين بالقرب من مجرى نهر الفرات، من زيادة كميات المياه الممررة عبر سد كديران، نتيجة ارتفاع الوارد المائي من الجانب التركي. وأوضحت وزارة الطوارئ وإدارة الكوارث أن كمية المياه الممررة ستبلغ 1300 متر مكعب في الثانية، اعتباراً من اليوم الأحد 27 كانون الأول، ولمدة لا تقل عن 15 يوماً، وفقاً للمعطيات المائية والتشغيلية ومراقبة مناسيب النهر على امتداد مجراه من قبل وزارة الطاقة.",
+"description_en": "A warning was issued to residents in Raqqa and Deir ez-Zor, particularly those living near the Euphrates River bed, regarding an increase in water flow over the coming days. The General Establishment of the Euphrates Dam warned of rising water quantities released through the Kadiran Dam due to increased water inflow from the Turkish side. The Ministry of Emergency and Disaster Management stated that the released water volume will reach 1,300 cubic meters per second, starting today, Sunday, December 27, for a period of no less than 15 days, based on hydrological and operational data and monitoring of river levels along its course by the Ministry of Energy.",
+"location": {
+"latitude": 35.95283,
+"longitude": 39.00788
+},
+"place": {
+"name_ar": "الرقة",
+"name_en": "Ar Raqqah",
+"district_ar": "الرقة",
+"district_en": "Ar-Raqqah",
+"governorate_ar": "الرقة",
+"governorate_en": "Ar-Raqqah",
+"governorate": "04"
+},
+"areas": [
+"الرقة"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 35.95283,
+"lon": 39.00788,
+"km": 4.5
+}
+],
+"timestamp": "2026-12-27T13:59:00.288Z",
+"expires_at": "2026-12-27T19:59:00.288Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T13:59:00.288Z",
+"kind": "published",
+"title": "تطور سياسي — الرقة",
+"description": "تحذير للأهالي في الرقة ودير الزور من ارتفاع تدفق مياه الفرات خلال الأيام المقبلة حذّرت المؤسسة العامة لسد الفرات الأهالي في محافظتي الرقة ودير الزور، ولا سيما القاطنين بالقرب من مجرى نهر الفرات، من زيادة كميات المياه الممررة عبر سد كديران، نتيجة ارتفاع الوارد المائي من الجانب التركي. وأوضحت وزارة الطوارئ وإدارة الكوارث أن كمية المياه الممررة ستبلغ 1300 متر مكعب في الثانية، اعتباراً من اليوم الأحد 27 كانون الأول، ولمدة لا تقل عن 15 يوماً، وفقاً للمعطيات المائية والتشغيلية ومراقبة مناسيب النهر على امتداد مجراه من قبل وزارة الطاقة.",
+"is_active": true
+},
+{
+"at": "2026-12-27T13:59:01.464Z",
+"kind": "updated",
+"title": "تطور سياسي — الرقة",
+"description": "تحذير للأهالي في الرقة ودير الزور من ارتفاع تدفق مياه الفرات خلال الأيام المقبلة حذّرت المؤسسة العامة لسد الفرات الأهالي في محافظتي الرقة ودير الزور، ولا سيما القاطنين بالقرب من مجرى نهر الفرات، من زيادة كميات المياه الممررة عبر سد كديران، نتيجة ارتفاع الوارد المائي من الجانب التركي. وأوضحت وزارة الطوارئ وإدارة الكوارث أن كمية المياه الممررة ستبلغ 1300 متر مكعب في الثانية، اعتباراً من اليوم الأحد 27 كانون الأول، ولمدة لا تقل عن 15 يوماً، وفقاً للمعطيات المائية والتشغيلية ومراقبة مناسيب النهر على امتداد مجراه من قبل وزارة الطاقة.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2486"
+},
+{
+"id": "ce74a413-6a4d-4725-aadd-bbc935955d41",
+"type": "accident",
+"title": "حادث سير — دمشق",
+"title_en": "Traffic accident — Damascus",
+"description": "حادث سير لشاحنة محملة بالخضار والفواكه على طريق دير الزور - دمشق.",
+"description_en": "A traffic accident involving a truck loaded with vegetables and fruits on the Deir ez-Zor - Damascus road.",
+"location": {
+"latitude": 33.5102,
+"longitude": 36.29128
+},
+"place": {
+"name_ar": "دمشق",
+"name_en": "Damascus",
+"district_ar": "دمشق",
+"district_en": "Damascus",
+"governorate_ar": "دمشق",
+"governorate_en": "Damascus",
+"governorate": "13"
+},
+"areas": [
+"دمشق"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 33.5102,
+"lon": 36.29128,
+"km": 4.5
+}
+],
+"timestamp": "2026-12-27T14:32:02.870Z",
+"expires_at": "2026-12-27T16:32:02.870Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T14:32:02.870Z",
+"kind": "published",
+"title": "حادث سير — دمشق",
+"description": "حادث سير لشاحنة محملة بالخضار والفواكه على طريق دير الزور - دمشق.",
+"is_active": true
+},
+{
+"at": "2026-12-27T14:32:03.765Z",
+"kind": "updated",
+"title": "حادث سير — دمشق",
+"description": "حادث سير لشاحنة محملة بالخضار والفواكه على طريق دير الزور - دمشق.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2487"
+},
+{
+"id": "822c51a9-36bc-4c2f-aaaa-076b45a22417",
+"type": "arrest",
+"title": "اعتقال — السلمية",
+"title_en": "Arrest — As Salamiyah",
+"description": "قوى الأمن الداخلي في حماة تلقي القبض على شخص لمتورطه بجريمة قتل صديقه في منطقة سلمية.",
+"description_en": "Internal Security Forces in Hama arrested a person for involvement in the murder of his friend in the Salamiyah area.",
+"location": {
+"latitude": 35.01127,
+"longitude": 37.05324
+},
+"place": {
+"name_ar": "السلمية",
+"name_en": "As Salamiyah",
+"district_ar": "السلمية",
+"district_en": "Al-Salamiyah",
+"governorate_ar": "حماة",
+"governorate_en": "Hama",
+"governorate": "10"
+},
+"areas": [
+"السلمية",
+"حماة"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 35.01127,
+"lon": 37.05324,
+"km": 3.2
+}
+],
+"timestamp": "2026-12-27T15:48:05.769Z",
+"expires_at": "2026-12-27T19:48:05.769Z",
+"is_active": false,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T15:48:05.769Z",
+"kind": "published",
+"title": "اعتقال — السلمية",
+"description": "قوى الأمن الداخلي في حماة تلقي القبض على شخص لمتورطه بجريمة قتل صديقه في منطقة سلمية.",
+"is_active": true
+},
+{
+"at": "2026-12-27T15:48:10.314Z",
+"kind": "updated",
+"title": "اعتقال — السلمية",
+"description": "قوى الأمن الداخلي في حماة تلقي القبض على شخص لمتورطه بجريمة قتل صديقه في منطقة سلمية.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2488"
+},
+{
+"id": "555927dc-1ca4-407e-9f11-e7dabb4b2a20",
+"type": "political",
+"title": "تطور سياسي — دمشق",
+"title_en": "Political development — Damascus",
+"description": "وزير الاقتصاد والتجارة الخارجية أحمد رواد رمضان يؤكد خلال إطلاق التصور الأولي لمشروع \"بوابة دمشق\" على أهمية إعادة الإعمار وبناء أحياء متكاملة البنية التحتية.",
+"description_en": "Minister of Economy and Foreign Trade Ahmed Ruwad Ramadan emphasized the importance of reconstruction and building neighborhoods with integrated infrastructure during the launch of the initial concept for the Damascus Gate project.",
+"location": {
+"latitude": 33.5102,
+"longitude": 36.29128
+},
+"place": {
+"name_ar": "دمشق",
+"name_en": "Damascus",
+"district_ar": "دمشق",
+"district_en": "Damascus",
+"governorate_ar": "دمشق",
+"governorate_en": "Damascus",
+"governorate": "13"
+},
+"areas": [
+"دمشق"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 33.5102,
+"lon": 36.29128,
+"km": 4.5
+}
+],
+"timestamp": "2026-12-27T16:10:41.978Z",
+"expires_at": "2026-12-27T22:10:41.978Z",
+"is_active": true,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T16:10:41.978Z",
+"kind": "published",
+"title": "تطور سياسي — دمشق",
+"description": "وزير الاقتصاد والتجارة الخارجية أحمد رواد رمضان يؤكد خلال إطلاق التصور الأولي لمشروع \"بوابة دمشق\" على أهمية إعادة الإعمار وبناء أحياء متكاملة البنية التحتية.",
+"is_active": true
+},
+{
+"at": "2026-12-27T16:10:47.030Z",
+"kind": "updated",
+"title": "تطور سياسي — دمشق",
+"description": "وزير الاقتصاد والتجارة الخارجية أحمد رواد رمضان يؤكد خلال إطلاق التصور الأولي لمشروع \"بوابة دمشق\" على أهمية إعادة الإعمار وبناء أحياء متكاملة البنية التحتية.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2490"
+},
+{
+"id": "e6fc9ca9-9a62-4a4e-a1a4-a2207775a9a3",
+"type": "political",
+"title": "تطور سياسي — دمشق",
+"title_en": "Political development — Damascus",
+"description": "محافظ دمشق يؤكد خلال مؤتمر إطلاق الرؤية الأولية لإعمار جوبر والمناطق المتضررة على الوفاء لتضحيات الأهالي وإعادة إعمار مناطقهم.",
+"description_en": "The Damascus governor confirmed during a conference launching the initial reconstruction vision for Jobar and affected areas his commitment to honoring the residents' sacrifices and rebuilding their areas.",
+"location": {
+"latitude": 33.5102,
+"longitude": 36.29128
+},
+"place": {
+"name_ar": "دمشق",
+"name_en": "Damascus",
+"district_ar": "دمشق",
+"district_en": "Damascus",
+"governorate_ar": "دمشق",
+"governorate_en": "Damascus",
+"governorate": "13"
+},
+"areas": [
+"دمشق"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 33.5102,
+"lon": 36.29128,
+"km": 4.5
+}
+],
+"timestamp": "2026-12-27T16:44:23.528Z",
+"expires_at": "2026-12-27T22:44:23.528Z",
+"is_active": true,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T16:44:23.528Z",
+"kind": "published",
+"title": "تطور سياسي — دمشق",
+"description": "محافظ دمشق يؤكد خلال مؤتمر إطلاق الرؤية الأولية لإعمار جوبر والمناطق المتضررة على الوفاء لتضحيات الأهالي وإعادة إعمار مناطقهم.",
+"is_active": true
+},
+{
+"at": "2026-12-27T16:44:24.364Z",
+"kind": "updated",
+"title": "تطور سياسي — دمشق",
+"description": "محافظ دمشق يؤكد خلال مؤتمر إطلاق الرؤية الأولية لإعمار جوبر والمناطق المتضررة على الوفاء لتضحيات الأهالي وإعادة إعمار مناطقهم.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2491"
+},
+{
+"id": "a3324414-3c75-432a-97b5-140345085aa1",
+"type": "political",
+"title": "تطور سياسي — دمشق",
+"title_en": "Political development — Damascus",
+"description": "وزير المالية يؤكد العمل على توفير الإعفاءات والتسهيلات الضريبية وإعفاء معاملات الأهالي من الضرائب والرسوم لإنجاز مشروع بوابة دمشق.",
+"description_en": "The Minister of Finance confirms work to provide tax exemptions and facilities, and to exempt residents' transactions from taxes and fees to complete the Damascus Gate project.",
+"location": {
+"latitude": 33.5102,
+"longitude": 36.29128
+},
+"place": {
+"name_ar": "دمشق",
+"name_en": "Damascus",
+"district_ar": "دمشق",
+"district_en": "Damascus",
+"governorate_ar": "دمشق",
+"governorate_en": "Damascus",
+"governorate": "13"
+},
+"areas": [
+"دمشق"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 33.5102,
+"lon": 36.29128,
+"km": 4.5
+}
+],
+"timestamp": "2026-12-27T17:00:03.843Z",
+"expires_at": "2026-12-27T23:00:03.843Z",
+"is_active": true,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T17:00:03.843Z",
+"kind": "published",
+"title": "تطور سياسي — دمشق",
+"description": "وزير المالية يؤكد العمل على توفير الإعفاءات والتسهيلات الضريبية وإعفاء معاملات الأهالي من الضرائب والرسوم لإنجاز مشروع بوابة دمشق.",
+"is_active": true
+},
+{
+"at": "2026-12-27T17:00:05.165Z",
+"kind": "updated",
+"title": "تطور سياسي — دمشق",
+"description": "وزير المالية يؤكد العمل على توفير الإعفاءات والتسهيلات الضريبية وإعفاء معاملات الأهالي من الضرائب والرسوم لإنجاز مشروع بوابة دمشق.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2492"
+},
+{
+"id": "284a5a6a-1150-4e24-809c-d95d8474e2a8",
+"type": "political",
+"title": "تطور سياسي — دمشق",
+"title_en": "Political development — Damascus",
+"description": "وزير المالية محمد يسر برنية يؤكد فتح باب القروض الحسنة في مشروع بوابة دمشق للأهالي لاستكمال ثمن شققهم.",
+"description_en": "Finance Minister Mohammed Yusr Barnia confirmed the opening of interest-free loans for residents in the Damascus Gate project to pay the remaining balance for their apartments.",
+"location": {
+"latitude": 33.5102,
+"longitude": 36.29128
+},
+"place": {
+"name_ar": "دمشق",
+"name_en": "Damascus",
+"district_ar": "دمشق",
+"district_en": "Damascus",
+"governorate_ar": "دمشق",
+"governorate_en": "Damascus",
+"governorate": "13"
+},
+"areas": [
+"دمشق"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 33.5102,
+"lon": 36.29128,
+"km": 4.5
+}
+],
+"timestamp": "2026-12-27T17:02:58.925Z",
+"expires_at": "2026-12-27T23:02:58.925Z",
+"is_active": true,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T17:02:58.925Z",
+"kind": "published",
+"title": "تطور سياسي — دمشق",
+"description": "وزير المالية محمد يسر برنية يؤكد فتح باب القروض الحسنة في مشروع بوابة دمشق للأهالي لاستكمال ثمن شققهم.",
+"is_active": true
+},
+{
+"at": "2026-12-27T17:03:01.979Z",
+"kind": "updated",
+"title": "تطور سياسي — دمشق",
+"description": "وزير المالية محمد يسر برنية يؤكد فتح باب القروض الحسنة في مشروع بوابة دمشق للأهالي لاستكمال ثمن شققهم.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2493"
+},
+{
+"id": "a819c302-437d-416b-b9df-26f191bf2d5d",
+"type": "political",
+"title": "تطور سياسي — دمشق",
+"title_en": "Political development — Damascus",
+"description": "وزير الطوارئ وإدارة الكوارث رائد الصالح يعلن خلال مؤتمر مشروع \"بوابة دمشق\" عن العمل لإصدار خريطة وطنية دقيقة لمناطق انتشار الألغام ومخلفات الحرب تشمل جوبر والقابون وحرستا وشرقي باب شرقي.",
+"description_en": "Minister of Emergency and Disaster Management Raed al-Saleh announced during the \"Damascus Gate\" project conference work to issue an accurate national map of landmine and war remnant contamination areas, including Jobar, Qaboun, Harasta, and east of Bab Sharqi.",
+"location": {
+"latitude": 33.5102,
+"longitude": 36.29128
+},
+"place": {
+"name_ar": "دمشق",
+"name_en": "Damascus",
+"district_ar": "دمشق",
+"district_en": "Damascus",
+"governorate_ar": "دمشق",
+"governorate_en": "Damascus",
+"governorate": "13"
+},
+"areas": [
+"دمشق"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 33.5102,
+"lon": 36.29128,
+"km": 4.5
+}
+],
+"timestamp": "2026-12-27T17:24:04.167Z",
+"expires_at": "2026-12-27T23:24:04.167Z",
+"is_active": true,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T17:24:04.167Z",
+"kind": "published",
+"title": "تطور سياسي — دمشق",
+"description": "وزير الطوارئ وإدارة الكوارث رائد الصالح يعلن خلال مؤتمر مشروع \"بوابة دمشق\" عن العمل لإصدار خريطة وطنية دقيقة لمناطق انتشار الألغام ومخلفات الحرب تشمل جوبر والقابون وحرستا وشرقي باب شرقي.",
+"is_active": true
+},
+{
+"at": "2026-12-27T17:24:12.666Z",
+"kind": "updated",
+"title": "تطور سياسي — دمشق",
+"description": "وزير الطوارئ وإدارة الكوارث رائد الصالح يعلن خلال مؤتمر مشروع \"بوابة دمشق\" عن العمل لإصدار خريطة وطنية دقيقة لمناطق انتشار الألغام ومخلفات الحرب تشمل جوبر والقابون وحرستا وشرقي باب شرقي.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2494"
+},
+{
+"id": "393a648b-9c27-44ab-9ed7-f6a6b3d9c191",
+"type": "political",
+"title": "تطور سياسي — دير الزور",
+"title_en": "Political development — Deir ez-Zor",
+"description": "جامعة الفرات تعلن افتتاح كلية الشريعة في دير الزور لتوفير فرص أكاديمية لدراسة العلوم الشرعية.",
+"description_en": "Al-Furat University announces the opening of the Faculty of Sharia in Deir ez-Zor to provide academic opportunities for studying Islamic jurisprudence.",
+"location": {
+"latitude": 35.33588,
+"longitude": 40.14084
+},
+"place": {
+"name_ar": "دير الزور",
+"name_en": "Deir ez-Zor",
+"district_ar": "دير الزور",
+"district_en": "Deir ez-Zor",
+"governorate_ar": "دير الزور",
+"governorate_en": "Deir ez-Zor",
+"governorate": "07"
+},
+"areas": [
+"دير الزور"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 35.33588,
+"lon": 40.14084,
+"km": 4.5
+}
+],
+"timestamp": "2026-12-27T17:24:28.635Z",
+"expires_at": "2026-12-27T23:24:28.635Z",
+"is_active": true,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T17:24:28.635Z",
+"kind": "published",
+"title": "تطور سياسي — دير الزور",
+"description": "جامعة الفرات تعلن افتتاح كلية الشريعة في دير الزور لتوفير فرص أكاديمية لدراسة العلوم الشرعية.",
+"is_active": true
+},
+{
+"at": "2026-12-27T17:24:32.411Z",
+"kind": "updated",
+"title": "تطور سياسي — دير الزور",
+"description": "جامعة الفرات تعلن افتتاح كلية الشريعة في دير الزور لتوفير فرص أكاديمية لدراسة العلوم الشرعية.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2495"
+},
+{
+"id": "07243a48-bce9-4c96-a6b2-44a0cf31e0f3",
+"type": "arrest",
+"title": "اعتقال — الكسوة",
+"title_en": "Arrest — Al Kiswah",
+"description": "مديرية أمن منطقة الكسوة بريف دمشق تلقي القبض على لصوص متلبسين بجريمة سرقة سيارة لأحد المدنيين، وقد تم اتخاذ الإجراءات القانونية اللازمة بحقهم، وإحالتهم إلى الجهات القضائية المختصة لإجراء التحقيقات اللازمة واتخاذ ما يلزم بحقهم وفق أحكام القانون.",
+"description_en": "The Kiswah district security directorate in the Damascus countryside arrested thieves red-handed while stealing a civilian's car. The necessary legal procedures were taken against them, and they were referred to the competent judicial authorities to conduct the necessary investigations and take appropriate action against them in accordance with the law.",
+"location": {
+"latitude": 33.3581,
+"longitude": 36.2419
+},
+"place": {
+"name_ar": "الكسوة",
+"name_en": "Al Kiswah",
+"district_ar": "ريف دمشق",
+"district_en": "Rif Dimashq",
+"governorate_ar": "ريف دمشق",
+"governorate_en": "Rif Dimashq",
+"governorate": "08"
+},
+"areas": [
+"الكسوة",
+"ريف دمشق"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 33.3581,
+"lon": 36.2419,
+"km": 2.4
+}
+],
+"timestamp": "2026-12-27T18:07:58.263Z",
+"expires_at": "2026-12-27T22:07:58.263Z",
+"is_active": true,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T18:07:58.263Z",
+"kind": "published",
+"title": "اعتقال — الكسوة",
+"description": "مديرية أمن منطقة الكسوة بريف دمشق تلقي القبض على لصوص متلبسين بجريمة سرقة سيارة لأحد المدنيين، وقد تم اتخاذ الإجراءات القانونية اللازمة بحقهم، وإحالتهم إلى الجهات القضائية المختصة لإجراء التحقيقات اللازمة واتخاذ ما يلزم بحقهم وفق أحكام القانون.",
+"is_active": true
+},
+{
+"at": "2026-12-27T18:07:59.064Z",
+"kind": "updated",
+"title": "اعتقال — الكسوة",
+"description": "مديرية أمن منطقة الكسوة بريف دمشق تلقي القبض على لصوص متلبسين بجريمة سرقة سيارة لأحد المدنيين، وقد تم اتخاذ الإجراءات القانونية اللازمة بحقهم، وإحالتهم إلى الجهات القضائية المختصة لإجراء التحقيقات اللازمة واتخاذ ما يلزم بحقهم وفق أحكام القانون.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2496"
+},
+{
+"id": "4d3d3b4c-3468-423e-95a7-653d4c4ed8d8",
+"type": "accident",
+"title": "حادث سير — القامشلي",
+"title_en": "Traffic accident — Al Qamishli",
+"description": "وفاة الشاب موسى العبيد إثر حادث دهس بسيارة في مدينة القامشلي وفرار السائق.",
+"description_en": "The young man Moussa al-Obeid was killed in a hit-and-run car accident in the city of Qamishli, and the driver fled.",
+"location": {
+"latitude": 37.05215,
+"longitude": 41.23142
+},
+"place": {
+"name_ar": "القامشلي",
+"name_en": "Al Qamishli",
+"district_ar": "القامشلي",
+"district_en": "Al-Qamishli",
+"governorate_ar": "الحسكة",
+"governorate_en": "Al-Hasakah",
+"governorate": "01"
+},
+"areas": [
+"القامشلي",
+"الحسكة"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 37.05215,
+"lon": 41.23142,
+"km": 3.2
+}
+],
+"timestamp": "2026-12-27T19:02:07.335Z",
+"expires_at": "2026-12-27T21:02:07.335Z",
+"is_active": true,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T19:02:07.335Z",
+"kind": "published",
+"title": "حادث سير — القامشلي",
+"description": "وفاة الشاب موسى العبيد إثر حادث دهس بسيارة في مدينة القامشلي وفرار السائق.",
+"is_active": true
+},
+{
+"at": "2026-12-27T19:02:11.559Z",
+"kind": "updated",
+"title": "حادث سير — القامشلي",
+"description": "وفاة الشاب موسى العبيد إثر حادث دهس بسيارة في مدينة القامشلي وفرار السائق.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2499"
+},
+{
+"id": "0b134a7d-f4cf-4c0e-9ca3-4ad5069381f4",
+"type": "artillery",
+"title": "قصف مدفعي — الأصبح",
+"title_en": "Artillery shelling — Al Asbah",
+"description": "تعرض منازل المدنيين ومحطة المياه لأضرار جراء قصف مدفعي إسرائيلي على قرية الأصبح بريف القنيطرة.",
+"description_en": "Civilians' homes and the water station sustained damage due to Israeli artillery shelling on the village of Al-Asbah in the Quneitra countryside.",
+"location": {
+"latitude": 32.97987,
+"longitude": 35.88552
+},
+"place": {
+"name_ar": "الأصبح",
+"name_en": "Al Asbah",
+"district_ar": "القنيطرة",
+"district_en": "Quneitra",
+"governorate_ar": "القنيطرة",
+"governorate_en": "Quneitra",
+"governorate": "03"
+},
+"areas": [
+"الأصبح",
+"القنيطرة"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 32.97987,
+"lon": 35.88552,
+"km": 1.8
+}
+],
+"timestamp": "2026-12-27T19:57:04.470Z",
+"expires_at": "2026-12-28T01:57:04.470Z",
+"is_active": true,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T19:57:04.470Z",
+"kind": "published",
+"title": "قصف مدفعي — الأصبح",
+"description": "تعرض منازل المدنيين ومحطة المياه لأضرار جراء قصف مدفعي إسرائيلي على قرية الأصبح بريف القنيطرة.",
+"is_active": true
+},
+{
+"at": "2026-12-27T19:57:05.565Z",
+"kind": "updated",
+"title": "قصف مدفعي — الأصبح",
+"description": "تعرض منازل المدنيين ومحطة المياه لأضرار جراء قصف مدفعي إسرائيلي على قرية الأصبح بريف القنيطرة.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2500"
+},
+{
+"id": "301e0386-3a39-40ee-a6b3-f23a8ce486c8",
+"type": "targeted_strike",
+"title": "استهداف — القامشلي",
+"title_en": "Targeted strike — Al Qamishli",
+"description": "قوى الأمن الداخلي في الحسكة تلاحق شخصاً استهدف حاجز أبو قصايب في منطقة القامشلي.",
+"description_en": "Internal Security Forces in Hasakah pursue a person who targeted the Abu Qusaib checkpoint in the Qamishli area.",
+"location": {
+"latitude": 37.05215,
+"longitude": 41.23142
+},
+"place": {
+"name_ar": "القامشلي",
+"name_en": "Al Qamishli",
+"district_ar": "القامشلي",
+"district_en": "Al-Qamishli",
+"governorate_ar": "الحسكة",
+"governorate_en": "Al-Hasakah",
+"governorate": "01"
+},
+"areas": [
+"القامشلي",
+"الحسكة"
+],
+"scope": "place",
+"zones": [
+{
+"lat": 37.05215,
+"lon": 41.23142,
+"km": 3.2
+}
+],
+"timestamp": "2026-12-27T20:33:42.368Z",
+"expires_at": "2026-12-27T22:33:42.368Z",
+"is_active": true,
+"source_info": {
+"kind": "publisher",
+"name": "Red Alert Syria"
+},
+"verification": {
+"status": "attributed",
+"label": "منسوب إلى المصدر"
+},
+"updates": [
+{
+"at": "2026-12-27T20:33:42.368Z",
+"kind": "published",
+"title": "استهداف — القامشلي",
+"description": "قوى الأمن الداخلي في الحسكة تلاحق شخصاً استهدف حاجز أبو قصايب في منطقة القامشلي.",
+"is_active": true
+},
+{
+"at": "2026-12-27T20:33:47.301Z",
+"kind": "updated",
+"title": "استهداف — القامشلي",
+"description": "قوى الأمن الداخلي في الحسكة تلاحق شخصاً استهدف حاجز أبو قصايب في منطقة القامشلي.",
+"is_active": true
+}
+],
+"telegram_url": "https://t.me/Red_Alert_Syria/2503"
+}
+]
