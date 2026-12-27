@@ -13,6 +13,7 @@ import { deleteDuplicatePosts2314Once } from './delete-duplicate-posts-2314-2315
 import { deleteDuplicatePost2336Once } from './delete-duplicate-post-2336.js';
 import { deleteDuplicatePosts2356Once } from './delete-duplicate-posts-2356-2360-2362-2363-2365.js';
 import { deleteDuplicatePosts2369Once } from './delete-duplicate-posts-2369-2370-2372-2354-2364.js';
+import { deleteDuplicatePosts2404Once } from './delete-duplicate-posts-2404-2413-2419-2420-2457.js';
 import { reclassify2335Once } from './reclassify-2335-uav.js';
 import { publishCrossings20261227Once } from './publish-crossings-2026-12-27.js';
 import {removeWrongplace1830} from './remove-wrongplace-1830.js';
@@ -233,7 +234,7 @@ const bandwidthView = () => {
     };
   } catch { return null; }
 };
-app.get('/api/health', (req, res) => res.json({ ok: true, stats: (() => { try { const s = collectStats('today'); return { total: s.total, prev: s.prev }; } catch { return null; } })(), uptime: Math.round(process.uptime()), img: imageEncodeView(), active: store.activeAlerts().length, clients: clients.size, fixes1208: store.state.maint?.['fix-results-1208']?.r || null, botClean1208: store.state.maint?.['bot-clean-1208'] || null, bkRot: (() => { const r = store.state.maint?.['bk-rot']; return r ? { n: Array.isArray(r.ids) ? r.ids.length : 0, last: Number.isFinite(r.last) ? new Date(r.last).toISOString() : null } : null; })(), uiWipe1219: store.state.maint?.['ui-wipe-1219'] || null, armyPlace2000: store.state.maint?.['army-channel-place-2000'] || store.state.maint?.['army-channel-place-2000-diag'] || null, sched: scheduleView(), bw: bandwidthView(), metrics: store.state.maint?.metrics || null, feeds: (() => { try { const d = pricesDebug(); return { spErr: d.spErr || null, sypErr: d.sypErr || null, offErr: d.offErr || null, sanaErr: d.sanaErr || null }; } catch { return null; } })() }));
+app.get('/api/health', (req, res) => res.json({ ok: true, stats: (() => { try { const s = collectStats('today'); return { total: s.total, prev: s.prev }; } catch { return null; } })(), uptime: Math.round(process.uptime()), img: imageEncodeView(), active: store.activeAlerts().length, clients: clients.size, fixes1208: store.state.maint?.['fix-results-1208']?.r || null, botClean1208: store.state.maint?.['bot-clean-1208'] || null, deleteDup2404: store.state.maint?.['owner-delete-duplicates-2395-2404-2413-2419-2420-2457-2026-12-27-retry3'] || null, bkRot: (() => { const r = store.state.maint?.['bk-rot']; return r ? { n: Array.isArray(r.ids) ? r.ids.length : 0, last: Number.isFinite(r.last) ? new Date(r.last).toISOString() : null } : null; })(), uiWipe1219: store.state.maint?.['ui-wipe-1219'] || null, armyPlace2000: store.state.maint?.['army-channel-place-2000'] || store.state.maint?.['army-channel-place-2000-diag'] || null, sched: scheduleView(), bw: bandwidthView(), metrics: store.state.maint?.metrics || null, feeds: (() => { try { const d = pricesDebug(); return { spErr: d.spErr || null, sypErr: d.sypErr || null, offErr: d.offErr || null, sanaErr: d.sanaErr || null }; } catch { return null; } })() }));
 
 app.get('/api/alerts', apiLimiter, (req, res) => {
   const includeInactive = req.query.include === 'inactive' || req.query.all === '1';
@@ -878,6 +879,20 @@ async function start() {
         } catch (e) { console.warn('[delete-duplicates-2369-2370-2372-2354-2364]', e?.message || e); if (++n < 20) setTimeout(runDelete2369, 60000).unref(); }
       };
       setTimeout(runDelete2369, 60000).unref();
+    }
+    // Owner order 2026-12-27 («احذف الستة كلن رغم غياب 2392»): delete
+    // duplicates 2395/2404/2413/2419/2420/2457 once (kept: 2393/2399/2403/
+    // 2390/2406/2448). Extended retries: first deploy window did not complete.
+    {
+      let n = 0;
+      const runDelete2404 = async () => {
+        try {
+          const r = await deleteDuplicatePosts2404Once({ store, api: bots.admin.api, channel: config.channel });
+          console.log('[delete-duplicates-2404-2413-2419-2420-2457]', JSON.stringify(r));
+          if (r.state !== 'done' && ++n < 180) setTimeout(runDelete2404, 60000).unref();
+        } catch (e) { console.warn('[delete-duplicates-2404-2413-2419-2420-2457]', e?.message || e); if (++n < 180) setTimeout(runDelete2404, 60000).unref(); }
+      };
+      setTimeout(runDelete2404, 61000).unref();
     }
     // Owner order 2026-12-27 («أعتمد تصميم ونشرو ب قناة هلئ»): publish the
     // approved updated crossings design once. Never resends on ambiguity.
