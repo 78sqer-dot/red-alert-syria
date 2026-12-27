@@ -1718,7 +1718,11 @@ function setHistoryHours(h) {
 async function poll() {
   try {
     const r = await fetch('/api/alerts?include=inactive', { cache: 'no-store' });
+    // A server that is still restoring its state answers 503 "starting" (see /api/alerts); a deploy answers
+    // 502/503 too. Neither is "no alerts", so keep the loading state and try again.
+    if (!r.ok) throw new Error(`http ${r.status}`);
     const j = await r.json();
+    if (!j || !Array.isArray(j.alerts)) throw new Error('bad payload');
     state.lastBeat = Date.now();
     setHistoryHours(j.history_hours);
     setSupport(j.support);
@@ -1731,6 +1735,10 @@ async function poll() {
     refresh();
   } catch {
     setConn('offline');
+    // Before the first real answer, keep asking: an empty map is never shown in place of a boot in progress.
+    if (state.firstSnapshot && !state.pollRetry) {
+      state.pollRetry = setTimeout(() => { state.pollRetry = null; if (!document.hidden) poll(); }, 3000);
+    }
   }
 }
 function connect() {

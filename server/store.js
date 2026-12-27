@@ -111,6 +111,7 @@ class Store extends EventEmitter {
     this._backupAlertCount = 0;
     this._backupReadable = !this.backup;
     this._stateRestored = false;
+    this._restoreSource = 'none'; // 'disk' | 'backup' | 'none': where this boot's state came from (shown in /api/health)
     let loaded = false;
     try {
       if (fs.existsSync(this.file)) {
@@ -118,6 +119,7 @@ class Store extends EventEmitter {
         loaded = true;
         this._stateRestored = true;
         this._backupReadable = true;
+        this._restoreSource = 'disk';
         console.log(`[store] loaded ${this.state.alerts.length} alerts from disk`);
       }
     } catch (e) {
@@ -126,12 +128,16 @@ class Store extends EventEmitter {
     if (!loaded && this.backup) {
       try {
         const json = await this.backup.load();
+        // A null here means the chat holds no readable backup document (nothing pinned, or something else is
+        // pinned). Say so plainly: the boot then starts empty and only the handoff merge can still recover it.
+        if (json === null) console.error('[store] no backup document found in the owner chat: booting without a restored state (the handoff merge may still bring it)');
         this._backupReadable = true;
         if (json) {
           const parsed = JSON.parse(json);
           this._backupAlertCount = Array.isArray(parsed.alerts) ? parsed.alerts.length : 0;
           this._apply(parsed);
           this._stateRestored = true;
+          this._restoreSource = 'backup';
           console.log(`[store] restored ${this.state.alerts.length} alerts from Telegram backup`);
           this._writeLocal();
         }

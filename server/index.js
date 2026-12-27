@@ -235,7 +235,14 @@ const bandwidthView = () => {
 };
 app.get('/api/health', (req, res) => res.json({ ok: true, stats: (() => { try { const s = collectStats('today'); return { total: s.total, prev: s.prev }; } catch { return null; } })(), uptime: Math.round(process.uptime()), img: imageEncodeView(), active: store.activeAlerts().length, restore: { source: store._restoreSource || 'unknown', alerts: store.state.alerts.length }, clients: clients.size, fixes1208: store.state.maint?.['fix-results-1208']?.r || null, botClean1208: store.state.maint?.['bot-clean-1208'] || null, deleteDup2404: store.state.maint?.['owner-delete-duplicates-2395-2404-2413-2419-2420-2457-2026-12-27-retry3'] || null, bkRot: (() => { const r = store.state.maint?.['bk-rot']; return r ? { n: Array.isArray(r.ids) ? r.ids.length : 0, last: Number.isFinite(r.last) ? new Date(r.last).toISOString() : null } : null; })(), uiWipe1219: store.state.maint?.['ui-wipe-1219'] || null, armyPlace2000: store.state.maint?.['army-channel-place-2000'] || store.state.maint?.['army-channel-place-2000-diag'] || null, sched: scheduleView(), bw: bandwidthView(), metrics: store.state.maint?.metrics || null, feeds: (() => { try { const d = pricesDebug(); return { spErr: d.spErr || null, sypErr: d.sypErr || null, offErr: d.offErr || null, sanaErr: d.sanaErr || null }; } catch { return null; } })() }));
 
+// A boot that is still pulling the previous instance's state must not answer "no alerts": on 27 Dec 2026 the
+// first load after a deploy showed an empty map until the page was reloaded. Until the handoff merge lands
+// (store._backupWritesPaused), an empty list is "still starting", and the client is asked to retry.
+const stillStarting = () => Boolean(store._backupWritesPaused) && !store.state.alerts.length && !(store.state.archive || []).length;
+const answerStarting = (res) => { res.setHeader('Retry-After', '3'); res.setHeader('Cache-Control', 'no-store'); return res.status(503).json({ error: 'starting', retry_after: 3 }); };
+
 app.get('/api/alerts', apiLimiter, (req, res) => {
+  if (stillStarting()) return answerStarting(res);
   const includeInactive = req.query.include === 'inactive' || req.query.all === '1';
   const list = (includeInactive ? store.recentAlerts() : store.activeAlerts()).map(publicAlert);
   res.json({ alerts: list, history_hours: store.historyWindow, server_time: new Date().toISOString(), support: store.publicSupport });
@@ -243,6 +250,7 @@ app.get('/api/alerts', apiLimiter, (req, res) => {
 
 // Timeline strip: the rolling 24h archive (separate from the 1h live list). Read-only, same public alert shape.
 app.get('/api/timeline', apiLimiter, (req, res) => {
+  if (stillStarting()) return answerStarting(res);
   const now = Date.now();
   const alerts = store.archiveList().map((x) => ({ ...x, is_active: x.is_active !== false && (x.expires_at == null || Date.parse(x.expires_at) > now) }));
   res.json({ alerts, span_hours: 24, server_time: new Date(now).toISOString() });
@@ -473,6 +481,8 @@ const clients = new Set();
 const MAX_CLIENTS = 5000;
 app.get('/api/stream', streamLimiter, (req, res) => {
   if (clients.size >= MAX_CLIENTS) return res.status(503).end();
+  // Same rule as /api/alerts: a boot that is still restoring must not hand out an empty snapshot.
+  if (stillStarting()) { res.setHeader('Retry-After', '3'); return res.status(503).end(); }
   res.writeHead(200, {
     'Content-Type': 'text/event-stream; charset=utf-8',
     'Cache-Control': 'no-cache, no-transform',
