@@ -233,7 +233,7 @@ const bandwidthView = () => {
     };
   } catch { return null; }
 };
-app.get('/api/health', (req, res) => res.json({ ok: true, stats: (() => { try { const s = collectStats('today'); return { total: s.total, prev: s.prev }; } catch { return null; } })(), uptime: Math.round(process.uptime()), img: imageEncodeView(), active: store.activeAlerts().length, clients: clients.size, fixes1208: store.state.maint?.['fix-results-1208']?.r || null, botClean1208: store.state.maint?.['bot-clean-1208'] || null, deleteDup2404: store.state.maint?.['owner-delete-duplicates-2395-2404-2413-2419-2420-2457-2026-12-27-retry3'] || null, bkRot: (() => { const r = store.state.maint?.['bk-rot']; return r ? { n: Array.isArray(r.ids) ? r.ids.length : 0, last: Number.isFinite(r.last) ? new Date(r.last).toISOString() : null } : null; })(), uiWipe1219: store.state.maint?.['ui-wipe-1219'] || null, armyPlace2000: store.state.maint?.['army-channel-place-2000'] || store.state.maint?.['army-channel-place-2000-diag'] || null, sched: scheduleView(), bw: bandwidthView(), metrics: store.state.maint?.metrics || null, feeds: (() => { try { const d = pricesDebug(); return { spErr: d.spErr || null, sypErr: d.sypErr || null, offErr: d.offErr || null, sanaErr: d.sanaErr || null }; } catch { return null; } })() }));
+app.get('/api/health', (req, res) => res.json({ ok: true, stats: (() => { try { const s = collectStats('today'); return { total: s.total, prev: s.prev }; } catch { return null; } })(), uptime: Math.round(process.uptime()), img: imageEncodeView(), active: store.activeAlerts().length, restore: { source: store._restoreSource || 'unknown', alerts: store.state.alerts.length }, clients: clients.size, fixes1208: store.state.maint?.['fix-results-1208']?.r || null, botClean1208: store.state.maint?.['bot-clean-1208'] || null, deleteDup2404: store.state.maint?.['owner-delete-duplicates-2395-2404-2413-2419-2420-2457-2026-12-27-retry3'] || null, bkRot: (() => { const r = store.state.maint?.['bk-rot']; return r ? { n: Array.isArray(r.ids) ? r.ids.length : 0, last: Number.isFinite(r.last) ? new Date(r.last).toISOString() : null } : null; })(), uiWipe1219: store.state.maint?.['ui-wipe-1219'] || null, armyPlace2000: store.state.maint?.['army-channel-place-2000'] || store.state.maint?.['army-channel-place-2000-diag'] || null, sched: scheduleView(), bw: bandwidthView(), metrics: store.state.maint?.metrics || null, feeds: (() => { try { const d = pricesDebug(); return { spErr: d.spErr || null, sypErr: d.sypErr || null, offErr: d.offErr || null, sanaErr: d.sanaErr || null }; } catch { return null; } })() }));
 
 app.get('/api/alerts', apiLimiter, (req, res) => {
   const includeInactive = req.query.include === 'inactive' || req.query.all === '1';
@@ -543,7 +543,9 @@ function renderIndex(lang) {
     .replaceAll('{{LANG}}', lang)
     .replaceAll('{{DIR}}', lang === 'ar' ? 'rtl' : 'ltr')
     .replaceAll('{{URL}}', url)
-    .replaceAll('{{TITLE}}', lang === 'ar' ? 'الإنذار الأحمر سوريا — خريطة سوريا المباشرة للتنبيهات لحظةً بلحظة' : 'Red Alert Syria — Live map of alerts across Syria')
+    // Shorter Arabic title (owner, 27 Dec 2026): the long one was cut in the phone browser tab. The
+    // description below keeps the long wording for search.
+    .replaceAll('{{TITLE}}', lang === 'ar' ? 'الإنذار الأحمر سوريا — خريطة التنبيهات المباشرة' : 'Red Alert Syria — Live map of alerts across Syria')
     .replaceAll('{{DESC}}', lang === 'ar' ? 'خريطة تفاعلية مباشرة لتنبيهات المسيّرات والطيران الحربي والصواريخ والقصف في سوريا، تُحدَّث لحظةً بلحظة. مجاني، بدون تطبيق، للجميع.' : 'Real-time interactive map of drone, warplane, missile and shelling alerts across Syria. Free, no app, for everyone.');
 }
 // Installable app (PWA) manifest per language: same app id, so /ar/ and /en/ are one app.
