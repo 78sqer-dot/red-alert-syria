@@ -1,14 +1,15 @@
 // Owner order 2026-12-27 («احذف الستة وخلي الأصول», bot-cleanup): delete
 // duplicate channel posts 2404 (kept 2403), 2413 (kept 2390), 2419 (kept
 // 2399/2403), 2420 (kept 2406) and 2457 (kept 2448) from @Red_Alert_Syria.
-// Post 2395 is HELD: its recorded original 2392 is already gone from the
-// channel (verified 2026-12-27), so 2395 may hold the only «عبوة ناسفة قرب
-// حاجز أمني» detail; it is not deleted pending a fresh owner decision.
+// Post 2395 included by fresh owner decision 2026-12-27 («احذف الستة كلن
+// رغم غياب 2392»): recorded original 2392 already gone, 2395 may hold the
+// only «عبوة ناسفة قرب حاجز أمني» detail; owner accepted that explicitly.
 // Kept posts never touched. Same one-shot pattern as 2369 batch.
 import { rememberDeletedContent } from './deleted-content.js';
 
-export const DELETE_2404_KEY = 'owner-delete-duplicates-2404-2413-2419-2420-2457-2026-12-27';
+export const DELETE_2404_KEY = 'owner-delete-duplicates-2395-2404-2413-2419-2420-2457-2026-12-27';
 export const DELETE_2404_TARGETS = [
+  { post: 2395, keep: [2393, 2399] },
   { post: 2404, keep: [2403] },
   { post: 2413, keep: [2390] },
   { post: 2419, keep: [2399, 2403] },
