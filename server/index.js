@@ -13,7 +13,6 @@ import { deleteDuplicatePosts2314Once } from './delete-duplicate-posts-2314-2315
 import { deleteDuplicatePost2336Once } from './delete-duplicate-post-2336.js';
 import { deleteDuplicatePosts2356Once } from './delete-duplicate-posts-2356-2360-2362-2363-2365.js';
 import { deleteDuplicatePosts2369Once } from './delete-duplicate-posts-2369-2370-2372-2354-2364.js';
-import { deleteDuplicatePosts2404Once } from './delete-duplicate-posts-2404-2413-2419-2420-2457.js';
 import { reclassify2335Once } from './reclassify-2335-uav.js';
 import { publishCrossings20261227Once } from './publish-crossings-2026-12-27.js';
 import {removeWrongplace1830} from './remove-wrongplace-1830.js';
@@ -879,20 +878,6 @@ async function start() {
         } catch (e) { console.warn('[delete-duplicates-2369-2370-2372-2354-2364]', e?.message || e); if (++n < 20) setTimeout(runDelete2369, 60000).unref(); }
       };
       setTimeout(runDelete2369, 60000).unref();
-    }
-    // Owner order 2026-12-27 («احذف الستة كلن رغم غياب 2392»): delete
-    // duplicates 2395/2404/2413/2419/2420/2457 once (kept: 2393/2399/2403/
-    // 2390/2406/2448). Extended retries: first deploy window did not complete.
-    {
-      let n = 0;
-      const runDelete2404 = async () => {
-        try {
-          const r = await deleteDuplicatePosts2404Once({ store, api: bots.admin.api, channel: config.channel });
-          console.log('[delete-duplicates-2404-2413-2419-2420-2457]', JSON.stringify(r));
-          if (r.state !== 'done' && ++n < 180) setTimeout(runDelete2404, 60000).unref();
-        } catch (e) { console.warn('[delete-duplicates-2404-2413-2419-2420-2457]', e?.message || e); if (++n < 180) setTimeout(runDelete2404, 60000).unref(); }
-      };
-      setTimeout(runDelete2404, 61000).unref();
     }
     // Owner order 2026-12-27 («أعتمد تصميم ونشرو ب قناة هلئ»): publish the
     // approved updated crossings design once. Never resends on ambiguity.
