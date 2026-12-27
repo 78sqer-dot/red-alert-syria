@@ -27,10 +27,16 @@ export function rescueSnapshotAlerts(store, { now = Date.now(), file = SNAPSHOT 
   const alerts = Array.isArray(store.state.alerts) ? store.state.alerts : (store.state.alerts = []);
   const known = new Set(alerts.map((a) => a && a.id).filter(Boolean));
   const gone = store.state.gone && typeof store.state.gone === 'object' ? store.state.gone : {};
+  // A boot with no owner settings sweeps everything older than an hour and tombstones it on the way out (that is
+  // how the deploy of 27 Dec 2026 emptied the map). A tombstone written after this snapshot was taken is that
+  // sweep, not the owner deleting anything, so it does not block the restore; an older tombstone does.
+  const takenAt = Date.parse(!Array.isArray(doc) ? doc?.taken_at || '' : '') || 0;
+  const sweptAfterSnapshot = (id) => Number(gone[id]) > takenAt;
   const added = [];
   for (const row of rows) {
     if (!row || typeof row.id !== 'string' || !row.id) continue;
-    if (known.has(row.id) || gone[row.id]) continue;
+    if (known.has(row.id)) continue;
+    if (gone[row.id] && !sweptAfterSnapshot(row.id)) continue;
     const at = Date.parse(row.timestamp);
     if (!Number.isFinite(at) || now - at > WINDOW_MS) continue;
     alerts.push(row);
@@ -40,7 +46,7 @@ export function rescueSnapshotAlerts(store, { now = Date.now(), file = SNAPSHOT 
   // A boot that restored nothing also has no owner settings: it runs the constructor default (auto-delete after
   // one hour) and the first sweep would delete exactly the alerts put back here. Carry the snapshot's own setting.
   let settingsKept = false;
-  if (settings && store._restoreSource === 'none' && Number.isFinite(settings.autoDeleteHours)) {
+  if (settings && Number.isFinite(settings.autoDeleteHours)) {
     store.state.settings = { ...(store.state.settings || {}), autoDeleteHours: settings.autoDeleteHours, autoDel1h: true };
     settingsKept = true;
   }
