@@ -101,6 +101,28 @@ function ago(ts) {
   return `${Math.floor(s / 86400)}${T.ago.d}`;
 }
 const timeLine = (ts) => `<b>${esc(ago(ts))}</b> · ${esc(fmtDay.format(new Date(ts)))} · ${esc(fmtTime.format(new Date(ts)))}`;
+// Readable "how long ago" for the bottom strip (owner, 27 Dec 2026: «2س» was unreadable there).
+const agoFmt = new Intl.NumberFormat(LANG === 'ar' ? 'ar-SY' : 'en-US');
+function agoLong(ts) {
+  const s = Math.max(0, (Date.now() - Date.parse(ts)) / 1000);
+  if (!Number.isFinite(s)) return '';
+  if (LANG === 'en') {
+    if (s < 60) return 'just now';
+    const m = Math.floor(s / 60);
+    if (m < 60) return `${agoFmt.format(m)} min ago`;
+    const h = Math.floor(s / 3600);
+    if (h < 24) return h === 1 ? '1 hour ago' : `${agoFmt.format(h)} hours ago`;
+    const d = Math.floor(s / 86400);
+    return d === 1 ? 'yesterday' : `${agoFmt.format(d)} days ago`;
+  }
+  if (s < 60) return 'الآن';
+  const m = Math.floor(s / 60);
+  if (m < 60) return m === 1 ? 'قبل دقيقة' : m === 2 ? 'قبل دقيقتين' : m <= 10 ? `قبل ${agoFmt.format(m)} دقائق` : `قبل ${agoFmt.format(m)} دقيقة`;
+  const h = Math.floor(s / 3600);
+  if (h < 24) return h === 1 ? 'قبل ساعة' : h === 2 ? 'قبل ساعتين' : h <= 10 ? `قبل ${agoFmt.format(h)} ساعات` : `قبل ${agoFmt.format(h)} ساعة`;
+  const d = Math.floor(s / 86400);
+  return d === 1 ? 'قبل يوم' : d === 2 ? 'قبل يومين' : `قبل ${agoFmt.format(d)} أيام`;
+}
 const typeName = (t) => (ALERT_TYPES[t] ? ALERT_TYPES[t][LANG] : t);
 const titleOf = (a) => (LANG === 'en' && a.title_en ? a.title_en : a.title);
 const descOf = (a) => (LANG === 'en' && a.description_en ? a.description_en : a.description) || '';
@@ -532,7 +554,7 @@ function renderTicker() {
     const el = document.createElement('div');
     el.className = 'tick';
     el.dataset.id = a.id;
-    el.innerHTML = `${badge(a)}<span class="t-title">${esc(titleOf(a))}</span><span class="t-time">${esc(ago(a.timestamp))}</span>`;
+    el.innerHTML = `${badge(a)}<span class="t-title">${esc(titleOf(a))}</span><span class="t-time">${esc(agoLong(a.timestamp))}</span>`;
     box.appendChild(el);
     if (document.hidden) {
       olds.forEach((o) => o.remove());
