@@ -7,7 +7,7 @@
 // Kept posts never touched. Same one-shot pattern as 2369 batch.
 import { rememberDeletedContent } from './deleted-content.js';
 
-export const DELETE_2404_KEY = 'owner-delete-duplicates-2395-2404-2413-2419-2420-2457-2026-12-27';
+export const DELETE_2404_KEY = 'owner-delete-duplicates-2395-2404-2413-2419-2420-2457-2026-12-27-retry2';
 export const DELETE_2404_TARGETS = [
   { post: 2395, keep: [2393, 2399] },
   { post: 2404, keep: [2403] },
