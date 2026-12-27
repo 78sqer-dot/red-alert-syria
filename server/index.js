@@ -880,17 +880,17 @@ async function start() {
       };
       setTimeout(runDelete2369, 60000).unref();
     }
-    // Owner order 2026-12-27 («احذف الستة وخلي الأصول»): delete duplicates
-    // 2404/2413/2419/2420/2457 once (kept: 2403/2390/2399/2406/2448).
-    // 2395 held: recorded original 2392 already gone, needs fresh decision.
+    // Owner order 2026-12-27 («احذف الستة كلن رغم غياب 2392»): delete
+    // duplicates 2395/2404/2413/2419/2420/2457 once (kept: 2393/2399/2403/
+    // 2390/2406/2448). Extended retries: first deploy window did not complete.
     {
       let n = 0;
       const runDelete2404 = async () => {
         try {
           const r = await deleteDuplicatePosts2404Once({ store, api: bots.admin.api, channel: config.channel });
           console.log('[delete-duplicates-2404-2413-2419-2420-2457]', JSON.stringify(r));
-          if (r.state !== 'done' && ++n < 20) setTimeout(runDelete2404, 60000).unref();
-        } catch (e) { console.warn('[delete-duplicates-2404-2413-2419-2420-2457]', e?.message || e); if (++n < 20) setTimeout(runDelete2404, 60000).unref(); }
+          if (r.state !== 'done' && ++n < 180) setTimeout(runDelete2404, 60000).unref();
+        } catch (e) { console.warn('[delete-duplicates-2404-2413-2419-2420-2457]', e?.message || e); if (++n < 180) setTimeout(runDelete2404, 60000).unref(); }
       };
       setTimeout(runDelete2404, 61000).unref();
     }
