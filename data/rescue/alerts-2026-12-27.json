@@ -1,4 +1,10 @@
-[
+{
+"taken_at": "2026-12-27T20:55:00.000Z",
+"settings": {
+"autoDeleteHours": 0,
+"autoDel1h": true
+},
+"alerts": [
 {
 "id": "be968a83-a592-4d15-9bf3-778df94097bc",
 "type": "smuggling_drugs",
@@ -1934,3 +1940,4 @@
 "telegram_url": "https://t.me/Red_Alert_Syria/2503"
 }
 ]
+}

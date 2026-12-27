@@ -15,13 +15,15 @@ const SNAPSHOT = path.join(DIR, '..', 'data', 'rescue', 'alerts-2026-12-27.json'
 const WINDOW_MS = 24 * 3600_000;
 
 export function rescueSnapshotAlerts(store, { now = Date.now(), file = SNAPSHOT } = {}) {
-  let rows;
+  let doc;
   try {
-    rows = JSON.parse(fs.readFileSync(file, 'utf8'));
+    doc = JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch (e) {
     return { skipped: 'no-snapshot', error: e.message };
   }
-  if (!Array.isArray(rows) || !rows.length) return { skipped: 'empty-snapshot' };
+  const rows = Array.isArray(doc) ? doc : Array.isArray(doc?.alerts) ? doc.alerts : null;
+  const settings = !Array.isArray(doc) && doc?.settings && typeof doc.settings === 'object' ? doc.settings : null;
+  if (!rows || !rows.length) return { skipped: 'empty-snapshot' };
   const alerts = Array.isArray(store.state.alerts) ? store.state.alerts : (store.state.alerts = []);
   const known = new Set(alerts.map((a) => a && a.id).filter(Boolean));
   const gone = store.state.gone && typeof store.state.gone === 'object' ? store.state.gone : {};
@@ -35,7 +37,14 @@ export function rescueSnapshotAlerts(store, { now = Date.now(), file = SNAPSHOT 
     known.add(row.id);
     added.push(row);
   }
-  if (!added.length) return { added: 0 };
+  // A boot that restored nothing also has no owner settings: it runs the constructor default (auto-delete after
+  // one hour) and the first sweep would delete exactly the alerts put back here. Carry the snapshot's own setting.
+  let settingsKept = false;
+  if (settings && store._restoreSource === 'none' && Number.isFinite(settings.autoDeleteHours)) {
+    store.state.settings = { ...(store.state.settings || {}), autoDeleteHours: settings.autoDeleteHours, autoDel1h: true };
+    settingsKept = true;
+  }
+  if (!added.length) return { added: 0, settingsKept };
   alerts.sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
   for (const alert of added) {
     try {
@@ -45,5 +54,5 @@ export function rescueSnapshotAlerts(store, { now = Date.now(), file = SNAPSHOT 
   try { store.archiveSync(); } catch { /* the timeline rebuilds itself from the live list */ }
   store.persist();
   console.log(`[rescue] put back ${added.length} alert(s) the restored state did not have: ${added.map((a) => a.id).join(',')}`);
-  return { added: added.length, ids: added.map((a) => a.id) };
+  return { added: added.length, settingsKept, ids: added.map((a) => a.id) };
 }
