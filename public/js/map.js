@@ -35,6 +35,12 @@ function htmlToNode(html) {
   return wrap;
 }
 const SYRIA_BOUNDS = [[35.45, 32.25], [42.5, 37.4]];
+// Overview camera (owner's rule, 24 Nov 2026: the map opens zoomed in and centred on Syria, not far out).
+// A plain fitBounds on a phone leaves the country small, because Syria is wider than it is tall and the
+// portrait frame keeps a lot of empty latitude around it, so the overview sits a little closer than the fit
+// and on the country's own middle. "إعادة الضبط" returns to this same camera.
+const SYRIA_VIEW_CENTER = [38.45, 34.9];
+const SYRIA_VIEW_CLOSER = { portrait: 0.4, landscape: 0.2 };
 const STYLE_URL = { light: 'https://tiles.openfreemap.org/styles/liberty', dark: 'https://tiles.openfreemap.org/styles/dark' };
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const DEM = 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png';
@@ -1757,10 +1763,20 @@ export class AlertMap {
     }
   }
 
+  overviewCamera() {
+    const fit = this.map.cameraForBounds(SYRIA_BOUNDS, { padding: this.overviewPadding() });
+    const box = this.map.getContainer();
+    const portrait = (box.clientHeight || 0) >= (box.clientWidth || 0);
+    const zoom = Math.min(this.map.getMaxZoom(), (fit?.zoom ?? 5.2) + (portrait ? SYRIA_VIEW_CLOSER.portrait : SYRIA_VIEW_CLOSER.landscape));
+    return { center: SYRIA_VIEW_CENTER, zoom };
+  }
+
   fitSyria(duration = 900) {
     if (!this.map) return;
     this._overviewCamera = true;
-    this.map.fitBounds(SYRIA_BOUNDS, { padding: this.overviewPadding(), duration, pitch: 0, bearing: 0 });
+    const view = { ...this.overviewCamera(), pitch: 0, bearing: 0 };
+    if (duration > 0) this.map.easeTo({ ...view, duration, essential: true });
+    else this.map.jumpTo(view);
   }
   zoomIn() { this.map && this.map.zoomIn(); }
   zoomOut() { this.map && this.map.zoomOut(); }
