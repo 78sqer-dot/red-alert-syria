@@ -1300,9 +1300,12 @@ function sitemapXml() {
   for (const l of ['ar', 'en']) out.push(url(`/${l}/archive/`, `/${l === 'ar' ? 'en' : 'ar'}/archive/`, now, 'daily', '0.7'));
   // Live-data pages: they change with the day's rates, prices and statuses.
   for (const pg of ['usd', 'fuel', 'electricity', 'jobs', 'crossings']) for (const l of ['ar', 'en']) out.push(url(`/${l}/${pg}/`, `/${l === 'ar' ? 'en' : 'ar'}/${pg}/`, now, 'hourly', '0.8'));
-  // Per-alert pages: every alert that still has a page (a live record, or a log entry the page can rebuild) —
-  // newest first, capped. Same list the feeds use, so the sitemap and the feeds never disagree.
-  for (const e of recentEntries(5000)) {
+  // Per-alert pages: the last two days only (owner decision, 28 Dec 2026). The sitemap used to list every alert
+  // that still had a page (up to 5000), so hundreds of per-alert URLs churned in and out of it every day and
+  // Google's crawl queue filled with pages that were already gone. Older alerts keep their pages, their archive
+  // and their feed entries — they are just no longer advertised to crawlers in the sitemap.
+  const alertSince = Date.now() - 2 * 86400_000;
+  for (const e of recentEntries(5000).filter((x) => (Date.parse(x.ts) || 0) >= alertSince)) {
     const a = store.getAlert(e.id);
     const lm = new Date((a ? (alertLastUpdate(a) || Date.parse(a.timestamp)) : Date.parse(e.ts)) || Date.now()).toISOString();
     for (const l of ['ar', 'en']) out.push(url(`/${l}/alert/${encodeURIComponent(e.id)}/`, `/${l === 'ar' ? 'en' : 'ar'}/alert/${encodeURIComponent(e.id)}/`, lm, 'daily', '0.8'));
