@@ -135,3 +135,10 @@ test('every daily-answer page has an H1, a direct answer first, an update line a
     }
   }
 });
+
+test('the map pages carry one page-level h1 (Bing flagged it missing, 28 Dec 2026)', () => {
+  const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const h1s = html.match(/<h1\b/g) || [];
+  assert.equal(h1s.length, 1, 'exactly one h1 in the map shell');
+  assert.ok(/<h1[^>]*>\{\{TITLE\}\}<\/h1>/.test(html), 'the h1 is filled per language at render time (renderIndex replaces {{TITLE}})');
+});
