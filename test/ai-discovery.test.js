@@ -142,3 +142,16 @@ test('the map pages carry one page-level h1 (Bing flagged it missing, 28 Dec 202
   assert.equal(h1s.length, 1, 'exactly one h1 in the map shell');
   assert.ok(/<h1[^>]*>\{\{TITLE\}\}<\/h1>/.test(html), 'the h1 is filled per language at render time (renderIndex replaces {{TITLE}})');
 });
+
+test('the sitemap lists only the last two days of alerts (owner decision, 28 Dec 2026)', () => {
+  const old = { id: 'ai-old', ty: 'drone', ts: new Date(now - 5 * 86400_000).toISOString(), g: '06', ga: 'درعا', ge: 'Daraa', pa: 'كوكب', pe: 'Kawkab' };
+  store.state.log.push(old);
+  try {
+    const xml = _test.sitemapXml();
+    assert.ok(!xml.includes('/ar/alert/ai-old/'), 'an alert older than two days stays out of the sitemap');
+    assert.ok(!xml.includes('/en/alert/ai-old/'), 'and out of the English half too');
+    assert.ok(xml.includes('/ar/alert/ai-1/'), 'the newest alerts are still listed');
+  } finally {
+    store.state.log = store.state.log.filter((e) => e.id !== 'ai-old');
+  }
+});
