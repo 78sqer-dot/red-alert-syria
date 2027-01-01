@@ -235,7 +235,7 @@ const ORG = () => ({
   description: 'Red Alert Syria is a free, independent live map and alert service for Syria: drone, warplane, missile, shelling, explosion, clash, road-accident, fire and earthquake alerts across all 14 governorates, in Arabic and English.',
   logo: { '@type': 'ImageObject', '@id': `${SITE()}/#logo`, url: `${SITE()}/img/icon-512.png`, width: 512, height: 512, caption: 'Red Alert Syria' },
   image: { '@id': `${SITE()}/#logo` },
-  sameAs: [CHANNEL_URL, WA_CHANNEL_URL, 'https://www.tiktok.com/@red.alert.syria'],
+  sameAs: [CHANNEL_URL, WA_CHANNEL_URL],
   areaServed: { '@type': 'Country', name: 'Syria', alternateName: 'سوريا' },
   knowsLanguage: ['ar', 'en'],
   publishingPrinciples: `${SITE()}/ar/about/`,
