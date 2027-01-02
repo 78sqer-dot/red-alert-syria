@@ -1,7 +1,7 @@
 import {retainedWarningNotEnded,alertStatusLabel} from '/shared/source-warning-display.js?v=1';
 import { initFloatingControls, initFloatingNavigation } from './floating-controls.js?v=2';
 // Red Alert Syria — front-end application
-import { createServices, GOV_C } from './services.js?v=42';
+import { createServices, GOV_C } from './services.js?v=43';
 import { ALERT_TYPES, ALERT_GROUPS, TYPE_KEYS, POLITICAL_CATEGORIES, typeOf, alertEmoji, BORDER_REGIONS, FLIGHT_DIRECTIONS, FLIGHT_AIRCRAFT, eventVisual } from '/shared/types.js?v=42';
 import { DICT } from './i18n.js?v=10';
 import { availableAlertDisplayModes, initialAlertDisplayMode, alertDisplayPanelState } from '/shared/alert-display-modes.js?v=1';
