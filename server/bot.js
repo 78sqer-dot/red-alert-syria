@@ -1626,6 +1626,36 @@ export async function deleteDuplicateSuwaydaPostsOnce(api) {
   if (store.backup) { store._backupPending = true; if (!await store.flushBackup(true)) throw Error('Suwayda duplicate deletion backup not confirmed'); }
   return { ok: true, kept: 1719, deleted };
 }
+export async function moveArmyItem2644ToMapOnce() {
+  // Owner decision 2026-01-02 (option ب): the item behind channel post 2644 is not army material — it is an Aleppo
+  // municipal notice about moving the Friday market — so it leaves the army section and stays on the map as an
+  // ordinary civil alert with its own date and time. Nothing is reposted to the channel and no channel post changes.
+  const key = 'owner-move-army-2644-to-map-2026-01-02';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  const army = store.state.svc?.army;
+  const items = Object.values(army?.published || {});
+  const hit = items.find((it) => /سوق الجمعة/.test(`${it.title || ''} ${it.text || ''}`) && /حلب/.test(`${it.title || ''} ${it.text || ''}`));
+  if (!hit) return { skipped: true, reason: 'army item not found' };
+  army.deleted = { ...(army.deleted || {}), [hit.id]: Date.now() };
+  const existing = (store.state.alerts || []).find((a) => a.meta?.movedFromArmyItem === hit.id);
+  let alertId = existing?.id || null;
+  if (!alertId) {
+    const a = store.addAlert({
+      type: 'civil',
+      title: 'تنبيه مدني — حلب',
+      description: String(hit.text || hit.title || '').slice(0, 900),
+      location: { name_ar: 'حلب', name_en: 'Aleppo', governorate_ar: 'حلب', governorate_en: 'Aleppo', district_ar: 'حلب', district_en: 'Aleppo', scope: 'governorate' },
+      areas: ['حلب'],
+      source: 'army-move-2644',
+      meta: { movedFromArmyItem: hit.id, channelTitle: 'تنبيه مدني' },
+    });
+    alertId = a.id;
+  }
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), armyItem: hit.id, alertId } };
+  store.persist();
+  if (store.backup) { store._backupPending = true; await store.flushBackup(true).catch(() => {}); }
+  return { armyItemRemoved: hit.id, alertId };
+}
 export async function fixOwnerPosts20260102R3Once(api) {
   // 2615 still reads "حاجز عسكري": channelPost's military-incursion branch overrides the channel title from
   // meta.incursionKind, so clearing the channel title alone changed nothing. There is no separate barrier type —
