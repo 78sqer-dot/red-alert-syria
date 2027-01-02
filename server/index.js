@@ -60,7 +60,7 @@ import { createBot, correctStatement1658Once, correctRojPhotoOnce, correctMineDi
 import { applyProject } from './config.js';
 import { governorates, searchFollowPlaces } from './places.js';
 import { mountSeo, homeJsonLd, verifyMetaTags, umamiScriptTag, notFoundPage } from './seo.js';
-import { startPrices, publicPrices, postBulletin, pricesDebug, refreshPrices } from './prices.js';
+import { startPrices, publicPrices, postBulletin, pricesDebug, refreshPrices, repairBulletin2659Once } from './prices.js';
 import { publicWeather, startWxBulletin, weatherNowDebug, wxBulletinDebug, enableWxFreshnessOnce } from './wx-daily.js';
 import { startQuakes, quakesDebug, pollQuakes } from './quakes.js';
 import { weatherDebug, checkWeather } from './weather.js';
@@ -806,6 +806,8 @@ async function start() {
         setTimeout(async () => {
           try { console.log('[owner-move] army-2644-to-map', JSON.stringify(await moveArmyItem2644ToMapOnce())); }
           catch (e) { console.error('[owner-move] army-2644-to-map failed', e?.message || e); }
+          try { console.log('[owner-fix] bulletin-2659-95', JSON.stringify(await repairBulletin2659Once(bots.admin.api))); }
+          catch (e) { console.error('[owner-fix] bulletin-2659-95 failed', e?.message || e); }
         }, 150_000).unref?.();
         const damascus1722 = await correctDamascus1722Once(bots.admin.api);
         console.log('[barq-correction] damascus-1722',JSON.stringify(damascus1722));

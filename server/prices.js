@@ -599,7 +599,10 @@ export function pricesCaption(st, now = Date.now()) {
   const F = FV && !FV.stale ? FV.items : {};
   if (F.benzin || F.diesel) {
     const t = F['diesel-150'] ? ` (صنف ثاني ${fmtNew(F['diesel-150'].price)})` : '';
-    L.push(`⛽ بنزين 90: <b>${fmtNew(F.benzin?.price)}</b> · مازوت: <b>${fmtNew(F.diesel?.price)}</b>${t} · غاز: <b>${fmtNew(F.gas?.price)}</b>`);
+    // The image has always shown four grades while this line carried three: 95 was silently dropped from the caption
+    // (owner caught it on the 2 Jan 2027 bulletin, post 2659). The caption now lists every grade the image shows.
+    const f95 = F['gasoline-95']?.price ? ` · بنزين 95: <b>${fmtNew(F['gasoline-95'].price)}</b>` : '';
+    L.push(`⛽ بنزين 90: <b>${fmtNew(F.benzin?.price)}</b>${f95} · مازوت: <b>${fmtNew(F.diesel?.price)}</b>${t} · غاز: <b>${fmtNew(F.gas?.price)}</b>`);
     if (FV.since) L.push(`<i>المحروقات: ${FV.official ? 'قرار رسمي منشور' : 'بيانات مصدر ثانوي'} منذ ${dateLabel(FV.since)}</i>`);
     if (FV.url) L.push(`🔗 <a href="${esc(FV.url)}">قرار المحروقات لدى سانا</a>`);
   }
@@ -608,6 +611,33 @@ export function pricesCaption(st, now = Date.now()) {
   L.push(`📊 كل الأسعار على الموقع: ${siteUrl()}/ar/#prices`);
   return L.join('\n');
 }
+
+/** Owner repair 2026-01-02: today's bulletin (post 2659) went out without بنزين 95 in its caption while the image
+ * showed it. Edit the caption in place — no deletion, no repost — once the caption builder carries all four grades. */
+export async function repairBulletin2659Once(api) {
+  const key = 'owner-fix-bulletin-2659-95-2026-01-02';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (!api || !config.channel) return { skipped: true, reason: 'not-ready' };
+  const caption = currentBulletinCaption();
+  if (!caption || !/بنزين 95/.test(caption)) return { skipped: true, reason: 'caption still lacks بنزين 95' };
+  try {
+    await api.editMessageCaption(config.channel, 2659, { caption, parse_mode: 'HTML', reply_markup: postKb() });
+  } catch (e) {
+    const msg = String(e?.description || e?.message || '');
+    if (!/message is not modified/i.test(msg)) {
+      store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), error: msg.slice(0, 140) } };
+      store.persist();
+      return { error: msg.slice(0, 140) };
+    }
+  }
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), edited: 2659 } };
+  store.persist();
+  if (store.backup) { store._backupPending = true; await store.flushBackup(true).catch(() => {}); }
+  return { edited: 2659 };
+}
+/** The caption today's bulletin would carry right now — used to repair an already posted bulletin in place. */
+export function currentBulletinCaption() { try { return pricesCaption(pricesState()).slice(0, 1024); } catch { return ''; } }
+export const bulletinKeyboard = () => postKb();
 
 // ---------------------------------------------------------------- posting
 const R2 = { api: null, owners: () => [] };
