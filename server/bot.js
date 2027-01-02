@@ -1632,8 +1632,8 @@ export async function moveArmyItem2644ToMapOnce() {
   // ordinary civil alert with its own date and time. Nothing is reposted to the channel and no channel post changes.
   const key = 'owner-move-army-2644-to-map-2026-01-02';
   if (store.state.maint?.[key]?.done) return { skipped: true };
-  const army = store.state.svc?.army;
-  const items = Object.values(army?.published || {});
+  const army = (store.state.army ||= {});
+  const items = Object.values(army.published || {});
   const hit = items.find((it) => /سوق الجمعة/.test(`${it.title || ''} ${it.text || ''}`))
     || items.find((it) => /الجندول/.test(`${it.title || ''} ${it.text || ''}`));
   if (!hit) return { skipped: true, reason: 'army item not found', seen: items.length };
