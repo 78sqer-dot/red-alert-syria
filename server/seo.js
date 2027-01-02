@@ -1177,7 +1177,9 @@ function fuelPage(lang) {
   const list = [...order.filter((k) => items[k]), ...Object.keys(items).filter((k) => !order.includes(k))].map((k) => ({ k, ...items[k] }));
   const since = f?.since || null;
   const sinceMs = since ? Date.parse(since) : 0;
-  const checkedMs = f?.checked ? Date.parse(f.checked) : 0;
+  // fuel.checked is an epoch-ms number, so Date.parse() on it returned NaN and the page always fell back to
+  // the decision date: "آخر تحديث" showed the pricing decision (15 Nov) instead of the last successful read.
+  const checkedMs = Number.isFinite(f?.checked) ? Number(f.checked) : (f?.checked ? Date.parse(f.checked) : 0);
   const updated = checkedMs || sinceMs;
   const label = (it) => (en && it.name_en ? it.name_en : (!en && it.k === 'diesel' ? 'مازوت نوع أول' : (it.name || it.k)));
   const arUnit = (u) => (u === 'لتر' ? 'ليرة/لتر' : u === 'أسطوانة' ? 'ليرة/أسطوانة' : u);

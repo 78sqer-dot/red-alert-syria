@@ -1855,7 +1855,30 @@ export async function publishInput(api, input, { toChannel = true, renderSnapsho
  * fallback (owner's absolute rule, 2026-11-30): no snapshot, no post.
  * Returns { messageId, media } | { failure: why } | { uncertain: why }.
  */
+/**
+ * Guard against a post whose "news text" carries no news (owner order 2026-01-02, after post 2636 went out with the
+ * body "مسيّرة — نوى" — the title and the place repeated as the body). The body counts only when, with the type label
+ * and the place names removed, at least three words of actual report remain. A thin body is never published: the
+ * alert stays on the map and is held for manual handling, exactly like a failed snapshot.
+ */
+export function channelBodyIsThin(alert) {
+  const desc = String(alert?.description || '').trim();
+  if (!desc) return false; // no body at all is a normal short alert (title + place + time), not an empty one
+  const norm = (v) => String(v || '').replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627').replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647');
+  const place = [alert?.place?.name_ar, alert?.place?.district_ar, alert?.place?.governorate_ar, ...(Array.isArray(alert?.areas) ? alert.areas : [])]
+    .filter(Boolean).flatMap((x) => norm(x).split(/[^\p{L}]+/u)).filter(Boolean);
+  const label = [TITLES[alert?.type]?.ar, alert?.meta?.channelTitle, alert?.title, alert?.meta?.incursionKind, alert?.meta?.patrolForm]
+    .filter(Boolean).flatMap((x) => norm(x).split(/[^\p{L}]+/u)).filter(Boolean);
+  const drop = new Set([...place, ...label, 'في', 'على', 'من', 'الى', 'إلى', 'عن', 'مع', 'داخل', 'قرب', 'عند', 'حي', 'منطقة']);
+  const words = norm(desc).split(/[^\p{L}]+/u).filter((w) => w.length >= 2 && !drop.has(w));
+  return words.length < 3;
+}
+
 async function postAlertToChannel(api, alert, renderSnapshot = null) {
+  if (channelBodyIsThin(alert)) {
+    console.error('[channel] thin body held, not posted:', alert?.id, JSON.stringify(String(alert?.description || '').slice(0, 80)));
+    return { failure: 'thin-body: the news text has no report beyond the type and the place', snapshot: { status: 'skipped', reason: 'thin-body' } };
+  }
   const text = channelPost(alert);
   const extra = { parse_mode: 'HTML', reply_markup: channelKeyboard(alert) };
   // Attached source media stays on the public map; channel posts use the rendered map snapshot only.
