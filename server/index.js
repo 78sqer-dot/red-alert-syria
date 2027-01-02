@@ -801,8 +801,12 @@ async function start() {
         console.log('[owner-fixes-r2] 2646-2615-2641',JSON.stringify(ownerFixesR2));
         const ownerFixesR3 = await fixOwnerPosts20260102R3Once(bots.admin.api);
         console.log('[owner-fixes-r3] 2615',JSON.stringify(ownerFixesR3));
-        const armyMove = await moveArmyItem2644ToMapOnce();
-        console.log('[owner-move] army-2644-to-map',JSON.stringify(armyMove));
+        // Runs after the state handoff has landed (the boot corrections above can fire before the restore finishes),
+        // and is idempotent through its maint key, so a later boot simply skips it.
+        setTimeout(async () => {
+          try { console.log('[owner-move] army-2644-to-map', JSON.stringify(await moveArmyItem2644ToMapOnce())); }
+          catch (e) { console.error('[owner-move] army-2644-to-map failed', e?.message || e); }
+        }, 150_000).unref?.();
         const damascus1722 = await correctDamascus1722Once(bots.admin.api);
         console.log('[barq-correction] damascus-1722',JSON.stringify(damascus1722));
         const seed1500 = await seedFeatureText20261130Once(store);
