@@ -1271,7 +1271,16 @@ function crossingsPage(lang) {
   const answer = known.length
     ? (en ? `${known.length} of ${borders.length} crossings have a recorded status; the rest are unknown and we do not guess.` : `${num(known.length, lang)} من ${num(borders.length, lang)} معبر عندها حالة مسجّلة؛ الباقي غير معروف وما منخمّن.`)
     : (en ? 'No crossing has a fresh recorded status right now; the rest of the page is what we can verify.' : 'ما في معبر عندو حالة حديثة مسجّلة هلق؛ باقي الصفحة هو اللي منقدر نتحقق منو.');
-  const brows = borders.map((b) => `<tr><th>${esc(en ? b.name_en : `${b.name_ar} — ${b.other_ar}`)}</th><td>${esc(statusLabel(b.status))}</td><td>${esc(b.note || '—')}</td><td>${b.ts ? esc(fmtWhen(Number(b.ts), lang)) : (en ? 'not updated' : 'غير محدّث')}</td></tr>`).join('');
+  // No crossing has a recorded status right now, so the note column carries the dated published guidance instead of
+  // an empty dash (owner order 2026-01-02). It is labelled as dated guidance and never reads as a live open/closed
+  // claim; the status column keeps saying that nothing is confirmed.
+  const noteOf = (b) => {
+    if (b.status !== 'unknown') return b.note || '—';
+    const g = b.guidance;
+    if (!g) return en ? 'no live status' : 'ما في حالة لحظية';
+    return `${en ? 'Dated guidance' : 'دليل مؤرّخ'} — ${g.sourceName} ${g.checkedDate}: ${en ? g.en : g.ar}`;
+  };
+  const brows = borders.map((b) => `<tr><th>${esc(en ? b.name_en : `${b.name_ar} — ${b.other_ar}`)}</th><td>${esc(statusLabel(b.status))}</td><td>${esc(noteOf(b))}</td><td>${b.ts ? esc(fmtWhen(Number(b.ts), lang)) : (en ? 'not updated' : 'غير محدّث')}</td></tr>`).join('');
   const rrows = roads.slice(0, 20).map((r) => { const s = ROAD_STATUS[r.status] || {}; return `<li class="ev" style="--c:${s.color || '#64748b'}"><div><div class="t">${esc(en ? (s.en || r.status) : (s.ar || r.status))}</div><div class="p">🛣️ ${esc(roadWhere(r, lang))}${r.note ? ` — ${esc(r.note)}` : ''}</div></div><div class="w">${esc(fmtWhen(Date.parse(r.ts), lang))}</div></li>`; }).join('');
   const title = en ? 'Syria border crossings and roads — current status | Red Alert Syria' : 'المعابر والطرق في سوريا — الحالة الحالية | الإنذار الأحمر سوريا';
   const desc = `${answer} ${en ? 'Each status carries its date; unknown stays unknown.' : 'كل حالة مع تاريخها؛ وغير المعروف بيضل غير معروف.'}`;
@@ -1281,7 +1290,7 @@ function crossingsPage(lang) {
 ${guideUpdated(updated, lang)}
 <h2>${en ? 'Crossings' : 'المعابر'}</h2>
 <table class="facts"><tr><th>${en ? 'Crossing' : 'المعبر'}</th><th>${en ? 'Status' : 'الحالة'}</th><th>${en ? 'Note' : 'ملاحظة'}</th><th>${en ? 'Updated' : 'آخر تحديث'}</th></tr>${brows}</table>
-<p>${en ? 'A status is shown only while it is fresh (under 3 days); older ones are shown as not updated. The crossing can change within hours — confirm with the authority on the ground before you travel.' : 'الحالة بتنعرض بس لما تكون حديثة (أقل من ٣ أيام)؛ الأقدم بتنعرض «غير محدّث». المعبر ممكن يتغير خلال ساعات — تأكد من الجهة على الأرض قبل ما تسافر.'}</p>
+<p>${en ? 'A status is shown only while it is fresh (under 3 days); older ones are shown as not updated. The dated guidance in the note column is published research about how the crossing normally works, not a live status: read it as a dated guide, never as today\'s open or closed. The crossing can change within hours — confirm with the authority on the ground before you travel.' : 'الحالة بتنعرض بس لما تكون حديثة (أقل من ٣ أيام)؛ الأقدم بتنعرض «غير محدّث». الدليل المؤرّخ بعمود الملاحظة هو بحث منشور عن طريقة عمل المعبر عادةً، مش حالة لحظية: اقرأه كدليل مؤرّخ، وما تفهمو أبداً كـ«مفتوح» أو «مسكّر» اليوم. المعبر ممكن يتغير خلال ساعات — تأكد من الجهة على الأرض قبل ما تسافر.'}</p>
 <h2>${en ? 'Roads' : 'الطرق'}</h2>
 ${rrows ? `<ul class="list">${rrows}</ul>` : `<p>${en ? 'No road status is open right now.' : 'ما في حالة طرق مفتوحة هلق.'}</p>`}
 ${guideNav(lang, 'crossings')}`;
