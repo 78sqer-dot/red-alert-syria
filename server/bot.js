@@ -1626,6 +1626,35 @@ export async function deleteDuplicateSuwaydaPostsOnce(api) {
   if (store.backup) { store._backupPending = true; if (!await store.flushBackup(true)) throw Error('Suwayda duplicate deletion backup not confirmed'); }
   return { ok: true, kept: 1719, deleted };
 }
+export async function fixPin2660Once(api) {
+  // Owner correction 2026-01-02: the fire at Sheikh Raslan mosque (post 2660) sat on the default Damascus centre.
+  // The mosque is east of Bab Touma by the Aqrabani river: 33.5098, 36.3135. The alert keeps its title and place
+  // ("دمشق"); only the pin moves, and the posted map snapshot is re-rendered so the channel matches — same message,
+  // no deletion, no repost.
+  const key = 'owner-fix-2660-pin-2026-01-02';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  const a = store.getAlert('5fb451a2-7753-4268-b650-f838d6644109');
+  if (!a) return { skipped: true, reason: 'alert 2660 not found' };
+  const LAT = 33.5098; const LON = 36.3135;
+  store.updateAlert(a.id, { location: { latitude: LAT, longitude: LON } });
+  const fresh = store.getAlert(a.id);
+  const out = { id: fresh.id, title: fresh.title, location: fresh.location, messageId: fresh.channel_message_id || null, media: 'unchanged' };
+  if (api && config.channel && fresh.channel_message_id) {
+    try {
+      const png = await alertImage(fresh, 'ar');
+      const jpg = await pngToJpeg(png);
+      await api.editMessageMedia(config.channel, fresh.channel_message_id,
+        InputMediaBuilder.photo(new InputFile(jpg, `red-alert-syria-${fresh.id.slice(0, 8)}.jpg`), { caption: channelCaption(fresh, {}), parse_mode: 'HTML', reply_markup: channelKeyboard(fresh) }));
+      out.media = 'snapshot updated';
+    } catch (e) {
+      out.media = `snapshot update failed: ${String(e?.description || e?.message || e).slice(0, 120)}`;
+    }
+  }
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), out } };
+  store.persist();
+  if (store.backup) { store._backupPending = true; await store.flushBackup(true).catch(() => {}); }
+  return out;
+}
 export async function moveArmyItem2644ToMapOnce() {
   // Owner decision 2026-01-02 (option ب): the item behind channel post 2644 is not army material — it is an Aleppo
   // municipal notice about moving the Friday market — so it leaves the army section and stays on the map as an

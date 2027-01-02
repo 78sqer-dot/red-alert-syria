@@ -56,7 +56,7 @@ import { deleteBulletinPostOnce as deletePricesPost } from './prices.js';
 import { armyAutoResolve, armyBacklog1205Once, armyChannelDeleteOnce, armyChannelPlaceEditOnce } from './army-auto.js';
 import { startArmyMonitor, stopArmyMonitor, publicArmy } from './army.js';
 import { repairKnownPreSendReviewCards, applyOwnerStatsRewriteOnce, purgeStaleQueuesOnce, cleanBots20261208Once } from './news-monitor.js';
-import { createBot, correctStatement1658Once, correctRojPhotoOnce, correctMineDiscoveryOnce, correctNewLocalityPostsOnce, correctSalihiyaRoundaboutOnce, correctRaqadWadiOnce, correctMaariya1708Once, correctEasternDaraa1711Once, deleteRoadAccident1707Once, deleteDuplicateSuwaydaPostsOnce, deleteEmptyAndDuplicate2636_2645Once, fixOwnerPosts20260102Once, fixOwnerPosts20260102R2Once, fixOwnerPosts20260102R3Once, moveArmyItem2644ToMapOnce, correctDamascus1722Once, imageTest, resyncChannelPosts, stripQuoteBlockOnce, stripQuoteBlockRetry, stripQuoteBlockFinal, retypeAlerts, startDailySummary, telegramBackupAdapter, BOT_COMMANDS, REPORT_COMMANDS, botInfo, runtimeHooks, fetchAlertMediaFile } from './bot.js';
+import { createBot, correctStatement1658Once, correctRojPhotoOnce, correctMineDiscoveryOnce, correctNewLocalityPostsOnce, correctSalihiyaRoundaboutOnce, correctRaqadWadiOnce, correctMaariya1708Once, correctEasternDaraa1711Once, deleteRoadAccident1707Once, deleteDuplicateSuwaydaPostsOnce, deleteEmptyAndDuplicate2636_2645Once, fixOwnerPosts20260102Once, fixOwnerPosts20260102R2Once, fixOwnerPosts20260102R3Once, moveArmyItem2644ToMapOnce, fixPin2660Once, correctDamascus1722Once, imageTest, resyncChannelPosts, stripQuoteBlockOnce, stripQuoteBlockRetry, stripQuoteBlockFinal, retypeAlerts, startDailySummary, telegramBackupAdapter, BOT_COMMANDS, REPORT_COMMANDS, botInfo, runtimeHooks, fetchAlertMediaFile } from './bot.js';
 import { applyProject } from './config.js';
 import { governorates, searchFollowPlaces } from './places.js';
 import { mountSeo, homeJsonLd, verifyMetaTags, umamiScriptTag, notFoundPage } from './seo.js';
@@ -810,6 +810,8 @@ async function start() {
           catch (e) { console.error('[owner-fix] bulletin-2659-95 failed', e?.message || e); }
           try { console.log('[owner-fix] bulletin-2659-95-r2', JSON.stringify(await repairBulletin2659R2Once(bots.admin.api))); }
           catch (e) { console.error('[owner-fix] bulletin-2659-95-r2 failed', e?.message || e); }
+          try { console.log('[owner-fix] pin-2660', JSON.stringify(await fixPin2660Once(bots.admin.api))); }
+          catch (e) { console.error('[owner-fix] pin-2660 failed', e?.message || e); }
         }, 150_000).unref?.();
         const damascus1722 = await correctDamascus1722Once(bots.admin.api);
         console.log('[barq-correction] damascus-1722',JSON.stringify(damascus1722));
