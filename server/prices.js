@@ -583,8 +583,8 @@ export function pricesSvg(st, now = Date.now()) {
 }
 export const renderPricesPng = (st, now) => svgToPng(pricesSvg(st, now), 1080);
 
-export function pricesCaption(st, now = Date.now()) {
-  const official = trustedOfficial(st.official);
+export function pricesCaption(st, now = Date.now(), { includeOfficial = true } = {}) {
+  const official = includeOfficial ? trustedOfficial(st.official) : null;
   const L = [];
   L.push(`💱 <b>نشرة الأسعار — ${dayLabel(now)}</b>`, '');
   if (official) {
@@ -618,8 +618,34 @@ export async function repairBulletin2659Once(api) {
   const key = 'owner-fix-bulletin-2659-95-2026-01-02';
   if (store.state.maint?.[key]?.done) return { skipped: true };
   if (!api || !config.channel) return { skipped: true, reason: 'not-ready' };
-  const caption = currentBulletinCaption();
+  // The post went out before the Central Bank bulletin was read, so its caption carried no bank block. The owner asked
+  // for one line to change and everything else to stay as it was, so the repair rebuilds the same structure without
+  // the bank block and only adds بنزين 95.
+  const caption = pricesCaption(pricesState(), Date.now(), { includeOfficial: false }).slice(0, 1024);
   if (!caption || !/بنزين 95/.test(caption)) return { skipped: true, reason: 'caption still lacks بنزين 95' };
+  try {
+    await api.editMessageCaption(config.channel, 2659, { caption, parse_mode: 'HTML', reply_markup: postKb() });
+  } catch (e) {
+    const msg = String(e?.description || e?.message || '');
+    if (!/message is not modified/i.test(msg)) {
+      store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), error: msg.slice(0, 140) } };
+      store.persist();
+      return { error: msg.slice(0, 140) };
+    }
+  }
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), edited: 2659 } };
+  store.persist();
+  if (store.backup) { store._backupPending = true; await store.flushBackup(true).catch(() => {}); }
+  return { edited: 2659 };
+}
+/** Second pass for post 2659: the first repair wrote the full current caption, which added the bank block the post
+ * never had. This one restores the posted structure and keeps only the requested change (بنزين 95). */
+export async function repairBulletin2659R2Once(api) {
+  const key = 'owner-fix-bulletin-2659-95-r2-2026-01-02';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (!api || !config.channel) return { skipped: true, reason: 'not-ready' };
+  const caption = pricesCaption(pricesState(), Date.now(), { includeOfficial: false }).slice(0, 1024);
+  if (!caption || !/بنزين 95/.test(caption)) return { skipped: true, reason: 'caption lacks بنزين 95' };
   try {
     await api.editMessageCaption(config.channel, 2659, { caption, parse_mode: 'HTML', reply_markup: postKb() });
   } catch (e) {
