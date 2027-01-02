@@ -1626,6 +1626,75 @@ export async function deleteDuplicateSuwaydaPostsOnce(api) {
   if (store.backup) { store._backupPending = true; if (!await store.flushBackup(true)) throw Error('Suwayda duplicate deletion backup not confirmed'); }
   return { ok: true, kept: 1719, deleted };
 }
+export async function fixOwnerPosts20260102Once(api) {
+  // Owner corrections 2026-01-02 (Sqer via the operator: fix the posts in place, never delete and repost).
+  // Each item edits the channel post the bot itself sent (editMessageText/Caption through refreshChannelPost)
+  // and the alert record together; every item is guarded and its outcome recorded. One pass, no retry.
+  const key = 'owner-fixes-2646-2615-2624-2641-2645-2026-01-02';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (!api || !config.channel) return { skipped: true, reason: 'not-ready' };
+  const out = {};
+  const byMsg = (id) => (store.state.alerts || []).find((a) => a.channel_message_id === id) || null;
+  const run = async (name, fn) => { try { out[name] = await fn(); } catch (e) { out[name] = `error: ${String(e?.description || e?.message || e).slice(0, 140)}`; } };
+
+  // 1) 2646: the header says "تحليق مسيّرة" where the item is a drone itself — "مسيّرة", same body.
+  await run('2646', async () => {
+    const a = byMsg(2646); if (!a) return 'no record';
+    store.updateAlert(a.id, { title: String(a.title || '').replace('تحليق مسيّرة', 'مسيّرة') });
+    const fresh = store.getAlert(a.id);
+    await refreshChannelPost(api, fresh, false);
+    return { title: fresh.title };
+  });
+
+  // 2) 2615 (أوفانيا): the header said "حاجز عسكري" while the classification is a military incursion.
+  //    Drop the channel-only header so the post reads with its classification, "توغل عسكري", like every other one.
+  await run('2615', async () => {
+    const a = byMsg(2615); if (!a) return 'no record';
+    const meta = { ...(a.meta || {}) }; delete meta.channelTitle;
+    store.updateAlert(a.id, { meta });
+    const fresh = store.getAlert(a.id);
+    await refreshChannelPost(api, fresh, false);
+    return { type: fresh.type, channelTitle: fresh.meta?.channelTitle || null };
+  });
+
+  // 3) 2624 (القابون): the headline carried an editorial reason ("رفضا لمشروع بوابة دمشق"); the post keeps the
+  //    event only, and the pin moves to Qaboun itself instead of central Damascus.
+  await run('2624', async () => {
+    const a = byMsg(2624); if (!a) return 'no record';
+    store.updateAlert(a.id, {
+      title: 'مظاهرة — القابون',
+      place: { ...(a.place || {}), name_ar: 'القابون', name_en: 'Qaboun', governorate_ar: 'دمشق', governorate_en: 'Damascus', district_ar: 'دمشق', district_en: 'Damascus', scope: 'place' },
+      location: { latitude: 33.5439, longitude: 36.3343 },
+    });
+    const fresh = store.getAlert(a.id);
+    await refreshChannelPost(api, fresh, false);
+    return { title: fresh.title, lat: fresh.location?.latitude, lon: fresh.location?.longitude };
+  });
+
+  // 4) 2641 (+ its duplicate 2645, already removed from the channel): a civil-defence precaution notice across five
+  //    governorates is not an explosion and has no single place. Classification becomes a civil notice and the pin
+  //    and place are dropped, so the map stops drawing one point over a country-wide warning.
+  await run('2641', async () => {
+    const a = byMsg(2641); if (!a) return 'no record';
+    store.updateAlert(a.id, { type: 'civil', place: { scope: 'country' }, location: null, areas: [] });
+    const fresh = store.getAlert(a.id);
+    await refreshChannelPost(api, fresh, false);
+    return { type: fresh.type, place: fresh.place?.name_ar || null, loc: fresh.location || null };
+  });
+
+  // 4b) the duplicate record for 2645 stays on the map as its own pin after its post was deleted — remove the record.
+  await run('2645-record', async () => {
+    const dupes = (store.state.alerts || []).filter((a) => a.type === 'explosion' && !a.channel_message_id && a.place?.name_ar === 'حيط');
+    const removed = [];
+    for (const a of dupes) { store.deleteAlert(a.id); removed.push(a.id); }
+    return { removed };
+  });
+
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), out } };
+  store.persist();
+  if (store.backup) { store._backupPending = true; await store.flushBackup(true).catch(() => {}); }
+  return out;
+}
 export async function deleteEmptyAndDuplicate2636_2645Once(api) {
   // Owner order 2026-01-02 (relayed by the operator: «سوي مناسب بلا ماترجع لصادق»): two channel posts go.
   // 2636 is the empty-body drone alert whose "news text" was only "مسيّرة — نوى"; 2645 repeats the civil-defence

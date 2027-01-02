@@ -56,7 +56,7 @@ import { deleteBulletinPostOnce as deletePricesPost } from './prices.js';
 import { armyAutoResolve, armyBacklog1205Once, armyChannelDeleteOnce, armyChannelPlaceEditOnce } from './army-auto.js';
 import { startArmyMonitor, stopArmyMonitor, publicArmy } from './army.js';
 import { repairKnownPreSendReviewCards, applyOwnerStatsRewriteOnce, purgeStaleQueuesOnce, cleanBots20261208Once } from './news-monitor.js';
-import { createBot, correctStatement1658Once, correctRojPhotoOnce, correctMineDiscoveryOnce, correctNewLocalityPostsOnce, correctSalihiyaRoundaboutOnce, correctRaqadWadiOnce, correctMaariya1708Once, correctEasternDaraa1711Once, deleteRoadAccident1707Once, deleteDuplicateSuwaydaPostsOnce, deleteEmptyAndDuplicate2636_2645Once, correctDamascus1722Once, imageTest, resyncChannelPosts, stripQuoteBlockOnce, stripQuoteBlockRetry, stripQuoteBlockFinal, retypeAlerts, startDailySummary, telegramBackupAdapter, BOT_COMMANDS, REPORT_COMMANDS, botInfo, runtimeHooks, fetchAlertMediaFile } from './bot.js';
+import { createBot, correctStatement1658Once, correctRojPhotoOnce, correctMineDiscoveryOnce, correctNewLocalityPostsOnce, correctSalihiyaRoundaboutOnce, correctRaqadWadiOnce, correctMaariya1708Once, correctEasternDaraa1711Once, deleteRoadAccident1707Once, deleteDuplicateSuwaydaPostsOnce, deleteEmptyAndDuplicate2636_2645Once, fixOwnerPosts20260102Once, correctDamascus1722Once, imageTest, resyncChannelPosts, stripQuoteBlockOnce, stripQuoteBlockRetry, stripQuoteBlockFinal, retypeAlerts, startDailySummary, telegramBackupAdapter, BOT_COMMANDS, REPORT_COMMANDS, botInfo, runtimeHooks, fetchAlertMediaFile } from './bot.js';
 import { applyProject } from './config.js';
 import { governorates, searchFollowPlaces } from './places.js';
 import { mountSeo, homeJsonLd, verifyMetaTags, umamiScriptTag, notFoundPage } from './seo.js';
@@ -795,6 +795,8 @@ async function start() {
         console.log('[barq-correction] delete-duplicate-suwayda-1720-1721',JSON.stringify(suwaydaDupes));
         const emptyDupes = await deleteEmptyAndDuplicate2636_2645Once(bots.admin.api);
         console.log('[owner-delete] 2636-empty-2645-duplicate',JSON.stringify(emptyDupes));
+        const ownerFixes = await fixOwnerPosts20260102Once(bots.admin.api);
+        console.log('[owner-fixes] 2646-2615-2624-2641-2645',JSON.stringify(ownerFixes));
         const damascus1722 = await correctDamascus1722Once(bots.admin.api);
         console.log('[barq-correction] damascus-1722',JSON.stringify(damascus1722));
         const seed1500 = await seedFeatureText20261130Once(store);
