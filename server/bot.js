@@ -1626,6 +1626,27 @@ export async function deleteDuplicateSuwaydaPostsOnce(api) {
   if (store.backup) { store._backupPending = true; if (!await store.flushBackup(true)) throw Error('Suwayda duplicate deletion backup not confirmed'); }
   return { ok: true, kept: 1719, deleted };
 }
+export async function fixOwnerPosts20260102R3Once(api) {
+  // 2615 still reads "حاجز عسكري": channelPost's military-incursion branch overrides the channel title from
+  // meta.incursionKind, so clearing the channel title alone changed nothing. There is no separate barrier type —
+  // the barrier is an incursion kind — so the post is unified on its classification, "توغل عسكري", and the barrier
+  // itself stays in the news text where it belongs.
+  const key = 'owner-fixes-2615-r3-2026-01-02';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (!api || !config.channel) return { skipped: true, reason: 'not-ready' };
+  const a = (store.state.alerts || []).find((x) => x.channel_message_id === 2615);
+  if (!a) return { skipped: true, reason: 'no record 2615' };
+  const meta = { ...(a.meta || {}), channelTitle: 'توغل عسكري' };
+  delete meta.incursionKind;
+  store.updateAlert(a.id, { meta });
+  const fresh = store.getAlert(a.id);
+  await refreshChannelPost(api, fresh, false);
+  const out = { type: fresh.type, channelTitle: fresh.meta?.channelTitle || null, incursionKind: fresh.meta?.incursionKind || null };
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), out } };
+  store.persist();
+  if (store.backup) { store._backupPending = true; await store.flushBackup(true).catch(() => {}); }
+  return out;
+}
 export async function fixOwnerPosts20260102R2Once(api) {
   // Second pass on the same owner corrections: the channel header does not read alert.title — it reads the channel
   // title (meta.channelTitle) and, for a military incursion, meta.incursionKind. 2646 and 2615 therefore needed the
