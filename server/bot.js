@@ -1626,6 +1626,46 @@ export async function deleteDuplicateSuwaydaPostsOnce(api) {
   if (store.backup) { store._backupPending = true; if (!await store.flushBackup(true)) throw Error('Suwayda duplicate deletion backup not confirmed'); }
   return { ok: true, kept: 1719, deleted };
 }
+export async function fixOwnerPosts20260102R2Once(api) {
+  // Second pass on the same owner corrections: the channel header does not read alert.title — it reads the channel
+  // title (meta.channelTitle) and, for a military incursion, meta.incursionKind. 2646 and 2615 therefore needed the
+  // header set explicitly, and 2641's stored title still said "انفجار" after the reclassification.
+  const key = 'owner-fixes-2646-2615-2641-r2-2026-01-02';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (!api || !config.channel) return { skipped: true, reason: 'not-ready' };
+  const out = {};
+  const byMsg = (id) => (store.state.alerts || []).find((a) => a.channel_message_id === id) || null;
+  const run = async (name, fn) => { try { out[name] = await fn(); } catch (e) { out[name] = `error: ${String(e?.description || e?.message || e).slice(0, 140)}`; } };
+
+  await run('2646-header', async () => {
+    const a = byMsg(2646); if (!a) return 'no record';
+    store.updateAlert(a.id, { title: 'مسيّرة — نوى', meta: { ...(a.meta || {}), channelTitle: 'مسيّرة' } });
+    const fresh = store.getAlert(a.id);
+    await refreshChannelPost(api, fresh, false);
+    return { title: fresh.title, channelTitle: fresh.meta?.channelTitle };
+  });
+
+  await run('2615-header', async () => {
+    const a = byMsg(2615); if (!a) return 'no record';
+    store.updateAlert(a.id, { meta: { ...(a.meta || {}), channelTitle: 'توغل عسكري' } });
+    const fresh = store.getAlert(a.id);
+    await refreshChannelPost(api, fresh, false);
+    return { type: fresh.type, channelTitle: fresh.meta?.channelTitle };
+  });
+
+  await run('2641-title', async () => {
+    const a = byMsg(2641); if (!a) return 'no record';
+    store.updateAlert(a.id, { title: 'تنبيه مدني — سوريا' });
+    const fresh = store.getAlert(a.id);
+    await refreshChannelPost(api, fresh, false);
+    return { type: fresh.type, title: fresh.title };
+  });
+
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), out } };
+  store.persist();
+  if (store.backup) { store._backupPending = true; await store.flushBackup(true).catch(() => {}); }
+  return out;
+}
 export async function fixOwnerPosts20260102Once(api) {
   // Owner corrections 2026-01-02 (Sqer via the operator: fix the posts in place, never delete and repost).
   // Each item edits the channel post the bot itself sent (editMessageText/Caption through refreshChannelPost)
