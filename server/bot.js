@@ -1626,6 +1626,33 @@ export async function deleteDuplicateSuwaydaPostsOnce(api) {
   if (store.backup) { store._backupPending = true; if (!await store.flushBackup(true)) throw Error('Suwayda duplicate deletion backup not confirmed'); }
   return { ok: true, kept: 1719, deleted };
 }
+export async function deleteEmptyAndDuplicate2636_2645Once(api) {
+  // Owner order 2026-01-02 (relayed by the operator: «سوي مناسب بلا ماترجع لصادق»): two channel posts go.
+  // 2636 is the empty-body drone alert whose "news text" was only "مسيّرة — نوى"; 2645 repeats the civil-defence
+  // precaution notice already posted as 2641. One attempt only — a refusal is recorded, never retried.
+  // Both alert records stay on the map; their channel pointer is cleared so no refresh path edits a dead message.
+  const key = 'owner-delete-2636-empty-2645-duplicate-2026-01-02';
+  if (store.state.maint?.[key]?.done) return { skipped: true };
+  if (!api || !config.channel) return { skipped: true, reason: 'not-ready' };
+  const deleted = []; const errors = [];
+  for (const post of [2636, 2645]) {
+    try {
+      await api.deleteMessage(config.channel, post);
+      deleted.push(post);
+    } catch (e) {
+      const msg = String(e?.description || e?.message || '');
+      if (/message to delete not found|message_id_invalid/i.test(msg)) deleted.push(post);
+      else errors.push(`${post}: ${msg.slice(0, 140)}`);
+    }
+  }
+  for (const a of store.state.alerts || []) {
+    if (deleted.includes(a.channel_message_id)) store.updateAlert(a.id, { channel_message_id: null, channel_delivery: { status: 'deleted-owner', at: new Date().toISOString() } });
+  }
+  store.state.maint = { ...store.state.maint, [key]: { done: new Date().toISOString(), deleted, errors } };
+  store.persist();
+  if (store.backup) { store._backupPending = true; await store.flushBackup(true).catch(() => {}); }
+  return { deleted, errors };
+}
 export async function correctDamascus1722Once(api) {
   // LIVE CORRECTION 2026-11-30 (برق, channel owner, by the owner's order
   // via صادق 21:02; post 1722): the political post «مباحثات سورية
